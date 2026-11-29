@@ -45,6 +45,12 @@ import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
 
+    companion object {
+        /** Ya se revisó el USB en este encendido (vive mientras viva el proceso). */
+        private var bootUsbChecked = false
+    }
+
+
     private val handler = Handler(Looper.getMainLooper())
     private val locale = Locale("es", "AR")
     private val timeFormat = SimpleDateFormat("HH:mm", locale)
@@ -63,24 +69,52 @@ class MainActivity : Activity() {
 
     private val usbReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!Prefs.autoOnUsb(this@MainActivity)) return
             @Suppress("DEPRECATION")
             val device = intent.getParcelableExtra<android.hardware.usb.UsbDevice>(android.hardware.usb.UsbManager.EXTRA_DEVICE) ?: return
             Diag.log("usb", "conectado %04x:%04x %s".format(device.vendorId, device.productId, device.productName ?: ""))
-            if (!looksLikePhone(device)) return
-            // Al arrancar Android Auto el celular se reconecta solo: no se vuelve a abrir.
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (now - lastAutoLaunch < 30_000) return
-            val launch = Dock.autoIntent(this@MainActivity) ?: return
-            lastAutoLaunch = now
-            // Un momento, para que el celular termine de presentarse.
-            handler.postDelayed({
-                try {
-                    startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (e: Exception) {
-                }
-            }, 1200)
+            openAutoFor(device, 1200)
         }
+    }
+
+    /** Celular (o adaptador inalámbrico) en el USB: abrir la app de Android Auto. */
+    private fun openAutoFor(device: android.hardware.usb.UsbDevice, delay: Long): Boolean {
+        if (!Prefs.autoOnUsb(this)) return false
+        if (!looksLikePhone(device)) return false
+        // Al arrancar Android Auto el celular se reconecta solo: no se vuelve a abrir.
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastAutoLaunch < 30_000) return false
+        val launch = Dock.autoIntent(this) ?: return false
+        lastAutoLaunch = now
+        handler.postDelayed({
+            try {
+                startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+            }
+        }, delay)
+        return true
+    }
+
+    /**
+     * Al encender: si el celular o el adaptador inalámbrico ya estaba enchufado, el aviso de
+     * "conectado" pasó antes de que el launcher arrancara. Se revisa una vez por encendido.
+     */
+    private fun checkUsbAtStart() {
+        if (bootUsbChecked) return
+        bootUsbChecked = true
+        handler.postDelayed({
+            val usb = getSystemService(Context.USB_SERVICE) as android.hardware.usb.UsbManager
+            val devices = try {
+                usb.deviceList.values.toList()
+            } catch (e: Exception) {
+                emptyList()
+            }
+            for (d in devices) {
+                if (openAutoFor(d, 0)) {
+                    Diag.log("usb", "ya conectado al encender: %04x:%04x %s".format(d.vendorId, d.productId, d.productName ?: ""))
+                    break
+                }
+            }
+        }, 3000)
     }
 
     /**
@@ -282,6 +316,7 @@ class MainActivity : Activity() {
         ts = TsCommon(this)
         ts.connect()
         registerReceiver(usbReceiver, IntentFilter(android.hardware.usb.UsbManager.ACTION_USB_DEVICE_ATTACHED))
+        checkUsbAtStart()
 
         setupMap()
         setupMusic()
