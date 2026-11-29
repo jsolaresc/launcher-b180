@@ -44,17 +44,6 @@ class MediaListener : NotificationListenerService() {
                     largeIcon(n), tintIcon = true
                 )
             )
-            // Arrancó la navegación pedida desde un destino rápido: volver al inicio.
-            if (first && NavLaunch.returnHome) {
-                NavLaunch.returnHome = false
-                try {
-                    startActivity(
-                        android.content.Intent(this, MainActivity::class.java)
-                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
-                    )
-                } catch (e: Exception) {
-                }
-            }
             return
         }
         if (sbn.packageName != Nav.MAPS_PACKAGE) return

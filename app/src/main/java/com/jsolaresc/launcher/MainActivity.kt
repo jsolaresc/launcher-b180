@@ -733,17 +733,15 @@ class MainActivity : Activity() {
     }
 
     private fun navigateTo(place: Place) {
-        // Con OsmAnd: navega directo desde tu posición (sin confirmar) y el launcher vuelve al inicio.
+        // Con OsmAnd: abre OsmAnd navegando directo desde tu posición (sin confirmar) y queda ahí.
         val osmand = NavLaunch.osmand(this)
         if (osmand != null) {
             val uri = "osmand.api://navigate?dest_lat=${place.lat}&dest_lon=${place.lon}" +
                 "&dest_name=${Uri.encode(place.name)}&profile=car&force=true"
             try {
-                NavLaunch.returnHome = true
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(osmand).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 return
             } catch (e: Exception) {
-                NavLaunch.returnHome = false
             }
         }
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${place.lat},${place.lon}"))
