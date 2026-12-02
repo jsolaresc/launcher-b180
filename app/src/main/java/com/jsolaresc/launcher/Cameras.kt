@@ -126,7 +126,7 @@ class Cameras(
         if (inFlight) return
         val result = FloatArray(1)
         Location.distanceBetween(loc.latitude, loc.longitude, areaLat, areaLon, result)
-        val stale = System.currentTimeMillis() - fetchedAt > 7L * 24 * 3600 * 1000
+        val stale = RealTime.now() - fetchedAt > 7L * 24 * 3600 * 1000
         if (fetchedAt != 0L && result[0] < 12_000 && !stale) return
         inFlight = true
         val lat = loc.latitude
@@ -138,7 +138,7 @@ class Cameras(
                     cameras = list
                     areaLat = lat
                     areaLon = lon
-                    fetchedAt = System.currentTimeMillis()
+                    fetchedAt = RealTime.now()
                     save()
                     main.post { map.invalidate() }
                 }

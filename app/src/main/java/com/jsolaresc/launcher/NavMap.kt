@@ -282,7 +282,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
     /** Satélites a la vista y usados: se muestra mientras busca, para saber que avanza. */
     private val gnssCallback = object : android.location.GnssStatus.Callback() {
         override fun onSatelliteStatusChanged(status: android.location.GnssStatus) {
-            if (System.currentTimeMillis() - lastGpsAt < 5000) return
+            if (android.os.SystemClock.elapsedRealtime() - lastGpsAt < 5000) return
             var used = 0
             val cn0 = ArrayList<Float>()
             for (i in 0 until status.satelliteCount) {
@@ -303,6 +303,10 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         }
     }
 
+    /**
+     * Momento del último dato GPS, en reloj de "tiempo desde que prendió" (no la hora del
+     * estéreo, que salta a 2007 y vuelve: con ese reloj la calle quedaba trabada).
+     */
     private var lastGpsAt = 0L
     private var prevGps: Location? = null
 
@@ -338,7 +342,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
     /** ¿La flecha muestra una posición vieja (sin GPS ahora)? */
     private fun stale(): Boolean = when (lastFix?.provider) {
         LocationManager.NETWORK_PROVIDER -> false
-        LocationManager.GPS_PROVIDER -> System.currentTimeMillis() - lastGpsAt > 15_000
+        LocationManager.GPS_PROVIDER -> android.os.SystemClock.elapsedRealtime() - lastGpsAt > 15_000
         else -> true
     }
 
@@ -371,10 +375,10 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         // (~19,6 años) atrás, por eso el estéreo mostraba "domingo 18 mar" de 2007.
         if (isGps) while (location.time < GPS_MIN_VALID) location.time += GPS_ROLLOVER
         // La de red solo sirve mientras el GPS no tiene posición reciente.
-        if (!isGps && System.currentTimeMillis() - lastGpsAt < 10_000) return
+        if (!isGps && android.os.SystemClock.elapsedRealtime() - lastGpsAt < 10_000) return
         if (isGps && android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos < 60_000_000_000L) {
             if (lastGpsAt == 0L) Diag.log("gps", "primera posición GPS (precisión ${location.accuracy.toInt()} m)")
-            lastGpsAt = System.currentTimeMillis()
+            lastGpsAt = android.os.SystemClock.elapsedRealtime()
             // Algunos GPS no informan velocidad: se calcula con la posición anterior.
             val prev = prevGps
             if (!location.hasSpeed() && prev != null) {
@@ -384,7 +388,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
             prevGps = location
         }
         lastFix = location
-        val fresh = isGps && lastGpsAt != 0L && System.currentTimeMillis() - lastGpsAt < 1000
+        val fresh = isGps && lastGpsAt != 0L && android.os.SystemClock.elapsedRealtime() - lastGpsAt < 1000
         if (fresh) {
             positionAt = RealTime.now()
             savePosition(location)

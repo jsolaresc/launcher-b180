@@ -14,9 +14,12 @@ import java.util.concurrent.Executors
 
 /**
  * Portadas para lo que suena por Bluetooth: este estéreo (Android 10) no recibe la
- * portada del celular, así que se busca por artista + canción en el buscador público
- * de iTunes (sin cuenta ni clave). Se guardan en el estéreo: la misma canción no se
- * vuelve a buscar y se ve aunque no haya señal.
+ * portada del celular, así que se busca en el buscador público de iTunes (sin cuenta ni
+ * clave) y se guarda en el estéreo para verla aunque no haya señal.
+ *
+ * Se guarda UNA portada por disco (artista + álbum): las canciones del mismo disco la
+ * comparten. Si el celular no manda el álbum, se busca la canción, iTunes dice de qué
+ * disco es y la canción queda anotada apuntando a esa portada.
  */
 object Covers {
     private val executor = Executors.newSingleThreadExecutor()
@@ -24,60 +27,102 @@ object Covers {
     private val memory = HashMap<String, Bitmap?>()
     private val pending = HashSet<String>()
 
-    private fun key(artist: String?, title: String) = "${artist.orEmpty().trim().lowercase()}|${title.trim().lowercase()}"
+    private fun norm(s: String?) = s.orEmpty().trim().lowercase()
+        // "Álbum (Deluxe Edition)", "Remastered 2011", etc.: misma portada.
+        .replace(Regex("\\s*[(\\[][^)\\]]*(deluxe|remaster|edition|version|versión|expanded|bonus)[^)\\]]*[)\\]]"), "")
+        .trim()
 
-    private fun file(ctx: Context, key: String) =
-        File(File(ctx.filesDir, "covers").apply { mkdirs() }, Integer.toHexString(key.hashCode()) + ".jpg")
+    private fun albumKey(artist: String?, album: String) = "a|${norm(artist)}|${norm(album)}"
+    private fun songKey(artist: String?, title: String) = "${norm(artist)}|${title.trim().lowercase()}"
+
+    private fun dir(ctx: Context) = File(ctx.filesDir, "covers").apply { mkdirs() }
+    private fun file(ctx: Context, key: String) = File(dir(ctx), Integer.toHexString(key.hashCode()) + ".jpg")
+
+    /** Canción → disco (para cuando el celular no manda el álbum). */
+    private fun index(ctx: Context) = ctx.getSharedPreferences("covers_index", Context.MODE_PRIVATE)
+
+    private fun usableAlbum(album: String?, title: String?) =
+        album?.takeIf { it.isNotBlank() && !it.equals(title, ignoreCase = true) }
+
+    /** La clave de la portada para lo que suena, si ya se sabe de qué disco es. */
+    private fun knownKey(ctx: Context, artist: String?, title: String, album: String?): String? {
+        usableAlbum(album, title)?.let { return albumKey(artist, it) }
+        return index(ctx).getString(songKey(artist, title), null)
+    }
+
+    private fun load(ctx: Context, key: String): Bitmap? {
+        if (memory.containsKey(key)) return memory[key]
+        val f = file(ctx, key)
+        if (!f.exists()) return null
+        val bmp = BitmapFactory.decodeFile(f.path)
+        memory[key] = bmp
+        return bmp
+    }
 
     /** Portada ya conocida (memoria o disco), o null. */
-    fun cached(ctx: Context, artist: String?, title: String?): Bitmap? {
+    fun cached(ctx: Context, artist: String?, title: String?, album: String?): Bitmap? {
         if (title.isNullOrBlank()) return null
-        val k = key(artist, title)
-        if (memory.containsKey(k)) return memory[k]
-        val f = file(ctx, k)
-        if (f.exists()) {
-            val bmp = BitmapFactory.decodeFile(f.path)
-            memory[k] = bmp
-            return bmp
-        }
-        return null
+        knownKey(ctx, artist, title, album)?.let { k -> load(ctx, k)?.let { return it } }
+        // Portadas guardadas por canción en versiones anteriores.
+        return load(ctx, songKey(artist, title))
     }
 
     /** Busca en internet si no la tiene; avisa con onFound (en el hilo principal). */
-    fun lookup(ctx: Context, artist: String?, title: String?, online: Boolean, onFound: () -> Unit) {
+    fun lookup(ctx: Context, artist: String?, title: String?, album: String?, online: Boolean, onFound: () -> Unit) {
         if (title.isNullOrBlank() || !online) return
-        val k = key(artist, title)
-        if (memory.containsKey(k) || file(ctx, k).exists() || !pending.add(k)) return
+        val known = knownKey(ctx, artist, title, album)
+        if (known != null && (memory[known] != null || file(ctx, known).exists())) return
+        val task = known ?: songKey(artist, title)
+        if (memory.containsKey(task) && memory[task] == null) return // ya se buscó y no hubo
+        if (!pending.add(task)) return
         val app = ctx.applicationContext
+        val albumName = usableAlbum(album, title)
         executor.execute {
+            var key: String? = null
             var bmp: Bitmap? = null
             try {
-                val term = URLEncoder.encode(listOfNotNull(artist, title).joinToString(" "), "UTF-8")
-                val conn = URL("https://itunes.apple.com/search?term=$term&entity=song&limit=1&country=AR")
-                    .openConnection() as HttpURLConnection
-                conn.connectTimeout = 6000
-                conn.readTimeout = 8000
-                if (conn.responseCode == 200) {
-                    val results = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("results")
-                    val art = results?.optJSONObject(0)?.optString("artworkUrl100")
-                    if (!art.isNullOrBlank()) {
-                        val big = art.replace("100x100bb", "300x300bb")
-                        val bytes = (URL(big).openConnection() as HttpURLConnection).run {
-                            connectTimeout = 6000
-                            readTimeout = 8000
-                            inputStream.use { it.readBytes() }
+                val result = if (albumName != null) {
+                    search(listOfNotNull(artist, albumName).joinToString(" "), "album")
+                        ?: search(listOfNotNull(artist, title).joinToString(" "), "song")
+                } else search(listOfNotNull(artist, title).joinToString(" "), "song")
+                if (result != null) {
+                    val disc = albumName ?: result.optString("collectionName").takeIf { it.isNotBlank() }
+                    key = if (disc != null) albumKey(artist, disc) else songKey(artist, title)
+                    if (albumName == null) index(app).edit().putString(songKey(artist, title), key).apply()
+                    val f = file(app, key)
+                    if (f.exists()) {
+                        bmp = BitmapFactory.decodeFile(f.path) // otra canción del mismo disco ya la bajó
+                    } else {
+                        val art = result.optString("artworkUrl100")
+                        if (art.isNotBlank()) {
+                            val bytes = (URL(art.replace("100x100bb", "300x300bb")).openConnection() as HttpURLConnection).run {
+                                connectTimeout = 6000
+                                readTimeout = 8000
+                                inputStream.use { it.readBytes() }
+                            }
+                            bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                            if (bmp != null) f.writeBytes(bytes)
                         }
-                        bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                        if (bmp != null) file(app, k).writeBytes(bytes)
                     }
                 }
             } catch (e: Exception) {
             }
             main.post {
-                pending.remove(k)
-                memory[k] = bmp
+                pending.remove(task)
+                memory[key ?: task] = bmp
                 if (bmp != null) onFound()
             }
         }
+    }
+
+    private fun search(term: String, entity: String): JSONObject? {
+        val q = URLEncoder.encode(term, "UTF-8")
+        val conn = URL("https://itunes.apple.com/search?term=$q&entity=$entity&limit=1&country=AR")
+            .openConnection() as HttpURLConnection
+        conn.connectTimeout = 6000
+        conn.readTimeout = 8000
+        if (conn.responseCode != 200) return null
+        val results = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("results")
+        return results?.optJSONObject(0)
     }
 }

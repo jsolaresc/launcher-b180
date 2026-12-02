@@ -31,7 +31,7 @@ class SpeedLimit(private val ctx: Context, private val onChange: (Int?, String?)
 
     @Volatile
     private var inFlight = false
-    private var lastQueryAt = 0L
+    private var lastQueryAt = -10_000L
     private var lastKey: String? = null
 
     /** Zona de ~100 m y rumbo en 8 sectores: distingue la avenida de la calle que la cruza. */
@@ -42,7 +42,7 @@ class SpeedLimit(private val ctx: Context, private val onChange: (Int?, String?)
         return "$lat,$lon,$sector"
     }
 
-    private var lastOffline = 0L
+    private var lastOffline = -10_000L
     private var lastEmitted: Pair<Int?, String?>? = null
     private var flightStart = 0L
     @Volatile
@@ -59,7 +59,9 @@ class SpeedLimit(private val ctx: Context, private val onChange: (Int?, String?)
     /** Con calles-amba cargado se resuelve sin conexión, al instante y en cualquier lado del AMBA. */
     private fun updateOffline(loc: Location): Boolean {
         if (!Roads.available(ctx)) return false
-        val now = System.currentTimeMillis()
+        // Reloj desde el encendido: la hora del estéreo salta (2007 ↔ hoy) y, con ella, una
+        // resta negativa dejaba la calle y la máxima trabadas para siempre.
+        val now = android.os.SystemClock.elapsedRealtime()
         // Si una consulta quedó colgada, no frena las siguientes (antes la calle quedaba trabada).
         if (inFlight && now - flightStart > 5000) inFlight = false
         if (now - lastOffline < 1000 || inFlight) return true
@@ -106,7 +108,7 @@ class SpeedLimit(private val ctx: Context, private val onChange: (Int?, String?)
             return
         }
         if (!online || inFlight) return
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastQueryAt < 4000) return
         lastQueryAt = now
         inFlight = true

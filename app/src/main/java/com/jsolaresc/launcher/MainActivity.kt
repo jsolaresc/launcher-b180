@@ -1229,9 +1229,9 @@ class MainActivity : Activity() {
             return
         }
 
-        // Sin portada desde el celular (Bluetooth): se busca por artista y canción.
-        val art = music.art ?: Covers.cached(this, music.artist, music.title).also {
-            if (it == null && music.hasSession) Covers.lookup(this, music.artist, music.title, online) { renderMusic() }
+        // Sin portada desde el celular (Bluetooth): se busca por disco (una por álbum).
+        val art = music.art ?: Covers.cached(this, music.artist, music.title, music.album).also {
+            if (it == null && music.hasSession) Covers.lookup(this, music.artist, music.title, music.album, online) { renderMusic() }
         }
         cover.visibility = if (art != null) View.VISIBLE else View.GONE
         coverPlaceholder.visibility = if (art != null) View.GONE else View.VISIBLE

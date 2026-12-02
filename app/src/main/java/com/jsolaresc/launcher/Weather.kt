@@ -15,14 +15,14 @@ class Weather(private val onChange: (temp: Int, iconRes: Int) -> Unit) {
 
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private var lastFetch = 0L
+    private var lastFetch = -1_000_000_000L
 
     @Volatile
     private var inFlight = false
 
     fun update(loc: Location?, online: Boolean) {
         if (loc == null || !online || inFlight) return
-        if (System.currentTimeMillis() - lastFetch < 15 * 60 * 1000L) return
+        if (android.os.SystemClock.elapsedRealtime() - lastFetch < 15 * 60 * 1000L) return
         inFlight = true
         val lat = String.format(Locale.US, "%.3f", loc.latitude)
         val lon = String.format(Locale.US, "%.3f", loc.longitude)
@@ -42,7 +42,7 @@ class Weather(private val onChange: (temp: Int, iconRes: Int) -> Unit) {
                         current.optInt("is_day", 1) == 1,
                         current.optDouble("precipitation", 0.0)
                     )
-                    lastFetch = System.currentTimeMillis()
+                    lastFetch = android.os.SystemClock.elapsedRealtime()
                     main.post { onChange(temp, icon) }
                 }
             } catch (e: Exception) {
