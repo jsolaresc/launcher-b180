@@ -408,6 +408,8 @@ class SettingsActivity : Activity() {
             Updater.run(this) { equipoMessage(it) }
         }
 
+        findViewById<View>(R.id.preload_covers).setOnClickListener { askCovers() }
+
         findViewById<View>(R.id.make_report).setOnClickListener {
             equipoMessage(getString(R.string.report_making))
             findOnUsb { false } // completa lastRoots (dónde hay pendrives)
@@ -1003,8 +1005,10 @@ class SettingsActivity : Activity() {
         val calles = findOnUsb(callesName)
         val mapa = findOnUsb(importName)
         val destinos = findDestinos()
-        if (calles == null && mapa == null && destinos == null) return false
+        val portadas = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".txt") } }
+        if (calles == null && mapa == null && destinos == null && portadas == null) return false
         if (destinos != null) importDestinos(destinos)
+        if (portadas != null) preloadCovers(readLines(portadas))
         if (calles != null) importCalles(calles, temporary = false)
         if (mapa != null) importFile(mapa, temporary = false)
         return true
@@ -1086,6 +1090,51 @@ class SettingsActivity : Activity() {
             }
         }
         attempt(0, false)
+    }
+
+    /** Renglones útiles de un .txt (UTF-8 o Windows-1252, sin comentarios). */
+    private fun readLines(file: File): List<String> {
+        val bytes = try {
+            file.readBytes()
+        } catch (e: Exception) {
+            return emptyList()
+        }
+        var text = String(bytes, Charsets.UTF_8)
+        if (text.contains('\uFFFD')) text = String(bytes, charset("windows-1252"))
+        return text.removePrefix("\uFEFF").lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+    }
+
+    /** Portadas de discos de una vez (de portadas.txt o escritas a mano). Hace falta conexión una vez. */
+    private fun preloadCovers(lines: List<String>) {
+        if (lines.isEmpty()) return
+        equipoMessage(getString(R.string.covers_preloading, 0, lines.size, 0))
+        Covers.preload(this, lines,
+            progress = { doneCount, total, saved -> equipoMessage(getString(R.string.covers_preloading, doneCount, total, saved)) },
+            done = { saved, offline ->
+                equipoMessage(getString(if (offline) R.string.covers_offline else R.string.covers_done, saved))
+            })
+    }
+
+    private fun askCovers() {
+        val d = resources.displayMetrics.density
+        val input = android.widget.EditText(this)
+        input.hint = getString(R.string.covers_hint)
+        input.minLines = 4
+        input.gravity = Gravity.TOP
+        input.setTextColor(getColor(R.color.text))
+        input.setHintTextColor(getColor(R.color.muted))
+        val box = android.widget.FrameLayout(this)
+        box.setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), 0)
+        box.addView(input)
+        AlertDialog.Builder(this, Theme.dialogTheme(this))
+            .setTitle(R.string.covers_preload)
+            .setMessage(R.string.covers_explain)
+            .setView(box)
+            .setPositiveButton(R.string.covers_go) { _, _ ->
+                preloadCovers(input.text.toString().split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() })
+            }
+            .setNegativeButton(R.string.offline_cancel, null)
+            .show()
     }
 
     private fun showDestinos(text: String) {

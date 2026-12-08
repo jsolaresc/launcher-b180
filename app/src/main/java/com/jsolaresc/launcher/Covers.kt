@@ -115,6 +115,68 @@ object Covers {
         }
     }
 
+    /**
+     * Precarga de una vez: cada renglón es "Artista" (todos sus discos) o "Artista; Álbum".
+     * Baja las portadas que falten. progress(hechos, total, bajadas) en el hilo principal;
+     * done(bajadas, sinConexion) al final.
+     */
+    fun preload(
+        ctx: Context, lines: List<String>,
+        progress: (Int, Int, Int) -> Unit, done: (Int, Boolean) -> Unit
+    ) {
+        val app = ctx.applicationContext
+        executor.execute {
+            var saved = 0
+            var failed = 0
+            lines.forEachIndexed { i, raw ->
+                val artist = raw.substringBefore(";").trim()
+                val album = raw.substringAfter(";", "").trim().takeIf { it.isNotEmpty() }
+                try {
+                    val results: List<JSONObject> = if (album != null) {
+                        listOfNotNull(search("$artist $album", "album"))
+                    } else searchAll(artist)
+                    for (r in results) {
+                        val disc = r.optString("collectionName").takeIf { it.isNotBlank() } ?: continue
+                        // Con el nombre que manda el celular (el del renglón) y con el de iTunes.
+                        val keys = linkedSetOf(albumKey(artist, album ?: disc), albumKey(r.optString("artistName"), disc))
+                        val files = keys.map { file(app, it) }
+                        if (files.all { it.exists() }) continue
+                        val art = r.optString("artworkUrl100").takeIf { it.isNotBlank() } ?: continue
+                        val bytes = (URL(art.replace("100x100bb", "300x300bb")).openConnection() as HttpURLConnection).run {
+                            connectTimeout = 6000
+                            readTimeout = 8000
+                            inputStream.use { it.readBytes() }
+                        }
+                        if (BitmapFactory.decodeByteArray(bytes, 0, bytes.size) == null) continue
+                        files.forEach { if (!it.exists()) it.writeBytes(bytes) }
+                        saved++
+                    }
+                } catch (e: java.io.IOException) {
+                    failed++
+                } catch (e: Exception) {
+                }
+                main.post { progress(i + 1, lines.size, saved) }
+            }
+            val offline = failed == lines.size && lines.isNotEmpty()
+            Diag.log("portadas", "precarga: ${lines.size} renglones, $saved portadas nuevas${if (offline) ", sin conexión" else ""}")
+            main.post { done(saved, offline) }
+        }
+    }
+
+    /** Todos los discos de un artista (los que iTunes lista con ese artista). */
+    private fun searchAll(artist: String): List<JSONObject> {
+        val q = URLEncoder.encode(artist, "UTF-8")
+        val conn = URL("https://itunes.apple.com/search?term=$q&entity=album&attribute=artistTerm&limit=60&country=AR")
+            .openConnection() as HttpURLConnection
+        conn.connectTimeout = 6000
+        conn.readTimeout = 10000
+        if (conn.responseCode != 200) return emptyList()
+        val arr = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("results") ?: return emptyList()
+        val want = norm(artist)
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .filter { norm(it.optString("artistName")).let { a -> a == want || a.contains(want) } }
+    }
+
     private fun search(term: String, entity: String): JSONObject? {
         val q = URLEncoder.encode(term, "UTF-8")
         val conn = URL("https://itunes.apple.com/search?term=$q&entity=$entity&limit=1&country=AR")

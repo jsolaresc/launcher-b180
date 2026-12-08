@@ -311,6 +311,19 @@
                         android:textSize="10sp" />
 
                     <TextView
+                        android:id="@+id/preload_covers"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_option"
+                        android:gravity="center"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="12dp"
+                        android:text="@string/covers_preload"
+                        android:textColor="@color/text"
+                        android:textSize="10sp" />
+
+                    <TextView
                         android:id="@+id/make_report"
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"

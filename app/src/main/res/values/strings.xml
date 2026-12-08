@@ -251,4 +251,11 @@
     <string name="places_need_osmand">Para buscar direcciones hace falta OsmAnd con el mapa de Buenos Aires.</string>
     <string name="report_making">Armando el reporte…</string>
     <string name="places_more_tag">en Más</string>
+    <string name="covers_preload">Precargar portadas</string>
+    <string name="covers_explain">Un artista por renglón baja todos sus discos; \"Artista; Álbum\" baja solo ese. Hace falta conexión (por ejemplo, el celular como punto de acceso) solo mientras baja. También podés poner la lista en portadas.txt en el pendrive y tocar \"Desde USB\".</string>
+    <string name="covers_hint">Soda Stereo\nGustavo Cerati; Bocanada</string>
+    <string name="covers_go">Bajar</string>
+    <string name="covers_preloading">Portadas: %1$d de %2$d · %3$d nuevas…</string>
+    <string name="covers_done">Listo: %1$d portadas nuevas guardadas.</string>
+    <string name="covers_offline">Sin conexión: conectá el estéreo a internet (por ejemplo, el celular como punto de acceso) y probá de nuevo.</string>
 </resources>
