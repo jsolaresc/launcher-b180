@@ -1006,7 +1006,9 @@ class SettingsActivity : Activity() {
         val mapa = findOnUsb(importName)
         val destinos = findDestinos()
         val portadas = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".txt") } }
-        if (calles == null && mapa == null && destinos == null && portadas == null) return false
+        val portadasZip = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".zip") } }
+        if (calles == null && mapa == null && destinos == null && portadas == null && portadasZip == null) return false
+        if (portadasZip != null) importCoversZip(portadasZip)
         if (destinos != null) importDestinos(destinos)
         if (portadas != null) preloadCovers(readLines(portadas))
         if (calles != null) importCalles(calles, temporary = false)
@@ -1113,6 +1115,22 @@ class SettingsActivity : Activity() {
             done = { saved, offline ->
                 equipoMessage(getString(if (offline) R.string.covers_offline else R.string.covers_done, saved))
             })
+    }
+
+    /** portadas.zip: copia las portadas sin conexión. */
+    private fun importCoversZip(zip: File) {
+        equipoMessage(getString(R.string.covers_zip_importing))
+        worker.execute {
+            val msg = try {
+                getString(R.string.covers_done, Covers.importZip(this, zip))
+            } catch (e: Exception) {
+                getString(R.string.covers_zip_failed, e.message ?: e.javaClass.simpleName)
+            }
+            main.post {
+                equipoMessage(msg)
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun askCovers() {

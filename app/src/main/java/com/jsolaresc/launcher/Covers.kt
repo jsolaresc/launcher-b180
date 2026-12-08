@@ -177,6 +177,30 @@ object Covers {
             .filter { norm(it.optString("artistName")).let { a -> a == want || a.contains(want) } }
     }
 
+    /**
+     * portadas.zip del pendrive: imágenes ya nombradas como las guarda el launcher
+     * (covers/<clave>.jpg). Se copian sin conexión; devuelve cuántas nuevas.
+     */
+    fun importZip(ctx: Context, zip: File): Int {
+        val dir = dir(ctx)
+        var added = 0
+        java.util.zip.ZipInputStream(zip.inputStream().buffered()).use { zin ->
+            while (true) {
+                val e = zin.nextEntry ?: break
+                val name = e.name.substringAfterLast('/')
+                if (e.isDirectory || !name.matches(Regex("[0-9a-f]{1,8}\\.jpg"))) continue
+                val out = File(dir, name)
+                if (out.exists()) continue
+                out.outputStream().use { zin.copyTo(it) }
+                added++
+            }
+        }
+        // Lo que antes no se encontró se vuelve a mirar (ahora puede estar en disco).
+        main.post { memory.entries.removeAll { it.value == null } }
+        Diag.log("portadas", "portadas.zip: $added nuevas")
+        return added
+    }
+
     private fun search(term: String, entity: String): JSONObject? {
         val q = URLEncoder.encode(term, "UTF-8")
         val conn = URL("https://itunes.apple.com/search?term=$q&entity=$entity&limit=1&country=AR")
