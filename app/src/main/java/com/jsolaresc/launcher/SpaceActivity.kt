@@ -133,7 +133,37 @@ class SpaceActivity : Activity() {
 
     // ---------- Datos ----------
 
+    private val demo by lazy { BuildConfig.DEBUG && intent?.getBooleanExtra("demo", false) == true }
+
+    /** Datos de ejemplo para capturas (solo en la versión de prueba). */
+    private fun demoItems(): List<Item> {
+        val mb = 1L shl 20
+        open.addAll(listOf("apps", "covers"))
+        return listOf(
+            Item("apps", "OsmAnd", getString(R.string.space_app_full, "118 MB", "412 MB"), 530 * mb),
+            Item("apps", "Open Headunit", getString(R.string.space_app_full, "24 MB", "3 MB"), 27 * mb),
+            Item("apps", "YouTube Music", getString(R.string.space_app_full, "96 MB", "61 MB"), 157 * mb),
+            Item("apps", "Headunit Reloaded", getString(R.string.space_app_full, "9 MB", "1 MB"), 10 * mb),
+            Item("launcher", getString(R.string.space_tiles), "osmdroid", 228 * mb),
+            Item("launcher", getString(R.string.space_roads), Roads.FILE, 21 * mb),
+            Item("launcher", getString(R.string.space_cache), null, 3 * mb),
+            Item("covers", "Intoxicados — Otra Noche en la Luna", null, 41 * 1024),
+            Item("covers", "Andres Calamaro — Alta Suciedad", null, 44 * 1024),
+            Item("covers", "Soda Stereo — Nada Personal", null, 39 * 1024),
+            Item("covers", "Virus — Locura", null, 43 * 1024),
+            Item("lyrics", "Gustavo Cerati — Puente", null, 2 * 1024),
+            Item("lyrics", "Fito Páez — 11 y 6", null, 1800),
+            Item("downloads", "launcher-b180.apk", null, 2 * mb)
+        )
+    }
+
     private fun load() {
+        if (demo) {
+            items = demoItems()
+            selected.addAll(items.filter { it.group == "covers" }.take(1))
+            render()
+            return
+        }
         worker.execute {
             val all = ArrayList<Item>()
             try { all.addAll(apps()) } catch (e: Exception) {}

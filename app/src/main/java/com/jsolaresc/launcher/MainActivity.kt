@@ -298,7 +298,7 @@ class MainActivity : Activity() {
         override fun run() {
             renderProgress()
             // Con la letra a la vista, más seguido para que el renglón cambie a tiempo.
-            if (music.isPlaying) handler.postDelayed(this, if (musicFull && showLyrics) 250L else 1000L)
+            if (music.isPlaying || demo) handler.postDelayed(this, if (musicFull && showLyrics) 250L else 1000L)
         }
     }
 
@@ -941,6 +941,10 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btn_prev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btn_next).setOnClickListener { skip(next = true) }
         setupMusicFull()
+        if (demo) {
+            showLyrics = intent.getBooleanExtra("demo_lyrics", false)
+            if (intent.getBooleanExtra("demo_full", false)) handler.postDelayed({ setMusicFull(true) }, 300)
+        }
         playButton.setOnClickListener {
             if (source.sessionPackage == null) {
                 tsPlayPause()
@@ -1216,7 +1220,96 @@ class MainActivity : Activity() {
         return if (name.isNullOrBlank()) "Bluetooth" else "Bluetooth · $name"
     }
 
+    // ---------- Modo demostración (solo en la versión de prueba, para capturas) ----------
+
+    private val demo by lazy { BuildConfig.DEBUG && intent?.getBooleanExtra("demo", false) == true }
+    private val demoStart = android.os.SystemClock.elapsedRealtime()
+    private val demoDuration = 214_000L
+    private val demoLyrics by lazy {
+        Lyrics.parse(
+            listOf(
+                "[00:30.00]Arranca el motor en la avenida", "[00:34.50]la ciudad se enciende de a poco",
+                "[00:39.00]y el mapa dibuja la salida", "[00:43.50]con la radio sonando a lo loco",
+                "[00:48.00]Ruta abierta, nadie nos espera", "[00:52.50]vamos lejos sin mirar atrás",
+                "[00:57.00]cada semáforo es una frontera", "[01:01.50]que cruzamos para llegar más",
+                "[01:06.00]", "[01:08.00]Y canto fuerte con las ventanas bajas",
+                "[01:12.50]el viento se lleva la canción", "[01:17.00]las luces pasan como estrellas bajas",
+                "[01:21.50]y el camino late en el corazón"
+            ).joinToString("\n")
+        )
+    }
+    private val demoCover by lazy {
+        val size = 600
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, size.toFloat(), size.toFloat(), 0xFF1E3A5F.toInt(), 0xFF8AB4F8.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, size.toFloat(), size.toFloat(), p)
+        p.shader = null
+        p.color = 0xCCF6AEA9.toInt()
+        c.drawCircle(size * 0.68f, size * 0.32f, size * 0.14f, p)
+        p.color = 0xFF0E1116.toInt()
+        val path = android.graphics.Path()
+        path.moveTo(0f, size.toFloat()); path.lineTo(size * 0.35f, size * 0.55f); path.lineTo(size * 0.6f, size * 0.78f)
+        path.lineTo(size * 0.8f, size * 0.6f); path.lineTo(size.toFloat(), size * 0.82f); path.lineTo(size.toFloat(), size.toFloat()); path.close()
+        c.drawPath(path, p)
+        bmp
+    }
+
+    private fun demoPos() = (40_000L + android.os.SystemClock.elapsedRealtime() - demoStart) % demoDuration
+
+    private fun renderDemoMusic() {
+        musicSource.text = "Bluetooth · Celular de ejemplo"
+        cover.visibility = View.VISIBLE
+        coverPlaceholder.visibility = View.GONE
+        cover.setImageBitmap(demoCover)
+        trackTitle.text = "Ventanas Bajas"
+        trackArtist.text = "Banda de Ejemplo"
+        trackAlbum.text = "Ruta Abierta"
+        trackAlbum.visibility = View.VISIBLE
+        playButton.setImageResource(R.drawable.ic_pause)
+        progressGroup.visibility = View.VISIBLE
+        renderDemoProgress()
+        if (musicFull) {
+            fullCover.visibility = View.VISIBLE
+            fullCoverPlaceholder.visibility = View.GONE
+            fullCover.setImageBitmap(demoCover)
+            fullTitle.text = trackTitle.text
+            fullArtist.text = trackArtist.text
+            fullAlbum.text = trackAlbum.text
+            fullTitleSmall.text = trackTitle.text
+            fullArtistSmall.text = trackArtist.text
+            fullPlay.setImageResource(R.drawable.ic_pause)
+            findViewById<View>(R.id.full_cover_box).visibility = if (showLyrics) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.full_info).visibility = if (showLyrics) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.full_header_small).visibility = if (showLyrics) View.VISIBLE else View.INVISIBLE
+            fullLyrics.visibility = if (showLyrics) View.VISIBLE else View.GONE
+            findViewById<View>(R.id.btn_lyrics).alpha = if (showLyrics) 1f else 0.6f
+            if (showLyrics) fullLyrics.setSong(demoLyrics)
+        }
+        handler.removeCallbacks(progressTick)
+        handler.post(progressTick)
+    }
+
+    private fun renderDemoProgress() {
+        val pos = demoPos()
+        progress.progress = (pos * 1000 / demoDuration).toInt()
+        timeNow.text = formatTime(pos)
+        timeTotal.text = formatTime(demoDuration)
+        if (musicFull) {
+            fullProgress.visibility = View.VISIBLE
+            fullProgress.progress = progress.progress
+            fullTimeNow.text = timeNow.text
+            fullTimeTotal.text = timeTotal.text
+            if (showLyrics) fullLyrics.setPosition(pos)
+        }
+    }
+
     private fun renderMusic() {
+        if (demo) {
+            renderDemoMusic()
+            return
+        }
         bindSourceIcon(sourceIcon, source)
         sourceIcon.setPadding(
             if (source.iconRes != null) (3 * resources.displayMetrics.density).toInt() else 0,
@@ -1311,6 +1404,10 @@ class MainActivity : Activity() {
     }
 
     private fun renderProgress() {
+        if (demo) {
+            renderDemoProgress()
+            return
+        }
         if (source.sessionPackage == null) return
         val duration = music.duration
         if (!music.hasSession || duration <= 0) {
