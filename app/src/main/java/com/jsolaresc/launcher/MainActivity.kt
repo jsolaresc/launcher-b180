@@ -297,7 +297,8 @@ class MainActivity : Activity() {
     private val progressTick = object : Runnable {
         override fun run() {
             renderProgress()
-            if (music.isPlaying) handler.postDelayed(this, 1000)
+            // Con la letra a la vista, más seguido para que el renglón cambie a tiempo.
+            if (music.isPlaying) handler.postDelayed(this, if (musicFull && showLyrics) 250L else 1000L)
         }
     }
 
@@ -423,6 +424,7 @@ class MainActivity : Activity() {
     private var fullMap = false
 
     private fun setFullMap(on: Boolean) {
+        if (on && musicFull) setMusicFull(false)
         fullMap = on
         val gone = if (on) View.GONE else View.VISIBLE
         findViewById<View>(R.id.right_column).visibility = gone
@@ -938,6 +940,7 @@ class MainActivity : Activity() {
 
         findViewById<View>(R.id.btn_prev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btn_next).setOnClickListener { skip(next = true) }
+        setupMusicFull()
         playButton.setOnClickListener {
             if (source.sessionPackage == null) {
                 tsPlayPause()
@@ -1259,6 +1262,7 @@ class MainActivity : Activity() {
             }
         }
         playButton.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        renderMusicFull(art)
 
         handler.removeCallbacks(progressTick)
         handler.post(progressTick)
@@ -1318,6 +1322,117 @@ class MainActivity : Activity() {
         progress.progress = (pos * 1000 / duration).toInt()
         timeNow.text = formatTime(pos)
         timeTotal.text = formatTime(duration)
+        if (musicFull) {
+            fullProgress.progress = progress.progress
+            fullTimeNow.text = timeNow.text
+            fullTimeTotal.text = timeTotal.text
+            if (showLyrics) fullLyrics.setPosition(pos)
+        }
+    }
+
+    // ---------- Música en grande ----------
+
+    private var musicFull = false
+    private var showLyrics = false
+    private lateinit var fullCover: ImageView
+    private lateinit var fullCoverPlaceholder: ImageView
+    private lateinit var fullTitle: TextView
+    private lateinit var fullArtist: TextView
+    private lateinit var fullAlbum: TextView
+    private lateinit var fullTitleSmall: TextView
+    private lateinit var fullArtistSmall: TextView
+    private lateinit var fullLyrics: LyricsView
+    private lateinit var fullProgress: android.widget.ProgressBar
+    private lateinit var fullTimeNow: TextView
+    private lateinit var fullTimeTotal: TextView
+    private lateinit var fullPlay: android.widget.ImageButton
+    private var lyricsFor: String? = null
+
+    private fun setupMusicFull() {
+        fullCover = findViewById(R.id.full_cover)
+        fullCoverPlaceholder = findViewById(R.id.full_cover_placeholder)
+        fullTitle = findViewById(R.id.full_title)
+        fullArtist = findViewById(R.id.full_artist)
+        fullAlbum = findViewById(R.id.full_album)
+        fullTitleSmall = findViewById(R.id.full_title_small)
+        fullArtistSmall = findViewById(R.id.full_artist_small)
+        fullLyrics = findViewById(R.id.full_lyrics)
+        fullProgress = findViewById(R.id.full_progress)
+        fullTimeNow = findViewById(R.id.full_time_now)
+        fullTimeTotal = findViewById(R.id.full_time_total)
+        fullPlay = findViewById(R.id.full_play)
+        findViewById<View>(R.id.btn_music_full).setOnClickListener { setMusicFull(true) }
+        findViewById<View>(R.id.btn_music_small).setOnClickListener { setMusicFull(false) }
+        findViewById<View>(R.id.full_prev).setOnClickListener { skip(next = false) }
+        findViewById<View>(R.id.full_next).setOnClickListener { skip(next = true) }
+        fullPlay.setOnClickListener { playButton.performClick() }
+        findViewById<View>(R.id.btn_lyrics).setOnClickListener {
+            showLyrics = !showLyrics
+            renderMusic()
+        }
+        fullLyrics.onSeek = { ms -> if (music.seekTo(ms)) handler.postDelayed({ renderProgress() }, 300) }
+    }
+
+    /** Agranda la tarjeta de música a toda la pantalla (el dock queda). */
+    private fun setMusicFull(on: Boolean) {
+        if (on && fullMap) setFullMap(false)
+        musicFull = on
+        findViewById<View>(R.id.content_row).visibility = if (on) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.music_full).visibility = if (on) View.VISIBLE else View.GONE
+        renderMusic()
+    }
+
+    private fun renderMusicFull(art: android.graphics.Bitmap?) {
+        if (!musicFull) return
+        fullCover.visibility = if (art != null) View.VISIBLE else View.GONE
+        fullCoverPlaceholder.visibility = if (art != null) View.GONE else View.VISIBLE
+        if (art != null) fullCover.setImageBitmap(art)
+        fullTitle.text = trackTitle.text
+        fullArtist.text = trackArtist.text
+        fullAlbum.text = if (trackAlbum.visibility == View.VISIBLE) trackAlbum.text else ""
+        fullTitleSmall.text = trackTitle.text
+        fullArtistSmall.text = trackArtist.text
+        fullPlay.setImageResource(if (music.isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+        // Con letra: la portada se va y la letra ocupa el lugar del título (estilo Android Auto).
+        findViewById<View>(R.id.full_cover_box).visibility = if (showLyrics) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.full_info).visibility = if (showLyrics) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.full_header_small).visibility = if (showLyrics) View.VISIBLE else View.INVISIBLE
+        fullLyrics.visibility = if (showLyrics) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.btn_lyrics).alpha = if (showLyrics) 1f else 0.6f
+        val hasTimes = music.hasSession && music.duration > 0
+        fullProgress.visibility = if (hasTimes) View.VISIBLE else View.INVISIBLE
+        if (showLyrics) renderLyrics()
+    }
+
+    private fun renderLyrics() {
+        val title = music.title
+        val artist = music.artist
+        if (!music.hasSession || title.isNullOrBlank()) {
+            lyricsFor = null
+            fullLyrics.setMessage(getString(R.string.lyrics_none))
+            return
+        }
+        val song = Lyrics.cached(this, artist, title)
+        val id = "$artist|$title"
+        if (song != null) {
+            fullLyrics.setSong(song)
+            lyricsFor = id
+            fullLyrics.setPosition(music.position())
+            return
+        }
+        if (lyricsFor == id + "?") return
+        lyricsFor = id + "?"
+        when {
+            Lyrics.knownMissing(artist, title) -> fullLyrics.setMessage(getString(R.string.lyrics_none))
+            online -> {
+                fullLyrics.setMessage(getString(R.string.lyrics_searching))
+                Lyrics.lookup(this, artist, title, music.album, music.duration, online) {
+                    lyricsFor = null
+                    renderMusic()
+                }
+            }
+            else -> fullLyrics.setMessage(getString(R.string.lyrics_offline))
+        }
     }
 
     private fun formatTime(ms: Long): String {
@@ -1542,6 +1657,7 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         if (pickingIndex != null) endPick()
+        else if (musicFull) setMusicFull(false)
         else if (fullMap) setFullMap(false)
     }
 }

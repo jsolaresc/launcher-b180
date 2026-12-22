@@ -409,6 +409,13 @@ class SettingsActivity : Activity() {
         }
 
         findViewById<View>(R.id.preload_covers).setOnClickListener { askCovers() }
+        findViewById<View>(R.id.manage_space).setOnClickListener {
+            // Borrar de Descargas necesita permiso de almacenamiento.
+            if (checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.WRITE_EXTERNAL_STORAGE, android.Manifest.permission.READ_EXTERNAL_STORAGE), 72)
+            }
+            startActivity(Intent(this, SpaceActivity::class.java))
+        }
 
         findViewById<View>(R.id.make_report).setOnClickListener {
             equipoMessage(getString(R.string.report_making))
@@ -1006,9 +1013,10 @@ class SettingsActivity : Activity() {
         val mapa = findOnUsb(importName)
         val destinos = findDestinos()
         val portadas = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".txt") } }
-        val portadasZip = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".zip") } }
-        if (calles == null && mapa == null && destinos == null && portadas == null && portadasZip == null) return false
-        if (portadasZip != null) importCoversZip(portadasZip)
+        // Pueden ser varios: portadas.zip, portadas2.zip, letras.zip…
+        val zips = findAllOnUsb { it.name.lowercase().let { n -> (n.startsWith("portadas") || n.startsWith("letras")) && n.endsWith(".zip") } }
+        if (calles == null && mapa == null && destinos == null && portadas == null && zips.isEmpty()) return false
+        if (zips.isNotEmpty()) importZips(zips)
         if (destinos != null) importDestinos(destinos)
         if (portadas != null) preloadCovers(readLines(portadas))
         if (calles != null) importCalles(calles, temporary = false)
@@ -1117,15 +1125,23 @@ class SettingsActivity : Activity() {
             })
     }
 
-    /** portadas.zip: copia las portadas sin conexión. */
-    private fun importCoversZip(zip: File) {
+    /** portadas*.zip y letras*.zip: se copian sin conexión. */
+    private fun importZips(zips: List<File>) {
         equipoMessage(getString(R.string.covers_zip_importing))
         worker.execute {
-            val msg = try {
-                getString(R.string.covers_done, Covers.importZip(this, zip))
-            } catch (e: Exception) {
-                getString(R.string.covers_zip_failed, e.message ?: e.javaClass.simpleName)
+            var covers = 0
+            var lyrics = 0
+            val errors = ArrayList<String>()
+            for (z in zips) {
+                try {
+                    if (z.name.lowercase().startsWith("letras")) lyrics += Lyrics.importZip(this, z)
+                    else covers += Covers.importZip(this, z)
+                } catch (e: Exception) {
+                    errors.add("${z.name}: ${e.message ?: e.javaClass.simpleName}")
+                }
             }
+            val msg = getString(R.string.zips_done, covers, lyrics) +
+                (if (errors.isEmpty()) "" else "\n" + getString(R.string.covers_zip_failed, errors.joinToString("; ")))
             main.post {
                 equipoMessage(msg)
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
@@ -1217,6 +1233,20 @@ class SettingsActivity : Activity() {
         val seen = lastRoots.filter { (it.listFiles()?.size ?: 0) > 0 }.map { it.path }
         return getString(R.string.import_not_found) + "\n" +
             if (seen.isEmpty()) getString(R.string.import_no_storage) else getString(R.string.import_seen, seen.joinToString(" · "))
+    }
+
+    private fun findAllOnUsb(match: (File) -> Boolean): List<File> {
+        findOnUsb { false } // arma la lista de lugares
+        val out = LinkedHashMap<String, File>()
+        for (root in lastRoots) {
+            val top = root.listFiles() ?: continue
+            top.filter { it.isFile && match(it) && it.canRead() }.forEach { out.putIfAbsent(it.name.lowercase() + it.length(), it) }
+            for (sub in top) {
+                if (!sub.isDirectory) continue
+                sub.listFiles()?.filter { it.isFile && match(it) && it.canRead() }?.forEach { out.putIfAbsent(it.name.lowercase() + it.length(), it) }
+            }
+        }
+        return out.values.toList()
     }
 
     private fun findOnUsb(match: (File) -> Boolean): File? {

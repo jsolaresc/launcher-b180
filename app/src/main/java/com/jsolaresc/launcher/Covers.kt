@@ -81,9 +81,10 @@ object Covers {
             var key: String? = null
             var bmp: Bitmap? = null
             try {
+                // Con el álbum: el disco cuyo nombre coincide (no el primero que da iTunes, que a
+                // veces es otro de la misma banda). Si no aparece, la canción, que trae su disco.
                 val result = if (albumName != null) {
-                    search(listOfNotNull(artist, albumName).joinToString(" "), "album")
-                        ?: search(listOfNotNull(artist, title).joinToString(" "), "song")
+                    bestAlbum(artist, albumName) ?: search(listOfNotNull(artist, title).joinToString(" "), "song")
                 } else search(listOfNotNull(artist, title).joinToString(" "), "song")
                 if (result != null) {
                     val disc = albumName ?: result.optString("collectionName").takeIf { it.isNotBlank() }
@@ -101,7 +102,10 @@ object Covers {
                                 inputStream.use { it.readBytes() }
                             }
                             bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                            if (bmp != null) f.writeBytes(bytes)
+                            if (bmp != null) {
+                                f.writeBytes(bytes)
+                                names(app).edit().putString(f.name, listOfNotNull(artist, disc ?: title).joinToString(" — ")).apply()
+                            }
                         }
                     }
                 }
@@ -133,7 +137,7 @@ object Covers {
                 val album = raw.substringAfter(";", "").trim().takeIf { it.isNotEmpty() }
                 try {
                     val results: List<JSONObject> = if (album != null) {
-                        listOfNotNull(search("$artist $album", "album"))
+                        listOfNotNull(bestAlbum(artist, album))
                     } else searchAll(artist)
                     for (r in results) {
                         val disc = r.optString("collectionName").takeIf { it.isNotBlank() } ?: continue
@@ -148,7 +152,10 @@ object Covers {
                             inputStream.use { it.readBytes() }
                         }
                         if (BitmapFactory.decodeByteArray(bytes, 0, bytes.size) == null) continue
-                        files.forEach { if (!it.exists()) it.writeBytes(bytes) }
+                        files.forEach {
+                            if (!it.exists()) it.writeBytes(bytes)
+                            names(app).edit().putString(it.name, "$artist — $disc").apply()
+                        }
                         saved++
                     }
                 } catch (e: java.io.IOException) {
@@ -188,6 +195,15 @@ object Covers {
             while (true) {
                 val e = zin.nextEntry ?: break
                 val name = e.name.substringAfterLast('/')
+                if (name == "names.tsv") {
+                    val ed = names(ctx).edit()
+                    zin.bufferedReader().readLines().forEach { l ->
+                        val parts = l.split('\t')
+                        if (parts.size == 2) ed.putString(parts[0], parts[1])
+                    }
+                    ed.apply()
+                    continue
+                }
                 if (e.isDirectory || !name.matches(Regex("[0-9a-f]{1,8}\\.jpg"))) continue
                 val out = File(dir, name)
                 if (out.exists()) continue
@@ -199,6 +215,31 @@ object Covers {
         main.post { memory.entries.removeAll { it.value == null } }
         Diag.log("portadas", "portadas.zip: $added nuevas")
         return added
+    }
+
+    /** Nombre legible de cada portada guardada (para Administrar espacio). */
+    fun names(ctx: Context) = ctx.getSharedPreferences("covers_names", Context.MODE_PRIVATE)
+
+    fun folder(ctx: Context) = dir(ctx)
+
+    /** Se borró una portada (Administrar espacio): que se pueda volver a buscar. */
+    fun forgetAll() = main.post { memory.clear() }
+
+    /** El disco del artista cuyo nombre coincide con el que manda el celular. */
+    private fun bestAlbum(artist: String?, album: String): JSONObject? {
+        val q = URLEncoder.encode(listOfNotNull(artist, album).joinToString(" "), "UTF-8")
+        val conn = URL("https://itunes.apple.com/search?term=$q&entity=album&limit=15&country=AR")
+            .openConnection() as HttpURLConnection
+        conn.connectTimeout = 6000
+        conn.readTimeout = 8000
+        if (conn.responseCode != 200) return null
+        val arr = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).optJSONArray("results") ?: return null
+        val want = norm(album)
+        val wantArtist = norm(artist)
+        val items = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        fun artistOk(o: JSONObject) = wantArtist.isEmpty() || norm(o.optString("artistName")).let { it.contains(wantArtist) || wantArtist.contains(it) }
+        return items.firstOrNull { artistOk(it) && norm(it.optString("collectionName")) == want }
+            ?: items.firstOrNull { artistOk(it) && norm(it.optString("collectionName")).let { c -> c.startsWith(want) || want.startsWith(c) } }
     }
 
     private fun search(term: String, entity: String): JSONObject? {

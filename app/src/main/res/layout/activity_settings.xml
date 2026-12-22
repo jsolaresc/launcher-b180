@@ -338,6 +338,19 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/manage_space"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_option"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="@string/space_title"
+                    android:textColor="@color/text"
+                    android:textSize="10sp" />
+
+                <TextView
                     android:id="@+id/equipo_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

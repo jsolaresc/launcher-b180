@@ -173,6 +173,13 @@ class Music(private val ctx: Context, private val onChange: () -> Unit) {
         return true
     }
 
+    /** Ir a un momento de la canción (tocar un renglón de la letra). */
+    fun seekTo(ms: Long): Boolean {
+        val c = controller ?: return false
+        c.transportControls.seekTo(ms)
+        return true
+    }
+
     fun next(): Boolean {
         val c = controller ?: return false
         c.transportControls.skipToNext()
