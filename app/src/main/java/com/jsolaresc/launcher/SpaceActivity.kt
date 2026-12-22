@@ -71,7 +71,7 @@ class SpaceActivity : Activity() {
         val bar = LinearLayout(this)
         bar.gravity = Gravity.CENTER_VERTICAL
         val back = android.widget.ImageButton(this)
-        back.setImageResource(R.drawable.ic_prev)
+        back.setImageResource(R.drawable.ic_back)
         back.setBackgroundResource(R.drawable.bg_round_button)
         back.contentDescription = getString(R.string.back)
         back.setPadding(px(9), px(9), px(9), px(9))
