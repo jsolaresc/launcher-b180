@@ -5,6 +5,9 @@ name: Capturas de pantalla
 on:
   workflow_dispatch: {}
 
+permissions:
+  contents: write
+
 jobs:
   capturas:
     runs-on: ubuntu-latest
@@ -42,7 +45,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
           script: bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: capturas
-          path: capturas/
+      - name: Guardar en la rama capturas
+        run: |
+          cp -r capturas /tmp/capturas
+          git config user.name "capturas-bot"
+          git config user.email "capturas-bot@users.noreply.github.com"
+          git checkout --orphan capturas-tmp
+          git rm -rq --cached . || true
+          rm -rf ./* .github 2>/dev/null || true
+          cp /tmp/capturas/*.png .
+          git add *.png
+          git commit -qm "Capturas ${{ github.run_number }}"
+          git push -f origin HEAD:capturas
