@@ -159,7 +159,7 @@ object Lyrics {
                 val e = zin.nextEntry ?: break
                 val name = e.name.substringAfterLast('/')
                 if (name == "names.tsv") {
-                    zin.bufferedReader().readLines().forEach { l ->
+                    String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
                         val parts = l.split('\t')
                         if (parts.size == 2) names.putString(parts[0], parts[1])
                     }

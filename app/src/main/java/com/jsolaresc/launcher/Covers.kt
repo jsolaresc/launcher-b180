@@ -197,7 +197,7 @@ object Covers {
                 val name = e.name.substringAfterLast('/')
                 if (name == "names.tsv") {
                     val ed = names(ctx).edit()
-                    zin.bufferedReader().readLines().forEach { l ->
+                    String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
                         val parts = l.split('\t')
                         if (parts.size == 2) ed.putString(parts[0], parts[1])
                     }
