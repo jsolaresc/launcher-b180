@@ -1479,50 +1479,19 @@ class MainActivity : Activity() {
             renderMusic()
         }
         fullLyrics.onSeek = { ms -> if (music.seekTo(ms)) handler.postDelayed({ renderProgress() }, 300) }
-        setupSeek(progress, showThumbOnlyWhileDragging = true)
-        setupSeek(fullProgress, showThumbOnlyWhileDragging = false)
+        noSeek(progress)
+        noSeek(fullProgress)
     }
 
-    /** Se está arrastrando la barra de progreso: el reloj no la mueve mientras tanto. */
-    private var seeking = false
+    /** Se está arrastrando la barra de progreso (ya no se puede: el Bluetooth del estéreo no adelanta). */
+    private val seeking = false
 
-    /**
-     * Arrastrar la barra azul adelanta o atrasa la canción. Solo con apps de música
-     * (sesión de Android); el USB y la radio del estéreo no lo permiten.
-     */
-    private fun setupSeek(bar: SeekBar, showThumbOnlyWhileDragging: Boolean) {
-        if (showThumbOnlyWhileDragging) bar.thumb?.alpha = 0
-        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(b: SeekBar, value: Int, fromUser: Boolean) {
-                if (!fromUser || !seeking) return
-                val ms = music.duration * value / 1000
-                timeNow.text = formatTime(ms)
-                fullTimeNow.text = timeNow.text
-                if (b === progress) fullProgress.progress = value else progress.progress = value
-            }
-
-            override fun onStartTrackingTouch(b: SeekBar) {
-                seeking = canSeek()
-                if (seeking && showThumbOnlyWhileDragging) b.thumb?.alpha = 255
-            }
-
-            override fun onStopTrackingTouch(b: SeekBar) {
-                if (showThumbOnlyWhileDragging) b.thumb?.alpha = 0
-                if (!seeking) {
-                    renderProgress()
-                    return
-                }
-                seeking = false
-                val ms = music.duration * b.progress / 1000
-                if (music.seekTo(ms)) {
-                    Diag.log("musica", "adelantar a ${ms / 1000}s")
-                    handler.postDelayed({ renderProgress() }, 400)
-                } else renderProgress()
-            }
-        })
+    /** La barra solo muestra el avance: por Bluetooth el estéreo no deja adelantar la canción. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun noSeek(bar: SeekBar) {
+        bar.thumb?.alpha = 0
+        bar.setOnTouchListener { _, _ -> true }
     }
-
-    private fun canSeek() = !demo && source.sessionPackage != null && music.hasSession && music.duration > 0
 
     /** Agranda la tarjeta de música a toda la pantalla (el dock queda). */
     private fun setMusicFull(on: Boolean) {
