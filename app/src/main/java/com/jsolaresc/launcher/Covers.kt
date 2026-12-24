@@ -203,10 +203,20 @@ object Covers {
     fun importZip(ctx: Context, zip: File): Int {
         val dir = dir(ctx)
         var added = 0
+        // alias.tsv: "otra.jpg<TAB>original.jpg". La misma portada con otro nombre de artista
+        // (por ejemplo "A, B" y "A & B"): en el zip va una sola vez y acá se copia.
+        val aliases = ArrayList<Pair<String, String>>()
         java.util.zip.ZipInputStream(zip.inputStream().buffered()).use { zin ->
             while (true) {
                 val e = zin.nextEntry ?: break
                 val name = e.name.substringAfterLast('/')
+                if (name == "alias.tsv") {
+                    String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
+                        val parts = l.split('\t')
+                        if (parts.size == 2) aliases.add(parts[0] to parts[1])
+                    }
+                    continue
+                }
                 if (name == "names.tsv") {
                     val ed = names(ctx).edit()
                     String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
@@ -221,6 +231,18 @@ object Covers {
                 if (out.exists()) continue
                 out.outputStream().use { zin.copyTo(it) }
                 added++
+            }
+        }
+        val valid = Regex("[0-9a-f]{1,8}\\.jpg")
+        for ((alias, original) in aliases) {
+            if (!alias.matches(valid) || !original.matches(valid)) continue
+            val out = File(dir, alias)
+            val src = File(dir, original)
+            if (out.exists() || !src.exists()) continue
+            try {
+                src.copyTo(out)
+                added++
+            } catch (e: Exception) {
             }
         }
         // Lo que antes no se encontró se vuelve a mirar (ahora puede estar en disco).
