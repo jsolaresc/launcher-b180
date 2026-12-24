@@ -304,8 +304,11 @@ class MainActivity : Activity() {
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Theme.wrap(base))
 
+    private var restoredState: Bundle? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        restoredState = savedInstanceState
         RealTime.installTlsFix()
         startedWithRoads = Roads.available(this)
         NavMap.configure(this)
@@ -942,8 +945,8 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btn_next).setOnClickListener { skip(next = true) }
         setupMusicFull()
         // recreate() (cambio de tema día/noche al arrancar) o Android cerró el launcher: se vuelve como estaba.
-        if (savedInstanceState?.getBoolean("musicFull") == true) {
-            showLyrics = savedInstanceState.getBoolean("showLyrics")
+        if (restoredState?.getBoolean("musicFull") == true) {
+            showLyrics = restoredState!!.getBoolean("showLyrics")
             setMusicFull(true)
         }
         if (demo) {
