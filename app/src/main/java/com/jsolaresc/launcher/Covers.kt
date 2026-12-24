@@ -62,10 +62,22 @@ object Covers {
     /** Portada ya conocida (memoria o disco), o null. */
     fun cached(ctx: Context, artist: String?, title: String?, album: String?): Bitmap? {
         if (title.isNullOrBlank()) return null
-        knownKey(ctx, artist, title, album)?.let { k -> load(ctx, k)?.let { return it } }
+        val known = knownKey(ctx, artist, title, album)
+        known?.let { k -> load(ctx, k)?.let { return it } }
         // Portadas guardadas por canción en versiones anteriores.
-        return load(ctx, songKey(artist, title))
+        return load(ctx, songKey(artist, title)).also {
+            // Para el reporte: qué manda el celular cuando no hay portada (una vez por canción).
+            if (it == null && missingLogged.add(songKey(artist, title)) && missingLogged.size < 200) {
+                val f = known?.let { k -> Integer.toHexString(k.hashCode()) } ?: "-"
+                Diag.log("portadas", "sin portada: artista «$artist» · disco «$album» · tema «$title» · archivo $f")
+            }
+        }
     }
+
+    private val missingLogged = HashSet<String>()
+
+    /** Cuántas portadas hay guardadas (para el reporte). */
+    fun count(ctx: Context) = dir(ctx).list()?.count { it.endsWith(".jpg") } ?: 0
 
     /** Busca en internet si no la tiene; avisa con onFound (en el hilo principal). */
     fun lookup(ctx: Context, artist: String?, title: String?, album: String?, online: Boolean, onFound: () -> Unit) {

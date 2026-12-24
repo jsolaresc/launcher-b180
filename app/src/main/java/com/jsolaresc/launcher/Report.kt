@@ -74,6 +74,7 @@ object Report {
         line("Barra inferior: " + DockConfig.load(ctx).joinToString(", ") { (if (it.visible) "" else "(oculto) ") + it.label })
         line("Destinos rápidos: ${Places.load(ctx).size}")
         line("Calles sin conexión (calles-amba): ${if (Roads.available(ctx)) "cargadas" else "no"}")
+        line("Portadas guardadas: ${Covers.count(ctx)} · letras: ${File(ctx.filesDir, "lyrics").list()?.size ?: 0}")
         dirSize(File(ctx.filesDir, "osmdroid"))?.let { line("Mapa guardado: ${it / (1024 * 1024)} MB") }
 
         section("GPS")
