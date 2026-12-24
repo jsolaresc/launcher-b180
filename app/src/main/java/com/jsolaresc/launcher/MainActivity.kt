@@ -193,7 +193,7 @@ class MainActivity : Activity() {
     private lateinit var cover: ImageView
     private lateinit var coverPlaceholder: ImageView
     private lateinit var progressGroup: View
-    private lateinit var progress: ProgressBar
+    private lateinit var progress: SeekBar
     private lateinit var timeNow: TextView
     private lateinit var timeTotal: TextView
     private lateinit var volume: SeekBar
@@ -941,6 +941,11 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.btn_prev).setOnClickListener { skip(next = false) }
         findViewById<View>(R.id.btn_next).setOnClickListener { skip(next = true) }
         setupMusicFull()
+        // recreate() (cambio de tema día/noche al arrancar) o Android cerró el launcher: se vuelve como estaba.
+        if (savedInstanceState?.getBoolean("musicFull") == true) {
+            showLyrics = savedInstanceState.getBoolean("showLyrics")
+            setMusicFull(true)
+        }
         if (demo) {
             showLyrics = intent.getBooleanExtra("demo_lyrics", false)
             if (intent.getBooleanExtra("demo_full", false)) handler.postDelayed({ setMusicFull(true) }, 300)
@@ -1037,6 +1042,7 @@ class MainActivity : Activity() {
         if (!ts.connected) return
         val mode = ts.workMode()
         val changed = mode != tsMode
+        if (mode != tsMode) Diag.log("fuente", "estéreo en modo ${mode ?: "?"} (1 radio, 3 USB, 5 Bluetooth)")
         tsMode = mode
         when (source.id) {
             Sources.USB -> {
@@ -1416,11 +1422,13 @@ class MainActivity : Activity() {
         }
         progressGroup.visibility = View.VISIBLE
         val pos = music.position()
-        progress.progress = (pos * 1000 / duration).toInt()
-        timeNow.text = formatTime(pos)
+        if (!seeking) {
+            progress.progress = (pos * 1000 / duration).toInt()
+            timeNow.text = formatTime(pos)
+        }
         timeTotal.text = formatTime(duration)
         if (musicFull) {
-            fullProgress.progress = progress.progress
+            if (!seeking) fullProgress.progress = progress.progress
             fullTimeNow.text = timeNow.text
             fullTimeTotal.text = timeTotal.text
             if (showLyrics) fullLyrics.setPosition(pos)
@@ -1439,7 +1447,7 @@ class MainActivity : Activity() {
     private lateinit var fullTitleSmall: TextView
     private lateinit var fullArtistSmall: TextView
     private lateinit var fullLyrics: LyricsView
-    private lateinit var fullProgress: android.widget.ProgressBar
+    private lateinit var fullProgress: SeekBar
     private lateinit var fullTimeNow: TextView
     private lateinit var fullTimeTotal: TextView
     private lateinit var fullPlay: android.widget.ImageButton
@@ -1468,7 +1476,50 @@ class MainActivity : Activity() {
             renderMusic()
         }
         fullLyrics.onSeek = { ms -> if (music.seekTo(ms)) handler.postDelayed({ renderProgress() }, 300) }
+        setupSeek(progress, showThumbOnlyWhileDragging = true)
+        setupSeek(fullProgress, showThumbOnlyWhileDragging = false)
     }
+
+    /** Se está arrastrando la barra de progreso: el reloj no la mueve mientras tanto. */
+    private var seeking = false
+
+    /**
+     * Arrastrar la barra azul adelanta o atrasa la canción. Solo con apps de música
+     * (sesión de Android); el USB y la radio del estéreo no lo permiten.
+     */
+    private fun setupSeek(bar: SeekBar, showThumbOnlyWhileDragging: Boolean) {
+        if (showThumbOnlyWhileDragging) bar.thumb?.alpha = 0
+        bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(b: SeekBar, value: Int, fromUser: Boolean) {
+                if (!fromUser || !seeking) return
+                val ms = music.duration * value / 1000
+                timeNow.text = formatTime(ms)
+                fullTimeNow.text = timeNow.text
+                if (b === progress) fullProgress.progress = value else progress.progress = value
+            }
+
+            override fun onStartTrackingTouch(b: SeekBar) {
+                seeking = canSeek()
+                if (seeking && showThumbOnlyWhileDragging) b.thumb?.alpha = 255
+            }
+
+            override fun onStopTrackingTouch(b: SeekBar) {
+                if (showThumbOnlyWhileDragging) b.thumb?.alpha = 0
+                if (!seeking) {
+                    renderProgress()
+                    return
+                }
+                seeking = false
+                val ms = music.duration * b.progress / 1000
+                if (music.seekTo(ms)) {
+                    Diag.log("musica", "adelantar a ${ms / 1000}s")
+                    handler.postDelayed({ renderProgress() }, 400)
+                } else renderProgress()
+            }
+        })
+    }
+
+    private fun canSeek() = !demo && source.sessionPackage != null && music.hasSession && music.duration > 0
 
     /** Agranda la tarjeta de música a toda la pantalla (el dock queda). */
     private fun setMusicFull(on: Boolean) {
@@ -1738,6 +1789,12 @@ class MainActivity : Activity() {
         navMap.stop()
         Nav.listener = null
         super.onPause()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("musicFull", musicFull)
+        outState.putBoolean("showLyrics", showLyrics)
     }
 
     override fun onDestroy() {

@@ -96,6 +96,28 @@ object Report {
             line("Última posición del sistema: sin permiso")
         }
 
+        section("Audio")
+        try {
+            val am = ctx.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+            line("Volumen música: ${am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC)} de ${am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)}")
+            line("Sonando algo en el estéreo: ${am.isMusicActive} · modo ${am.mode} · micrófono silenciado ${am.isMicrophoneMute}")
+        } catch (e: Exception) {
+            line("Audio: error ${e.message}")
+        }
+        try {
+            val bt = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+            if (bt == null) line("Bluetooth: no hay")
+            else {
+                // 11 = A2DP_SINK (el estéreo recibe la música del celular).
+                @Suppress("MissingPermission")
+                val sink = bt.getProfileConnectionState(11)
+                val names = mapOf(0 to "desconectado", 1 to "conectando", 2 to "conectado", 3 to "desconectando")
+                line("Bluetooth: ${if (bt.isEnabled) "prendido" else "apagado"} · audio del celular: ${names[sink] ?: sink}")
+            }
+        } catch (e: Exception) {
+            line("Bluetooth: error ${e.message}")
+        }
+
         section("USB conectado")
         val usb = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
         val devices = try {
