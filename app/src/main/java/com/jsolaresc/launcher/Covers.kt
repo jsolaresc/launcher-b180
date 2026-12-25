@@ -47,7 +47,30 @@ object Covers {
     /** La clave de la portada para lo que suena, si ya se sabe de qué disco es. */
     private fun knownKey(ctx: Context, artist: String?, title: String, album: String?): String? {
         usableAlbum(album, title)?.let { return albumKey(artist, it) }
-        return index(ctx).getString(songKey(artist, title), null)
+        val sk = songKey(artist, title)
+        return index(ctx).getString(sk, null) ?: songs(ctx)[sk]
+    }
+
+    /**
+     * Canción → disco que vino en portadas.zip (covers/songs.tsv). Sirve cuando el celular no
+     * manda el álbum y no hay internet; incluye los singles (su "disco" es el single).
+     */
+    private var songsMap: HashMap<String, String>? = null
+
+    private fun songsFile(ctx: Context) = File(dir(ctx), "songs.tsv")
+
+    private fun songs(ctx: Context): HashMap<String, String> {
+        songsMap?.let { return it }
+        val m = HashMap<String, String>()
+        try {
+            songsFile(ctx).takeIf { it.exists() }?.forEachLine(Charsets.UTF_8) { l ->
+                val i = l.indexOf('\t')
+                if (i > 0) m[l.substring(0, i)] = l.substring(i + 1)
+            }
+        } catch (e: Exception) {
+        }
+        songsMap = m
+        return m
     }
 
     private fun load(ctx: Context, key: String): Bitmap? {
@@ -210,6 +233,22 @@ object Covers {
             while (true) {
                 val e = zin.nextEntry ?: break
                 val name = e.name.substringAfterLast('/')
+                if (name == "songs.tsv") {
+                    val m = HashMap(songs(ctx))
+                    val before = m.size
+                    String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
+                        val i = l.indexOf('\t')
+                        if (i > 0) m.putIfAbsent(l.substring(0, i), l.substring(i + 1))
+                    }
+                    if (m.size != before) {
+                        songsFile(ctx).bufferedWriter(Charsets.UTF_8).use { w ->
+                            m.forEach { (k, v) -> w.write(k); w.write("\t"); w.write(v); w.write("\n") }
+                        }
+                        songsMap = m
+                    }
+                    Diag.log("portadas", "lista de temas: ${m.size - before} nuevos (${m.size} en total)")
+                    continue
+                }
                 if (name == "alias.tsv") {
                     String(zin.readBytes(), Charsets.UTF_8).lines().forEach { l ->
                         val parts = l.split('\t')
@@ -257,7 +296,7 @@ object Covers {
     fun folder(ctx: Context) = dir(ctx)
 
     /** Se borró una portada (Administrar espacio): que se pueda volver a buscar. */
-    fun forgetAll() = main.post { memory.clear() }
+    fun forgetAll() = main.post { memory.clear(); songsMap = null }
 
     /** El disco del artista cuyo nombre coincide con el que manda el celular. */
     private fun bestAlbum(artist: String?, album: String): JSONObject? {

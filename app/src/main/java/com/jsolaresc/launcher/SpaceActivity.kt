@@ -245,7 +245,7 @@ class SpaceActivity : Activity() {
 
     private fun covers(): List<Item> {
         val names = Covers.names(this)
-        return (Covers.folder(this).listFiles() ?: emptyArray()).filter { it.isFile }.map { f ->
+        return (Covers.folder(this).listFiles() ?: emptyArray()).filter { it.isFile && it.name.endsWith(".jpg") }.map { f ->
             Item("covers", names.getString(f.name, null) ?: getString(R.string.space_cover_unnamed), null, f.length(),
                 file = f, thumb = f, onDelete = { Covers.forgetAll() })
         }
