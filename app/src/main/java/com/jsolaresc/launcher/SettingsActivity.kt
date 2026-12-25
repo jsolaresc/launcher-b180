@@ -667,18 +667,19 @@ class SettingsActivity : Activity() {
 
     // ---------- Menú lateral ----------
 
+    // 8 secciones: entran todas sin deslizar en la pantalla de 600 px.
     private val menu = listOf(
         Triple("pantalla", R.drawable.ic_display, R.string.menu_display),
-        Triple("barra", R.drawable.ic_apps, R.string.menu_dock),
         Triple("destinos", R.drawable.ic_map_pin, R.string.menu_places),
         Triple("nav", R.drawable.ic_nav_arrow, R.string.menu_nav),
         Triple("sonido", R.drawable.ic_vol_high, R.string.menu_sound),
-        Triple("mapa", R.drawable.ic_offline_map, R.string.menu_map),
         Triple("musica", R.drawable.ic_music, R.string.menu_music),
         Triple("viaje", R.drawable.ic_car, R.string.menu_trip),
         Triple("celular", R.drawable.ic_phone, R.string.menu_phone),
         Triple("equipo", R.drawable.ic_settings, R.string.menu_device),
     )
+    /** Tarjetas (android:tag) que muestra cada sección. */
+    private val sectionCards = mapOf("pantalla" to setOf("pantalla", "barra"), "nav" to setOf("nav", "mapa"))
     private var section = "pantalla"
 
     private fun setupMenu() {
@@ -705,7 +706,7 @@ class SettingsActivity : Activity() {
                 tag = "label"
                 setPadding((14 * d).toInt(), 0, 0, 0)
             })
-            list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * d).toInt()).apply { bottomMargin = (2 * d).toInt() })
+            list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (37 * d).toInt()).apply { bottomMargin = (1 * d).toInt() })
         }
         showSection(intent?.getStringExtra("section") ?: section)
     }
@@ -724,7 +725,7 @@ class SettingsActivity : Activity() {
         val content = findViewById<LinearLayout>(R.id.settings_content)
         for (i in 0 until content.childCount) {
             val v = content.getChildAt(i)
-            v.visibility = if (v.tag == cat) View.VISIBLE else View.GONE
+            v.visibility = if (v.tag in (sectionCards[cat] ?: setOf(cat))) View.VISIBLE else View.GONE
         }
         findViewById<android.widget.ScrollView>(R.id.settings_scroll).scrollTo(0, 0)
         if (cat == "musica") renderCoverCounts()

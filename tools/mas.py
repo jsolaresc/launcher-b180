@@ -151,12 +151,38 @@ def secs(d):
     return p[0] * 60 + p[1] if len(p) == 2 else (p[0] * 3600 + p[1] * 60 + p[2] if len(p) == 3 else 0)
 
 
+SEARCH_SONGS = "EgWKAQIIAWoKEAMQBBAJEAoQBQ%3D%3D"
+
+
+def song_album(artist, title):
+    """Disco de un tema (búsqueda de canciones de YouTube Music)."""
+    s = post("search", {"query": (artist + " " + title).strip(), "params": urllib.parse.unquote(SEARCH_SONGS)})
+    for m in found(s, "musicResponsiveListItemRenderer"):
+        for col in m.get("flexColumns") or []:
+            for r in col.get("musicResponsiveListItemFlexColumnRenderer", {}).get("text", {}).get("runs", []):
+                b = r.get("navigationEndpoint", {}).get("browseEndpoint", {}).get("browseId", "")
+                if b.startswith("MPRE"):
+                    return b
+    return None
+
+
 def main():
+    import os
     have_c = set(open("tools/tengo-portadas.txt").read().split())
     have_l = set(open("tools/tengo-letras.txt").read().split())
-    mine = open("tools/discos.txt").read().split()
+    # pendientes.txt (lo deja el launcher en el pendrive): solo los discos de esos temas.
+    if os.path.exists("tools/pendientes.txt"):
+        rows = [l.rstrip("\n").split("\t") for l in open("tools/pendientes.txt", encoding="utf-8") if l.strip()]
+        with ThreadPoolExecutor(6) as ex:
+            ids = [i for i in ex.map(lambda r: song_album(r[0], r[1] if len(r) > 1 else ""), rows) if i]
+        mine = list(dict.fromkeys(ids))
+        artists = []
+        print("pendientes", len(rows), "discos", len(mine), flush=True)
+    else:
+        mine = open("tools/discos.txt").read().split()
+        artists = [l.strip() for l in open("tools/artistas.txt", encoding="utf-8") if l.strip()]
     ids, seen_ch = list(mine), set()
-    for name in [l.strip() for l in open("tools/artistas.txt", encoding="utf-8") if l.strip()]:
+    for name in artists:
         cid, rel = artist_releases(name)
         if cid and cid not in seen_ch:
             seen_ch.add(cid)
