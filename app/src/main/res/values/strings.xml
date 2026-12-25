@@ -295,7 +295,7 @@
     <string name="space_confirm">Se borran %1$d elementos (%2$s). No se puede deshacer.</string>
     <string name="space_confirm_apps">Las %1$d apps se desinstalan de a una: Android pide confirmar cada una.</string>
     <string name="space_freed">Liberado: %1$s</string>
-    <string name="style">Estilo</string>
+    <string name="style">Diseño</string>
     <string name="style_classic">Clásico</string>
     <string name="style_mercedes">Mercedes</string>
     <string name="service_channel">Launcher funcionando</string>
@@ -343,4 +343,6 @@
     <string name="menu_trip">Viaje</string>
     <string name="menu_phone">Celular</string>
     <string name="menu_device">Equipo</string>
+    <string name="style_sport">Deportivo</string>
+    <string name="style_analog">Analógico</string>
 </resources>

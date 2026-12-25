@@ -28,6 +28,8 @@ object Prefs {
     /** Estilo de la interfaz: solo cambia el aspecto (colores, bordes, letra), no cómo funciona. */
     const val STYLE_CLASSIC = "classic"
     const val STYLE_MERCEDES = "mercedes"
+    const val STYLE_SPORT = "deportivo"
+    const val STYLE_ANALOG = "analogico"
     fun style(ctx: Context) = p(ctx).getString("style", STYLE_CLASSIC) ?: STYLE_CLASSIC
     fun setStyle(ctx: Context, v: String) = p(ctx).edit().putString("style", v).apply()
     fun setTheme(ctx: Context, v: String) = p(ctx).edit().putString("theme", v).apply()
@@ -85,7 +87,13 @@ object Theme {
         config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         // Estilo Mercedes: sus colores y fondos están en values-mcc999 / drawable-mcc999. El código de
         // país 999 no existe, así que es una forma de elegir otro juego de recursos sin tocar el resto.
-        config.mcc = if (Prefs.style(base) == Prefs.STYLE_MERCEDES) 999 else 0
+        // Deportivo y Analógico: mismos recursos con 998 y 997.
+        config.mcc = when (Prefs.style(base)) {
+            Prefs.STYLE_MERCEDES -> 999
+            Prefs.STYLE_SPORT -> 998
+            Prefs.STYLE_ANALOG -> 997
+            else -> 0
+        }
         return base.createConfigurationContext(config)
     }
 

@@ -753,7 +753,10 @@ class SettingsActivity : Activity() {
     }
 
     private fun setupStyle() {
-        val options = mapOf(R.id.style_classic to Prefs.STYLE_CLASSIC, R.id.style_mercedes to Prefs.STYLE_MERCEDES)
+        val options = mapOf(
+            R.id.style_mercedes to Prefs.STYLE_MERCEDES, R.id.style_classic to Prefs.STYLE_CLASSIC,
+            R.id.style_sport to Prefs.STYLE_SPORT, R.id.style_analog to Prefs.STYLE_ANALOG
+        )
         for ((id, value) in options) {
             val view = findViewById<View>(id)
             view.isSelected = value == Prefs.style(this)
