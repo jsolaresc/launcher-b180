@@ -26,6 +26,7 @@ import android.media.SoundPool
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
@@ -95,6 +96,7 @@ class SettingsActivity : Activity() {
 
         setupTheme()
         setupStyle()
+        setupMenu()
         setupDestMode()
         setupTrip()
         setupPhoneAndBackup()
@@ -392,6 +394,9 @@ class SettingsActivity : Activity() {
     private fun equipoMessage(text: String) {
         equipoStatus.visibility = View.VISIBLE
         equipoStatus.text = text
+        // También en Portadas (los zips y la precarga se ven ahí).
+        findViewById<TextView>(R.id.covers_status)?.apply { visibility = View.VISIBLE; this.text = text }
+        if (section == "musica") renderCoverCounts()
     }
 
     private fun setupTools() {
@@ -660,6 +665,80 @@ class SettingsActivity : Activity() {
         }
     }
 
+    // ---------- Menú lateral ----------
+
+    private val menu = listOf(
+        Triple("pantalla", R.drawable.ic_display, R.string.menu_display),
+        Triple("barra", R.drawable.ic_apps, R.string.menu_dock),
+        Triple("destinos", R.drawable.ic_map_pin, R.string.menu_places),
+        Triple("nav", R.drawable.ic_nav_arrow, R.string.menu_nav),
+        Triple("sonido", R.drawable.ic_vol_high, R.string.menu_sound),
+        Triple("mapa", R.drawable.ic_offline_map, R.string.menu_map),
+        Triple("musica", R.drawable.ic_music, R.string.menu_music),
+        Triple("viaje", R.drawable.ic_car, R.string.menu_trip),
+        Triple("celular", R.drawable.ic_phone, R.string.menu_phone),
+        Triple("equipo", R.drawable.ic_settings, R.string.menu_device),
+    )
+    private var section = "pantalla"
+
+    private fun setupMenu() {
+        val list = findViewById<LinearLayout>(R.id.settings_menu)
+        val d = resources.displayMetrics.density
+        list.removeAllViews()
+        for ((cat, icon, label) in menu) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((14 * d).toInt(), 0, (10 * d).toInt(), 0)
+                background = getDrawable(R.drawable.bg_dock_item)
+                tag = cat
+                isClickable = true
+                setOnClickListener { showSection(cat) }
+            }
+            row.addView(ImageView(this).apply {
+                setImageResource(icon)
+                tag = "icon"
+            }, LinearLayout.LayoutParams((20 * d).toInt(), (20 * d).toInt()))
+            row.addView(TextView(this).apply {
+                setText(label)
+                textSize = 14f
+                tag = "label"
+                setPadding((14 * d).toInt(), 0, 0, 0)
+            })
+            list.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * d).toInt()).apply { bottomMargin = (2 * d).toInt() })
+        }
+        showSection(intent?.getStringExtra("section") ?: section)
+    }
+
+    private fun showSection(cat: String) {
+        section = cat
+        val list = findViewById<LinearLayout>(R.id.settings_menu)
+        for (i in 0 until list.childCount) {
+            val row = list.getChildAt(i)
+            val on = row.tag == cat
+            row.background = getDrawable(if (on) R.drawable.bg_dock_item_active else R.drawable.bg_dock_item)
+            val color = getColor(if (on) R.color.selected_text else R.color.text)
+            row.findViewWithTag<ImageView>("icon")?.imageTintList = android.content.res.ColorStateList.valueOf(color)
+            row.findViewWithTag<TextView>("label")?.setTextColor(color)
+        }
+        val content = findViewById<LinearLayout>(R.id.settings_content)
+        for (i in 0 until content.childCount) {
+            val v = content.getChildAt(i)
+            v.visibility = if (v.tag == cat) View.VISIBLE else View.GONE
+        }
+        findViewById<android.widget.ScrollView>(R.id.settings_scroll).scrollTo(0, 0)
+        if (cat == "musica") renderCoverCounts()
+        if (cat == "viaje") renderTrip()
+        if (cat == "celular") setupPhoneAndBackup()
+    }
+
+    private fun renderCoverCounts() {
+        val lyr = Lyrics.dir(this).list()?.count { it.endsWith(".lrc") } ?: 0
+        val loc = java.util.Locale("es", "AR")
+        findViewById<TextView>(R.id.covers_counts).text =
+            getString(R.string.covers_counts, String.format(loc, "%,d", Covers.count(this)), String.format(loc, "%,d", lyr))
+    }
+
     private fun setupDestMode() {
         val phone = findViewById<View>(R.id.dest_phone)
         val osmand = findViewById<View>(R.id.dest_osmand)
@@ -924,6 +1003,7 @@ class SettingsActivity : Activity() {
 
         findViewById<View>(R.id.offline_manage).setOnClickListener { showManage() }
         findViewById<View>(R.id.offline_import).setOnClickListener { importFromUsb() }
+        findViewById<View>(R.id.covers_usb).setOnClickListener { importFromUsb() }
         watchImport()
     }
 

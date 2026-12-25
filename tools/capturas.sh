@@ -51,12 +51,12 @@ adb exec-out screencap -p > "$OUT/4-administrar-espacio.png"
 shot 5-mercedes-noche --es demo_style mercedes --ez demo_nav true
 shot 6-mercedes-dia --es demo_style mercedes --es demo_theme light --ez demo_nav true
 shot 7-mercedes-musica --es demo_style mercedes --ez demo_full true --ez demo_lyrics true
-adb shell am start -W -n $PKG/.SettingsActivity
-sleep 5
-adb exec-out screencap -p > "$OUT/8-ajustes-mercedes.png"
-adb shell input swipe 700 500 700 100 400
-sleep 2
-adb exec-out screencap -p > "$OUT/9-ajustes-mercedes-2.png"
+for sec in pantalla nav musica viaje celular equipo; do
+  adb shell am force-stop $PKG
+  adb shell am start -W -n $PKG/.SettingsActivity --es section $sec
+  sleep 4
+  adb exec-out screencap -p > "$OUT/ajustes-$sec.png"
+done
 
 # App del celular, en pantalla de teléfono.
 if [ -n "$3" ]; then

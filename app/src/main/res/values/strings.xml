@@ -331,4 +331,16 @@
     <string name="dest_mode">Al tocar un destino</string>
     <string name="dest_mode_phone">Maps del celular</string>
     <string name="dest_mode_osmand">OsmAnd</string>
+    <string name="covers_title">Portadas y letras</string>
+    <string name="covers_counts">%1$s portadas · %2$s letras</string>
+    <string name="menu_display">Pantalla</string>
+    <string name="menu_dock">Inicio y barra</string>
+    <string name="menu_places">Destinos</string>
+    <string name="menu_nav">Navegación</string>
+    <string name="menu_sound">Sonido</string>
+    <string name="menu_map">Mapa</string>
+    <string name="menu_music">Portadas</string>
+    <string name="menu_trip">Viaje</string>
+    <string name="menu_phone">Celular</string>
+    <string name="menu_device">Equipo</string>
 </resources>
