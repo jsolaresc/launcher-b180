@@ -27,7 +27,7 @@ jobs:
       - name: Compilar versión de prueba
         env:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
-        run: gradle :app:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug :celular:assembleDebug --no-daemon
 
       - name: Habilitar KVM
         run: |
@@ -43,7 +43,7 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
-          script: bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas
+          script: bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk
 
       - name: Guardar en la rama capturas
         run: |

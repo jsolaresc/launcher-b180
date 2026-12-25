@@ -318,6 +318,16 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         restoredState = savedInstanceState
+        if (demo) {
+            // Capturas: estilo y tema pedidos por la línea de comandos.
+            val st = intent.getStringExtra("demo_style") ?: Prefs.STYLE_CLASSIC
+            val th = intent.getStringExtra("demo_theme") ?: Prefs.THEME_DARK
+            if (st != Prefs.style(this) || th != Prefs.theme(this)) {
+                Prefs.setStyle(this, st)
+                Prefs.setTheme(this, th)
+                recreate()
+            }
+        }
         RealTime.installTlsFix()
         startedWithRoads = Roads.available(this)
         NavMap.configure(this)
@@ -1019,6 +1029,7 @@ class MainActivity : Activity() {
         if (demo) {
             showLyrics = intent.getBooleanExtra("demo_lyrics", false)
             if (intent.getBooleanExtra("demo_full", false)) handler.postDelayed({ setMusicFull(true) }, 300)
+            if (intent.getBooleanExtra("demo_nav", false)) handler.postDelayed({ demoPhoneNav() }, 2500)
         }
         playButton.setOnClickListener {
             if (source.sessionPackage == null) {
@@ -1356,6 +1367,28 @@ class MainActivity : Activity() {
         path.lineTo(size * 0.8f, size * 0.6f); path.lineTo(size.toFloat(), size * 0.82f); path.lineTo(size.toFloat(), size.toFloat()); path.close()
         c.drawPath(path, p)
         bmp
+    }
+
+    /** Captura con la app del celular: indicación de Maps, recorrido y clima en el destino. */
+    private fun demoPhoneNav() {
+        val d = resources.displayMetrics.density
+        val arrow = android.graphics.Bitmap.createBitmap((48 * d).toInt(), (48 * d).toInt(), android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(arrow).apply {
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; strokeWidth = 6 * d; style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND; strokeJoin = android.graphics.Paint.Join.ROUND }
+            val path = android.graphics.Path().apply { moveTo(16 * d, 42 * d); lineTo(16 * d, 20 * d); lineTo(36 * d, 20 * d) }
+            drawPath(path, paint)
+            val head = android.graphics.Path().apply { moveTo(30 * d, 12 * d); lineTo(40 * d, 20 * d); lineTo(30 * d, 28 * d) }
+            drawPath(head, paint)
+        }
+        Nav.update(Nav.Info(PhoneLink.NAV_KEY, "300 m", "Doblá a la derecha en Av. Directorio", "12 min · 4,2 km · llegada 18:40", arrow))
+        PhoneLink.demoRoute(
+            listOf(
+                org.osmdroid.util.GeoPoint(-34.6118, -58.4373), org.osmdroid.util.GeoPoint(-34.6131, -58.4373),
+                org.osmdroid.util.GeoPoint(-34.6131, -58.4335), org.osmdroid.util.GeoPoint(-34.6160, -58.4330),
+                org.osmdroid.util.GeoPoint(-34.6185, -58.4290)
+            )
+        )
+        DestWeather.demo(getString(R.string.dest_generic), RealTime.now() + 12 * 60_000L)
     }
 
     private fun demoPos() = (40_000L + android.os.SystemClock.elapsedRealtime() - demoStart) % demoDuration

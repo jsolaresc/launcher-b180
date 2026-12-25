@@ -47,4 +47,31 @@ adb shell am start -W -n $PKG/.SpaceActivity --ez demo true
 sleep 5
 adb exec-out screencap -p > "$OUT/4-administrar-espacio.png"
 
+# Estilo Mercedes (noche y día), con la indicación y el recorrido de la app del celular.
+shot 5-mercedes-noche --es demo_style mercedes --ez demo_nav true
+shot 6-mercedes-dia --es demo_style mercedes --es demo_theme light --ez demo_nav true
+shot 7-mercedes-musica --es demo_style mercedes --ez demo_full true --ez demo_lyrics true
+adb shell am start -W -n $PKG/.SettingsActivity
+sleep 5
+adb exec-out screencap -p > "$OUT/8-ajustes-mercedes.png"
+adb shell input swipe 700 500 700 100 400
+sleep 2
+adb exec-out screencap -p > "$OUT/9-ajustes-mercedes-2.png"
+
+# App del celular, en pantalla de teléfono.
+if [ -n "$3" ]; then
+  adb install -r -g "$3"
+  adb shell wm size 1080x2340
+  adb shell wm density 420
+  sleep 2
+  adb shell am start -W -n com.jsolaresc.celular/.MainActivity
+  sleep 5
+  adb exec-out screencap -p > "$OUT/10-celular.png"
+  adb shell input swipe 540 1800 540 400 400
+  sleep 2
+  adb exec-out screencap -p > "$OUT/11-celular-2.png"
+  adb shell wm size 1024x600
+  adb shell wm density 240
+fi
+
 ls -la "$OUT"

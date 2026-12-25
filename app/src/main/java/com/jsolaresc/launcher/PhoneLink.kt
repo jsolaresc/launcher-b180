@@ -141,6 +141,12 @@ object PhoneLink {
         }
     }
 
+    /** Solo para las capturas (modo demo). */
+    fun demoRoute(points: List<GeoPoint>) {
+        route = Route(points, points.last(), "Destino", 720)
+        changed()
+    }
+
     fun clearRoute() {
         if (route == null) return
         route = null

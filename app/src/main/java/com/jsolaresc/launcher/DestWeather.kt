@@ -23,6 +23,12 @@ object DestWeather {
     private val executor = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** Solo para las capturas. */
+    fun demo(name: String, arriveAt: Long) {
+        current = Forecast(name, 0.0, 0.0, arriveAt, 24, 30, R.drawable.ic_cloud)
+        onChange?.invoke()
+    }
+
     fun clear() {
         if (current == null) return
         current = null
