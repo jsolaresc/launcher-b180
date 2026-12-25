@@ -79,15 +79,20 @@ class MapsListener : NotificationListenerService() {
         val sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
         navKey = sbn.key
-        val icon = icon(n)
-        val iconHash = icon?.let { it.width * 31 + it.height + it.getPixel(it.width / 2, it.height / 2) * 17 + it.getPixel(it.width / 3, it.height / 3) } ?: 0
+        // La flecha de Maps puede venir como imagen "de hardware", que no se puede leer: se copia.
+        val icon = try {
+            icon(n)?.let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
+        } catch (e: Exception) {
+            null
+        }
+        val iconHash = try { icon?.let { it.width * 31 + it.height + it.getPixel(it.width / 2, it.height / 2) * 17 + it.getPixel(it.width / 3, it.height / 3) } ?: 0 } catch (e: Exception) { 0 }
         val sig = "$title|$text|$sub|$iconHash"
         if (sig == lastSent) return
         lastSent = sig
         val m = JSONObject().put("t", "nav").put("title", title).put("text", text).put("sub", sub)
         if (icon != null && iconHash != lastIconHash) {
             lastIconHash = iconHash
-            m.put("icon", png(icon))
+            try { m.put("icon", png(icon)) } catch (e: Exception) {}
         } else if (icon != null) {
             m.put("same_icon", true)
         }
