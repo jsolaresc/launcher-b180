@@ -76,7 +76,8 @@ object Link {
                     val dev = adapter.getRemoteDevice(addr)
                     changed("Buscando el estéreo…")
                     val s = dev.createRfcommSocketToServiceRecord(UUID_LINK)
-                    adapter.cancelDiscovery()
+                    // cancelDiscovery() pide el permiso de buscar equipos (BLUETOOTH_SCAN), que no hace falta.
+                    try { adapter.cancelDiscovery() } catch (e: SecurityException) {}
                     s.connect()
                     session(s)
                 } catch (e: SecurityException) {
