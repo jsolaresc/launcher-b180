@@ -478,6 +478,7 @@ class MainActivity : Activity() {
      */
     private fun renderDestWeather() {
         handler.removeCallbacks(destWeatherTick)
+        if (!::weatherTemp.isInitialized) return // todavía armando la pantalla
         if (DestWeather.current == null) {
             showingDest = false
             weatherTemp.text = currentTemp
