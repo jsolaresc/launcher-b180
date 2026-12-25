@@ -32,7 +32,6 @@ class MapsListener : NotificationListenerService() {
     override fun onListenerConnected() {
         active = true
         Link.start(this)
-        Link.onMessage = { onCarMessage(it) }
         activeNotifications?.forEach { handle(it) }
         // Con Wi-Fi: bajar las portadas y letras que le faltan al auto.
         val cb = object : android.net.ConnectivityManager.NetworkCallback() {
@@ -116,33 +115,40 @@ class MapsListener : NotificationListenerService() {
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     }
 
+}
+
+/**
+ * Mensajes del estéreo. Los atiende la conexión misma (no el lector de notificaciones), así funcionan
+ * aunque Android todavía no haya vuelto a enganchar el lector después de actualizar la app.
+ */
+object CarMessages {
     /** Del estéreo: "te saliste del recorrido" → otro recorrido desde donde está el auto. */
-    private fun onCarMessage(m: JSONObject) {
-        val store = Store(this)
+    fun handle(ctx: android.content.Context, m: JSONObject) {
+        val store = Store(ctx)
         when (m.optString("t")) {
             // Recién conectado: el recorrido se manda con la primera posición del auto.
             "hello" -> {
                 RouteSender.pending = store.destName != null
-                Fetcher.flush(this)
+                Fetcher.flush(ctx)
             }
-            "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(this, it) }
+            "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(ctx, it) }
             // Destino rápido tocado en el estéreo: recorrido a la pantalla del auto y Google Maps acá.
             "navigate" -> {
                 val name = m.optString("name", "Destino")
                 val lat = m.getDouble("lat")
                 val lon = m.getDouble("lon")
                 store.setDest(name, lat, lon)
-                if (System.currentTimeMillis() - store.carAt < 3 * 60_000L) RouteSender.send(this, store.carLat, store.carLon, -1.0)
+                if (System.currentTimeMillis() - store.carAt < 3 * 60_000L) RouteSender.send(ctx, store.carLat, store.carLon, -1.0)
                 else RouteSender.pending = true
-                Navigate.open(this, name, lat, lon)
+                Navigate.open(ctx, name, lat, lon)
                 Link.refresh()
             }
             "pos" -> if (RouteSender.pending) {
                 RouteSender.pending = false
-                RouteSender.send(this, m.getDouble("lat"), m.getDouble("lon"), -1.0)
+                RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), -1.0)
             }
             "arrived" -> store.clearDest()
-            "reroute" -> RouteSender.send(this, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
+            "reroute" -> RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
         }
     }
 }

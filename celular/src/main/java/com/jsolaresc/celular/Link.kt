@@ -26,6 +26,10 @@ object Link {
         private set
     val listeners = mutableListOf<() -> Unit>()
 
+    /** Para revisar: el último pedido que llegó del estéreo y a qué hora. */
+    @Volatile var lastMessage: String? = null
+        private set
+
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
     private var thread: Thread? = null
@@ -107,7 +111,13 @@ object Link {
                     lastPos = m
                     store.setCarPos(m.getDouble("lat"), m.getDouble("lon"), System.currentTimeMillis())
                 }
-                main.post { onMessage?.invoke(m) }
+                val type = m.optString("t")
+                if (type != "pos") lastMessage = type + " · " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+                main.post {
+                    CarMessages.handle(app, m)
+                    if (type != "pos") refresh()
+                    onMessage?.invoke(m)
+                }
             }
         } catch (e: Exception) {
         }

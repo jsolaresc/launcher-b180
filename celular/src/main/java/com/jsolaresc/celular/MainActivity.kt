@@ -86,7 +86,8 @@ class MainActivity : Activity() {
         val on = Link.connected
         findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
         findViewById<TextView>(R.id.link_status).text = if (!listenerEnabled()) "Falta dar acceso" else Link.status
-        findViewById<TextView>(R.id.stereo_name).text = store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo"
+        findViewById<TextView>(R.id.stereo_name).text = (store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo") +
+            (Link.lastMessage?.let { "\nÚltimo pedido del estéreo: $it" } ?: "")
 
         val enabled = listenerEnabled()
         findViewById<TextView>(R.id.listener_status).text = if (enabled) "Activadas" else "Desactivadas"
