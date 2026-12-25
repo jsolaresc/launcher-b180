@@ -90,6 +90,7 @@ object Covers {
         // Portadas guardadas por canción en versiones anteriores.
         return load(ctx, songKey(artist, title)).also {
             // Para el reporte: qué manda el celular cuando no hay portada (una vez por canción).
+            if (it == null) Missing.add(ctx, artist, title, album)
             if (it == null && missingLogged.add(songKey(artist, title)) && missingLogged.size < 200) {
                 val f = known?.let { k -> Integer.toHexString(k.hashCode()) } ?: "-"
                 Diag.log("portadas", "sin portada: artista «$artist» · disco «$album» · tema «$title» · archivo $f")

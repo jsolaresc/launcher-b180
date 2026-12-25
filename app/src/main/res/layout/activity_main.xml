@@ -39,6 +39,23 @@
                 android:src="@drawable/ic_crosshair"
                 android:visibility="gone" />
 
+            <!-- Clima en el destino a la hora de llegada -->
+            <TextView
+                android:id="@+id/dest_weather"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="10dp"
+                android:layout_marginBottom="60dp"
+                android:background="@drawable/bg_pill"
+                android:drawablePadding="6dp"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="12dp"
+                android:textColor="@color/text"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
             <!-- Buscar destino (cuando no se navega) -->
             <LinearLayout
                 android:id="@+id/map_search"

@@ -19,4 +19,7 @@
     <color name="floating">#E61F2630</color>
     <color name="speed_bg">#E6161C26</color>
     <color name="speed_border">#2E3644</color>
+    <color name="chrome_hi">#3A4352</color>
+    <color name="chrome_lo">#2E3644</color>
+    <color name="card_top">#1C222C</color>
 </resources>

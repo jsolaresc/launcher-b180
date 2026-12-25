@@ -24,6 +24,12 @@ object Prefs {
     private fun p(ctx: Context) = ctx.getSharedPreferences(NAME, Context.MODE_PRIVATE)
 
     fun theme(ctx: Context) = p(ctx).getString("theme", THEME_AUTO) ?: THEME_AUTO
+
+    /** Estilo de la interfaz: solo cambia el aspecto (colores, bordes, letra), no cómo funciona. */
+    const val STYLE_CLASSIC = "classic"
+    const val STYLE_MERCEDES = "mercedes"
+    fun style(ctx: Context) = p(ctx).getString("style", STYLE_CLASSIC) ?: STYLE_CLASSIC
+    fun setStyle(ctx: Context, v: String) = p(ctx).edit().putString("style", v).apply()
     fun setTheme(ctx: Context, v: String) = p(ctx).edit().putString("theme", v).apply()
 
     /** Último resultado del modo automático (para arrancar ya con el tema correcto). */
@@ -73,6 +79,9 @@ object Theme {
         val config = Configuration(base.resources.configuration)
         val night = if (isNight(base)) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
         config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        // Estilo Mercedes: sus colores y fondos están en values-mcc999 / drawable-mcc999. El código de
+        // país 999 no existe, así que es una forma de elegir otro juego de recursos sin tocar el resto.
+        config.mcc = if (Prefs.style(base) == Prefs.STYLE_MERCEDES) 999 else 0
         return base.createConfigurationContext(config)
     }
 

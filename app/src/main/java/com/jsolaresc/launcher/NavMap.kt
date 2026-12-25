@@ -121,6 +121,44 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
     /** Centro del mapa, para guardar un lugar. */
     val center: GeoPoint get() = map.mapCenter as GeoPoint
 
+    /** Recorrido que manda el celular (línea azul con borde, debajo de la flecha). */
+    private var routeLine: org.osmdroid.views.overlay.Polyline? = null
+    private var routeCasing: org.osmdroid.views.overlay.Polyline? = null
+
+    fun setRoute(points: List<GeoPoint>?) {
+        routeLine?.let { map.overlays.remove(it) }
+        routeCasing?.let { map.overlays.remove(it) }
+        routeLine = null
+        routeCasing = null
+        if (points != null && points.size >= 2) {
+            val d = activity.resources.displayMetrics.density
+            val casing = org.osmdroid.views.overlay.Polyline(map).apply {
+                setPoints(points)
+                outlinePaint.color = Color.parseColor("#0B3D91")
+                outlinePaint.strokeWidth = 10f * d
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.isAntiAlias = true
+                setOnClickListener { _, _, _ -> false }
+            }
+            val line = org.osmdroid.views.overlay.Polyline(map).apply {
+                setPoints(points)
+                outlinePaint.color = activity.getColor(R.color.accent)
+                outlinePaint.strokeWidth = 6.5f * d
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.isAntiAlias = true
+                setOnClickListener { _, _, _ -> false }
+            }
+            val at = map.overlays.indexOf(me).coerceAtLeast(0)
+            map.overlays.add(at, line)
+            map.overlays.add(at, casing)
+            routeLine = line
+            routeCasing = casing
+        }
+        map.invalidate()
+    }
+
     /** Mientras se elige un lugar, el mapa no sigue al auto. */
     fun setPicking(picking: Boolean) {
         if (picking) {

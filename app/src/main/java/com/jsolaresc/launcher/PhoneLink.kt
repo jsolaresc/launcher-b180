@@ -1,0 +1,186 @@
+package com.jsolaresc.launcher
+
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothServerSocket
+import android.bluetooth.BluetoothSocket
+import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.util.Base64
+import org.json.JSONObject
+import org.osmdroid.util.GeoPoint
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStream
+import java.util.UUID
+
+/**
+ * Conexión con la app del celular ("B180 Celular") por Bluetooth, al lado de la música.
+ * El estéreo espera; el celular se conecta. Una línea JSON por mensaje.
+ *
+ * Del celular: "nav" (la indicación de Google Maps: título, texto, línea de abajo, flecha; va al
+ * mismo cartel verde que la navegación del estéreo),
+ * "nav_end", "route" (línea del recorrido, destino y duración) y "route_clear".
+ * Al celular: "pos" (dónde está el auto, para "dónde lo dejé") y "reroute" (te saliste de la línea).
+ */
+object PhoneLink {
+    const val NAV_KEY = "celular"
+    val UUID_LINK: UUID = UUID.fromString("6f5b1a80-b180-4c0a-9d1e-5a1d0c0b1801")
+
+    data class Route(val points: List<GeoPoint>, val dest: GeoPoint, val name: String, val durationSec: Int)
+
+    @Volatile var connected = false
+        private set
+    var route: Route? = null
+        private set
+    var phoneName: String? = null
+        private set
+
+    /** Cambió algo (en el hilo principal). */
+    val listeners = mutableListOf<() -> Unit>()
+
+    private val main = Handler(Looper.getMainLooper())
+    private var thread: Thread? = null
+    @Volatile private var server: BluetoothServerSocket? = null
+    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var out: OutputStream? = null
+    @Volatile private var running = false
+
+    private fun changed() = main.post { listeners.toList().forEach { it() } }
+
+    fun start() {
+        if (running) return
+        running = true
+        thread = Thread({ loop() }, "phone-link").apply { isDaemon = true; start() }
+    }
+
+    fun stop() {
+        running = false
+        try { server?.close() } catch (e: Exception) {}
+        try { socket?.close() } catch (e: Exception) {}
+    }
+
+    @Suppress("MissingPermission")
+    private fun loop() {
+        while (running) {
+            val adapter = BluetoothAdapter.getDefaultAdapter()
+            if (adapter == null || !adapter.isEnabled) {
+                Thread.sleep(20_000)
+                continue
+            }
+            try {
+                val srv = adapter.listenUsingRfcommWithServiceRecord("Launcher B180", UUID_LINK)
+                server = srv
+                val s = srv.accept()
+                try { srv.close() } catch (e: Exception) {}
+                server = null
+                handle(s)
+            } catch (e: Exception) {
+                if (running) Thread.sleep(5_000)
+            }
+        }
+    }
+
+    @Suppress("MissingPermission")
+    private fun handle(s: BluetoothSocket) {
+        socket = s
+        out = s.outputStream
+        connected = true
+        phoneName = try { s.remoteDevice?.name } catch (e: Exception) { null }
+        Diag.log("celular", "conectado: ${phoneName ?: "?"}")
+        changed()
+        send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME))
+        try {
+            val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+            while (running) {
+                val line = reader.readLine() ?: break
+                try {
+                    onMessage(JSONObject(line))
+                } catch (e: Exception) {
+                }
+            }
+        } catch (e: Exception) {
+        }
+        try { s.close() } catch (e: Exception) {}
+        socket = null
+        out = null
+        connected = false
+        // Sin celular no hay indicaciones; la línea queda hasta llegar (puede ser solo un corte).
+        main.post { Nav.remove(NAV_KEY) }
+        Diag.log("celular", "desconectado")
+        changed()
+    }
+
+    private fun onMessage(m: JSONObject) {
+        when (m.optString("t")) {
+            "nav" -> {
+                val icon = m.optString("icon").takeIf { it.isNotEmpty() }?.let {
+                    try {
+                        val b = Base64.decode(it, Base64.DEFAULT)
+                        BitmapFactory.decodeByteArray(b, 0, b.size)
+                    } catch (e: Exception) {
+                        null
+                    }
+                }
+                // Mismo cartel que la navegación del estéreo (Nav), con la flecha de Maps.
+                main.post {
+                    Nav.update(Nav.Info(NAV_KEY, m.optString("title").ifBlank { null }, m.optString("text").ifBlank { null }, m.optString("sub").ifBlank { null }, icon))
+                }
+            }
+            "nav_end" -> main.post { Nav.remove(NAV_KEY) }
+            "route" -> {
+                val pts = decodePolyline(m.optString("pts"))
+                val d = m.optJSONArray("dest")
+                if (pts.size >= 2 && d != null) {
+                    route = Route(pts, GeoPoint(d.getDouble(0), d.getDouble(1)), m.optString("name"), m.optInt("dur"))
+                    Diag.log("celular", "recorrido a ${m.optString("name")}: ${pts.size} puntos")
+                    changed()
+                }
+            }
+            "route_clear" -> clearRoute()
+        }
+    }
+
+    fun clearRoute() {
+        if (route == null) return
+        route = null
+        changed()
+    }
+
+    fun send(m: JSONObject): Boolean {
+        val o = out ?: return false
+        return try {
+            synchronized(this) {
+                o.write((m.toString() + "\n").toByteArray(Charsets.UTF_8))
+                o.flush()
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** Polyline de Google/OSRM (precisión 5). */
+    fun decodePolyline(s: String): List<GeoPoint> {
+        val out = ArrayList<GeoPoint>()
+        var i = 0
+        var lat = 0
+        var lon = 0
+        while (i < s.length) {
+            for (k in 0..1) {
+                var shift = 0
+                var result = 0
+                var b: Int
+                do {
+                    b = s[i++].code - 63
+                    result = result or ((b and 0x1f) shl shift)
+                    shift += 5
+                } while (b >= 0x20 && i < s.length)
+                val delta = if (result and 1 != 0) (result shr 1).inv() else result shr 1
+                if (k == 0) lat += delta else lon += delta
+            }
+            out.add(GeoPoint(lat / 1e5, lon / 1e5))
+        }
+        return out
+    }
+}

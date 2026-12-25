@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Nombre del celular conectado por Bluetooth (para la tarjeta de música). -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -71,6 +72,12 @@
             android:screenOrientation="sensorLandscape" />
 
         <!-- Solo existe para que Android permita leer y controlar la música que suena. -->
+        <!-- Km del viaje y conexión con el celular, aunque haya otra app adelante. -->
+        <service
+            android:name=".CarService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
         <service
             android:name=".MediaListener"
             android:exported="true"

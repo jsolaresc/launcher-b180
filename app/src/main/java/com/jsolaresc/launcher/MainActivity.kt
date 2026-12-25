@@ -178,6 +178,7 @@ class MainActivity : Activity() {
     }
 
     private var startedNight = false
+    private var startedStyle = ""
     private var resumedFully = false
 
     // Reloj y estado
@@ -291,6 +292,7 @@ class MainActivity : Activity() {
             android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos > 15_000_000_000L
         if (stale) speedLimit.clear()
         navMap.checkStale()
+        if (online) Missing.process(this)
     }
 
     private val themeTick = object : Runnable {
@@ -321,6 +323,7 @@ class MainActivity : Activity() {
         NavMap.configure(this)
         CartoTiles.purgeOld(this)
         startedNight = Theme.isNight(this)
+        startedStyle = Prefs.style(this)
         setContentView(R.layout.activity_main)
         Diag.installCrashLog(this)
         Diag.log("inicio", "launcher ${BuildConfig.VERSION_NAME} abierto")
@@ -409,12 +412,63 @@ class MainActivity : Activity() {
             renderPlaceDistances()
             renderCardLive(loc)
             checkClock(loc)
+            if (DestWeather.current?.let { loc.distanceTo(Location("d").apply { latitude = it.lat; longitude = it.lon }) < 300 } == true) DestWeather.clear()
         }
+        setupPhone()
 
         if (!navMap.hasPermission()) requestLocation()
     }
 
     private fun openMaps() = Dock.open(this, Dock.MAPS, getString(R.string.label_maps))
+
+    // ---------- App del celular: indicaciones de Google Maps y recorrido ----------
+
+    private val phoneListener: () -> Unit = { renderPhone() }
+
+    private fun setupPhone() {
+        PhoneLink.listeners.add(phoneListener)
+        DestWeather.onChange = { renderDestWeather() }
+        renderPhone()
+        renderDestWeather()
+        // Aviso de service (una vez por encendido).
+        handler.postDelayed({
+            if (!isFinishing && Trip.shouldWarnService(this)) {
+                android.app.AlertDialog.Builder(this, Theme.dialogTheme(this))
+                    .setTitle(R.string.service_due_title)
+                    .setMessage(getString(R.string.service_due_text, String.format(locale, "%,d", Trip.kmSinceService(this).toInt()), String.format(locale, "%,d", Trip.serviceEveryKm(this))))
+                    .setPositiveButton(R.string.ok, null)
+                    .show()
+            }
+        }, 8000)
+    }
+
+    private var routeShown: PhoneLink.Route? = null
+
+    private fun renderPhone() {
+        val r = PhoneLink.route
+        if (r !== routeShown) {
+            routeShown = r
+            navMap.setRoute(r?.points)
+            if (r != null) DestWeather.fetch(r.name.ifBlank { getString(R.string.dest_generic) }, r.dest.latitude, r.dest.longitude, RealTime.now() + r.durationSec * 1000L)
+            else DestWeather.clear()
+        }
+    }
+
+    private fun renderDestWeather() {
+        val v = findViewById<TextView>(R.id.dest_weather) ?: return
+        val f = DestWeather.current
+        if (f == null) {
+            v.visibility = View.GONE
+            return
+        }
+        val hour = java.text.SimpleDateFormat("HH:mm", locale).format(java.util.Date(f.arriveAt))
+        val rain = if (f.rainChance >= 20) " " + getString(R.string.dest_rain, f.rainChance) else ""
+        v.text = getString(R.string.dest_weather, f.name.take(18), hour, f.temp, rain)
+        val d = resources.displayMetrics.density
+        val icon = getDrawable(f.iconRes)?.mutate()?.apply { setBounds(0, 0, (16 * d).toInt(), (16 * d).toInt()) }
+        v.setCompoundDrawablesRelative(icon, null, null, null)
+        v.visibility = View.VISIBLE
+    }
 
     /**
      * Si la fecha del estéreo está muy corrida (por ejemplo, 2018), las conexiones seguras
@@ -780,6 +834,12 @@ class MainActivity : Activity() {
     }
 
     private fun navigateTo(place: Place) {
+        // Clima en el destino a la hora estimada de llegada (en línea recta a ~30 km/h).
+        navMap.lastFix?.let { here ->
+            val r = FloatArray(1)
+            Location.distanceBetween(here.latitude, here.longitude, place.lat, place.lon, r)
+            if (online) DestWeather.fetch(place.name, place.lat, place.lon, RealTime.now() + (r[0] / 8.3f * 1000).toLong())
+        }
         // Con OsmAnd: abre OsmAnd navegando directo desde tu posición (sin confirmar) y queda ahí.
         val osmand = NavLaunch.osmand(this)
         if (osmand != null) {
@@ -1050,11 +1110,35 @@ class MainActivity : Activity() {
         if (source.id == Sources.USB) ts.sendKey(if (tsPlaying) TsCommon.KEY_PAUSE else TsCommon.KEY_PLAY)
     }
 
+    // ---------- Retomar el Bluetooth al volver de la radio o el USB ----------
+
+    private var btWasPlaying = false
+    private var leftBtPlaying = false
+    private var leftBtAt = 0L
+
+    private fun resumeBluetooth(before: Int?, now: Int?) {
+        val t = android.os.SystemClock.elapsedRealtime()
+        if (before == TsCommon.MODE_BT && now != TsCommon.MODE_BT) {
+            leftBtPlaying = btWasPlaying
+            leftBtAt = t
+        }
+        if (now != TsCommon.MODE_BT) return
+        if (before != null && before != TsCommon.MODE_BT && leftBtPlaying && t - leftBtAt < 2 * 3600_000L) {
+            leftBtPlaying = false
+            // Si al volver quedó en pausa, sigue sonando lo que estaba.
+            handler.postDelayed({
+                if (music.hasSession && !music.isPlaying && music.play()) Diag.log("fuente", "vuelve el Bluetooth: sigue la música")
+            }, 2000)
+        }
+        btWasPlaying = music.isPlaying
+    }
+
     private fun pollTs() {
         if (!ts.connected) return
         val mode = ts.workMode()
         val changed = mode != tsMode
         if (mode != tsMode) Diag.log("fuente", "estéreo en modo ${mode ?: "?"} (1 radio, 3 USB, 5 Bluetooth)")
+        resumeBluetooth(tsMode, mode)
         tsMode = mode
         when (source.id) {
             Sources.USB -> {
@@ -1671,6 +1755,7 @@ class MainActivity : Activity() {
 
     private fun setOnline(value: Boolean) {
         online = value
+        if (value) Missing.process(this)
         statusWifi.setImageResource(if (value) R.drawable.ic_wifi else R.drawable.ic_wifi_off)
         navMap.offline = !value
         if (!value) {
@@ -1716,11 +1801,13 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         // El tema pudo cambiar en Ajustes.
-        if (Theme.isNight(this) != startedNight) {
+        if (Theme.isNight(this) != startedNight || Prefs.style(this) != startedStyle) {
             recreate()
             return
         }
         renderDock()
+        if (navMap.hasPermission()) CarService.start(this)
+        renderPhone()
         resumedFully = true
         // Los destinos pudieron cambiar desde Ajustes (destinos.txt).
         places = Places.load(this)
@@ -1785,6 +1872,8 @@ class MainActivity : Activity() {
         }
         ts.disconnect()
         cameras.release()
+        PhoneLink.listeners.remove(phoneListener)
+        DestWeather.onChange = null
         super.onDestroy()
     }
 

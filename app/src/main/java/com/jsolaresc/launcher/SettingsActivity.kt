@@ -94,6 +94,9 @@ class SettingsActivity : Activity() {
         }
 
         setupTheme()
+        setupStyle()
+        setupTrip()
+        setupPhoneAndBackup()
         setupBottomCard()
         setupVolumes()
         setupOfflineMap()
@@ -652,6 +655,85 @@ class SettingsActivity : Activity() {
                 if (value == Prefs.theme(this)) return@setOnClickListener
                 Prefs.setTheme(this, value)
                 recreate()
+            }
+        }
+    }
+
+    private fun setupStyle() {
+        val options = mapOf(R.id.style_classic to Prefs.STYLE_CLASSIC, R.id.style_mercedes to Prefs.STYLE_MERCEDES)
+        for ((id, value) in options) {
+            val view = findViewById<View>(id)
+            view.isSelected = value == Prefs.style(this)
+            view.setOnClickListener {
+                if (value == Prefs.style(this)) return@setOnClickListener
+                Prefs.setStyle(this, value)
+                recreate()
+            }
+        }
+    }
+
+    // ---------- Viaje y service ----------
+
+    private fun setupTrip() {
+        val step = 1000
+        findViewById<View>(R.id.service_less).setOnClickListener {
+            Trip.setServiceEveryKm(this, (Trip.serviceEveryKm(this) - step).coerceAtLeast(1000)); renderTrip()
+        }
+        findViewById<View>(R.id.service_more).setOnClickListener {
+            Trip.setServiceEveryKm(this, (Trip.serviceEveryKm(this) + step).coerceAtMost(50_000)); renderTrip()
+        }
+        findViewById<View>(R.id.service_done).setOnClickListener {
+            Trip.serviceDone(this)
+            Toast.makeText(this, getString(R.string.service_done, fmtKm(Trip.serviceEveryKm(this).toDouble())), Toast.LENGTH_LONG).show()
+            renderTrip()
+        }
+        renderTrip()
+    }
+
+    private fun fmtKm(km: Double) = String.format(java.util.Locale("es", "AR"), "%,d", km.toInt())
+
+    private fun renderTrip() {
+        findViewById<TextView>(R.id.trip_now).text = getString(R.string.trip_now, Trip.format(Trip.trip(this)))
+        findViewById<TextView>(R.id.trip_day).text = getString(R.string.trip_day, Trip.format(Trip.day(this)))
+        findViewById<TextView>(R.id.service_status).text = getString(
+            R.string.service_status, fmtKm(Trip.serviceEveryKm(this).toDouble()), fmtKm(Trip.kmSinceService(this)), fmtKm(Trip.totalKm(this))
+        )
+    }
+
+    // ---------- App del celular y copia de seguridad ----------
+
+    private fun setupPhoneAndBackup() {
+        findViewById<TextView>(R.id.phone_status).text =
+            if (PhoneLink.connected) getString(R.string.phone_connected, PhoneLink.phoneName ?: "?") else getString(R.string.phone_waiting)
+        findViewById<TextView>(R.id.phone_hint).text = getString(R.string.phone_hint)
+        val status = findViewById<TextView>(R.id.backup_status)
+        fun show(msg: String) {
+            status.text = msg
+            status.visibility = View.VISIBLE
+        }
+        findViewById<View>(R.id.backup_save).setOnClickListener {
+            findOnUsb { false }
+            @Suppress("DEPRECATION")
+            val internal = android.os.Environment.getExternalStorageDirectory().path
+            val usb = lastRoots.filter {
+                it.path.startsWith("/storage/") && !it.path.startsWith(internal) &&
+                    !it.path.startsWith("/storage/emulated") && !it.path.startsWith("/storage/self") && it.canWrite()
+            }
+            val path = try { Backup.save(this, usb) } catch (e: Exception) { null }
+            show(if (path != null) getString(R.string.backup_saved, path) else getString(R.string.backup_no_usb))
+        }
+        findViewById<View>(R.id.backup_restore).setOnClickListener {
+            val f = findOnUsb(Backup.FILE)
+            if (f == null) {
+                show(getString(R.string.backup_not_found))
+                return@setOnClickListener
+            }
+            try {
+                Backup.restore(this, f)
+                Toast.makeText(this, R.string.backup_restored, Toast.LENGTH_LONG).show()
+                recreate()
+            } catch (e: Exception) {
+                show(getString(R.string.backup_error, e.message ?: e.toString()))
             }
         }
     }

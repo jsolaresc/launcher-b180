@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estilo Mercedes, de noche -->
+<resources>
+    <color name="ground">#000000</color>
+    <color name="map">#07090C</color>
+    <color name="card">#0F1115</color>
+    <color name="raised">#1C1F25</color>
+    <color name="track">#2A2E35</color>
+    <color name="text">#F2F3F5</color>
+    <color name="muted">#8E959F</color>
+    <color name="accent">#00ADEF</color>
+    <color name="on_accent">#000000</color>
+    <color name="cover">#2B2F36</color>
+    <color name="tile">#15181D</color>
+    <color name="tile_border">#3A3F47</color>
+    <color name="menu">#13161B</color>
+    <color name="selected">#0B2633</color>
+    <color name="selected_text">#5CCBFF</color>
+    <color name="floating">#E6090B0E</color>
+    <color name="speed_bg">#E6000000</color>
+    <color name="speed_border">#3A3F47</color>
+    <color name="chrome_hi">#5A606A</color>
+    <color name="chrome_lo">#262A30</color>
+    <color name="card_top">#1A1D23</color>
+</resources>
