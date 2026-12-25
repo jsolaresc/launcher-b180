@@ -1,0 +1,16 @@
+name: Lista de temas
+on: workflow_dispatch
+jobs:
+  temas:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/temas.py
+      - run: |
+          mkdir out && mv songs.tsv out/ && cd out
+          git init -q && git checkout -q -b datos
+          git add songs.tsv
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "songs.tsv"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" datos
