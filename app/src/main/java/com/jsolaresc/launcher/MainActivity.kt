@@ -131,12 +131,18 @@ class MainActivity : Activity() {
     // ---------- Voz de OsmAnd sobre la música ----------
 
     /** Volumen que tenía la música antes de bajarla para una indicación (-1: no se bajó). */
-    private var duckedFrom = -1
+    // Se guarda también en disco: si el launcher se rearma (tema día/noche) o Android lo cierra
+    // durante una indicación, al volver a abrir sube la música igual y no queda casi muda.
+    private var duckedFrom: Int
+        get() = getSharedPreferences("voz", MODE_PRIVATE).getInt("ducked_from", -1)
+        set(v) = getSharedPreferences("voz", MODE_PRIVATE).edit().putInt("ducked_from", v).apply()
     private val restoreAfterVoice = Runnable {
-        if (duckedFrom >= 0) {
+        val from = duckedFrom
+        if (from >= 0) {
             // Solo se vuelve si nadie lo tocó mientras tanto.
             if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == Prefs.duckVolume(this)) {
-                setMusicVolume(duckedFrom)
+                setMusicVolume(from)
+                Diag.log("voz", "música vuelve a $from")
             }
             duckedFrom = -1
         }
@@ -163,6 +169,7 @@ class MainActivity : Activity() {
             if (current <= duck) return
             duckedFrom = current
             setMusicVolume(duck)
+            Diag.log("voz", "OsmAnd habla: música de $current a $duck")
         }
         val chars = phrases.sumOf { it.length }
         val ms = (1500L + chars * 75L).coerceAtMost(9000L)
@@ -974,6 +981,8 @@ class MainActivity : Activity() {
         }
 
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        // Quedó bajada por una indicación que no terminó (launcher cerrado en el medio): se sube.
+        if (duckedFrom >= 0) handler.postDelayed(restoreAfterVoice, 3000)
         volume = findViewById(R.id.volume)
         volume.max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         volume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
