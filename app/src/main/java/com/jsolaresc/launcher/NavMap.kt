@@ -134,7 +134,9 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
             val d = activity.resources.displayMetrics.density
             val casing = org.osmdroid.views.overlay.Polyline(map).apply {
                 setPoints(points)
-                outlinePaint.color = Color.parseColor("#0B3D91")
+                // Borde: el color del diseño, más oscuro.
+                val a = activity.getColor(R.color.accent)
+                outlinePaint.color = Color.rgb(Color.red(a) * 45 / 100, Color.green(a) * 45 / 100, Color.blue(a) * 45 / 100)
                 outlinePaint.strokeWidth = 10f * d
                 outlinePaint.strokeCap = Paint.Cap.ROUND
                 outlinePaint.strokeJoin = Paint.Join.ROUND
