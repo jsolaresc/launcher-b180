@@ -4,6 +4,14 @@ plugins {
 }
 
 // App para el celular: indicaciones de Google Maps, recorrido y "dónde dejé el auto".
+// Ícono propio: si subís celular/icono.png (cuadrado, por ejemplo 512×512) se usa ese.
+val customIcon = file("icono.png")
+val iconRes = layout.buildDirectory.dir("icono").get().asFile
+if (customIcon.exists()) {
+    File(iconRes, "drawable-nodpi").mkdirs()
+    customIcon.copyTo(File(iconRes, "drawable-nodpi/icono_propio.png"), overwrite = true)
+}
+
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
@@ -16,6 +24,7 @@ android {
         targetSdk = 34
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        manifestPlaceholders["appIcon"] = if (customIcon.exists()) "@drawable/icono_propio" else "@drawable/ic_launcher"
     }
 
     signingConfigs {
@@ -33,6 +42,8 @@ android {
             signingConfig = signingConfigs.getByName("shared")
         }
     }
+
+    sourceSets["main"].res.srcDir(iconRes)
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
