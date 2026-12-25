@@ -10,6 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 START = time.time()
 LYRICS_BUDGET = float(sys.argv[1]) if len(sys.argv) > 1 else 4.5 * 3600
+# "portadas", "letras" o "todo": se corren por separado para que las portadas no esperen a las letras.
+MODE = sys.argv[2] if len(sys.argv) > 2 else "todo"
 URL = "https://music.youtube.com/youtubei/v1/"
 CTX = {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20241211.01.00", "hl": "es", "gl": "AR"}}
 UA = {"user-agent": "launcher-b180 (github.com/jsolaresc/launcher-b180)"}
@@ -194,53 +196,56 @@ def main():
         albums = [a for a in ex.map(album, ids) if a["album"]]
     print("discos leídos", len(albums), flush=True)
 
-    # Portadas: una imagen por disco; las otras formas de escribir el artista van en alias.tsv.
-    files, alias, names, songs = {}, [], {}, {}
-    def cover_job(a):
-        keys = []
-        arts = [a["artist"]] + variants(a["h_art"])
-        for t in a["tracks"]:
-            arts += variants(t["ars"])
-        for ar in dict.fromkeys(x for x in arts if x):
-            keys.append(jhash("a|" + cn(ar) + "|" + cn(a["album"])))
-        keys = list(dict.fromkeys(keys))
-        new = [k for k in keys if k not in have_c]
-        if not new or not a["thumb"]:
-            return a, keys, None
-        img = get(re.sub(r"=w\d+-h\d+.*$", "=w300-h300-l90-rj", a["thumb"]), binary=True)
-        return a, keys, img
-    by_md5 = {}
-    with ThreadPoolExecutor(6) as ex:
-        for a, keys, img in ex.map(cover_job, albums):
-            name = (a["h_art"][0] if a["h_art"] else a["artist"]) + " — " + a["album"]
-            if img and len(img) > 1000:
-                md = hashlib.md5(img).hexdigest()
-                for k in keys:
-                    if k in have_c:
-                        continue
-                    have_c.add(k)
-                    names[k + ".jpg"] = name
-                    if md in by_md5:
-                        alias.append((k + ".jpg", by_md5[md]))
-                    else:
-                        by_md5[md] = k + ".jpg"
-                        files[k + ".jpg"] = img
-    # Canción → disco (para cuando el celular no manda el álbum).
-    for a in albums:
-        sc = (2 if len(a["tracks"]) >= 6 else 0) + (-1 if BAD.search(a["album"]) else 1)
-        for t in a["tracks"]:
-            for v in variants(t["ars"]):
-                sk = cn(v) + "|" + t["t"].strip().lower()
-                if sk not in songs or sc > songs[sk][0]:
-                    songs[sk] = (sc, "a|" + cn(v) + "|" + cn(a["album"]))
-    with zipfile.ZipFile("portadas2.zip", "w", zipfile.ZIP_STORED) as z:
-        for f, b in files.items():
-            z.writestr("covers/" + f, b)
-        z.writestr("covers/alias.tsv", "".join(a + "\t" + o + "\n" for a, o in alias))
-        z.writestr(zipfile.ZipInfo("covers/songs.tsv"), "".join(k + "\t" + v[1] + "\n" for k, v in songs.items()), zipfile.ZIP_DEFLATED)
-        z.writestr("covers/names.tsv", "".join(k + "\t" + v + "\n" for k, v in names.items()))
-    print("portadas nuevas", len(names), "imágenes", len(files), "temas", len(songs), flush=True)
+    if MODE in ("portadas", "todo"):
+        # Portadas: una imagen por disco; las otras formas de escribir el artista van en alias.tsv.
+        files, alias, names, songs = {}, [], {}, {}
+        def cover_job(a):
+            keys = []
+            arts = [a["artist"]] + variants(a["h_art"])
+            for t in a["tracks"]:
+                arts += variants(t["ars"])
+            for ar in dict.fromkeys(x for x in arts if x):
+                keys.append(jhash("a|" + cn(ar) + "|" + cn(a["album"])))
+            keys = list(dict.fromkeys(keys))
+            new = [k for k in keys if k not in have_c]
+            if not new or not a["thumb"]:
+                return a, keys, None
+            img = get(re.sub(r"=w\d+-h\d+.*$", "=w300-h300-l90-rj", a["thumb"]), binary=True)
+            return a, keys, img
+        by_md5 = {}
+        with ThreadPoolExecutor(6) as ex:
+            for a, keys, img in ex.map(cover_job, albums):
+                name = (a["h_art"][0] if a["h_art"] else a["artist"]) + " — " + a["album"]
+                if img and len(img) > 1000:
+                    md = hashlib.md5(img).hexdigest()
+                    for k in keys:
+                        if k in have_c:
+                            continue
+                        have_c.add(k)
+                        names[k + ".jpg"] = name
+                        if md in by_md5:
+                            alias.append((k + ".jpg", by_md5[md]))
+                        else:
+                            by_md5[md] = k + ".jpg"
+                            files[k + ".jpg"] = img
+        # Canción → disco (para cuando el celular no manda el álbum).
+        for a in albums:
+            sc = (2 if len(a["tracks"]) >= 6 else 0) + (-1 if BAD.search(a["album"]) else 1)
+            for t in a["tracks"]:
+                for v in variants(t["ars"]):
+                    sk = cn(v) + "|" + t["t"].strip().lower()
+                    if sk not in songs or sc > songs[sk][0]:
+                        songs[sk] = (sc, "a|" + cn(v) + "|" + cn(a["album"]))
+        with zipfile.ZipFile("portadas2.zip", "w", zipfile.ZIP_STORED) as z:
+            for f, b in files.items():
+                z.writestr("covers/" + f, b)
+            z.writestr("covers/alias.tsv", "".join(a + "\t" + o + "\n" for a, o in alias))
+            z.writestr(zipfile.ZipInfo("covers/songs.tsv"), "".join(k + "\t" + v[1] + "\n" for k, v in songs.items()), zipfile.ZIP_DEFLATED)
+            z.writestr("covers/names.tsv", "".join(k + "\t" + v + "\n" for k, v in names.items()))
+        print("portadas nuevas", len(names), "imágenes", len(files), "temas", len(songs), flush=True)
 
+    if MODE not in ("letras", "todo"):
+        return
     # Letras: primero los discos propios, después el resto. LRCLIB limita: una por vez.
     order = sorted(albums, key=lambda a: 0 if a["id"] in mine else 1)
     todo, seen = [], set()

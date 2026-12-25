@@ -1,4 +1,5 @@
 name: Más portadas y letras
+# Dos trabajos en paralelo: las portadas salen en minutos; las letras van despacio (LRCLIB limita).
 on:
   workflow_dispatch:
     inputs:
@@ -6,16 +7,29 @@ on:
         description: "Tope de horas buscando letras"
         default: "4.5"
 jobs:
-  mas:
+  portadas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/mas.py 0 portadas
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view datos >/dev/null 2>&1 || gh release create datos --title "Datos (portadas y letras)" --notes "Generado por Más portadas y letras" --prerelease
+          gh release upload datos portadas2.zip --clobber
+  letras:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/mas.py $(python3 -c "print(float('${{ inputs.horas }}')*3600)")
+      - run: python3 tools/mas.py $(python3 -c "print(float('${{ inputs.horas }}')*3600)") letras
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view datos >/dev/null 2>&1 || gh release create datos --title "Datos (portadas y letras)" --notes "Generado por Más portadas y letras" --prerelease
-          gh release upload datos portadas2.zip letras2.zip --clobber
+          gh release upload datos letras2.zip --clobber
