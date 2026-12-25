@@ -22,7 +22,7 @@ object Route {
         val link = URL_RE.find(shared)?.value
         val name = shared.replace(URL_RE, "").lines().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: "Destino"
         if (link != null) {
-            var url = link
+            var url: String = link
             for (i in 0 until 6) {
                 coords(url)?.let { return Place(name, it.first, it.second) }
                 val conn = URL(url).openConnection() as HttpURLConnection
