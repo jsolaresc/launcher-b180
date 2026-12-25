@@ -27,7 +27,20 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        CrashLog.install(this)
         store = Store(this)
+        CrashLog.read(this)?.let { err ->
+            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("La app se cerró por un error")
+                .setMessage(err.take(1500))
+                .setPositiveButton("Copiar") { _, _ ->
+                    getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("error", err))
+                    CrashLog.clear(this)
+                }
+                .setNegativeButton("Cerrar") { _, _ -> CrashLog.clear(this) }
+                .show()
+        }
         askPermissions()
         findViewById<View>(R.id.pick_stereo).setOnClickListener { pickStereo() }
         findViewById<View>(R.id.grant_listener).setOnClickListener {

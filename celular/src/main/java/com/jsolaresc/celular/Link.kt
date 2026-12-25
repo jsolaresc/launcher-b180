@@ -53,6 +53,7 @@ object Link {
 
     fun start(ctx: Context) {
         app = ctx.applicationContext
+        CrashLog.install(app)
         store = Store(app)
         if (running) return
         running = true
