@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Estilo Mercedes: cartel de navegación grafito con filo metálico y luz azul a la izquierda -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#33FFFFFF">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#23272E" android:endColor="#101216" />
+            <stroke android:width="1dp" android:color="#5A606A" />
+            <corners android:radius="7dp" />
+        </shape>
+    </item>
+    <item android:width="3dp" android:gravity="start" android:top="10dp" android:bottom="10dp" android:left="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#00ADEF" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+</ripple>
