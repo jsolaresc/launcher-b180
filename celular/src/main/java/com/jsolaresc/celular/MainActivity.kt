@@ -1,0 +1,135 @@
+package com.jsolaresc.celular
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.app.AlertDialog
+import android.bluetooth.BluetoothAdapter
+import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.text.format.DateUtils
+import android.view.View
+import android.widget.Switch
+import android.widget.TextView
+import org.json.JSONObject
+import java.util.Locale
+import java.util.concurrent.Executors
+
+class MainActivity : Activity() {
+    private lateinit var store: Store
+    private val refresh: () -> Unit = { render() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        store = Store(this)
+        askPermissions()
+        findViewById<View>(R.id.pick_stereo).setOnClickListener { pickStereo() }
+        findViewById<View>(R.id.grant_listener).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }
+        findViewById<Switch>(R.id.open_maps).apply {
+            isChecked = store.openMapsOnShare
+            setOnCheckedChangeListener { _, v -> store.openMapsOnShare = v }
+        }
+        findViewById<View>(R.id.clear_dest).setOnClickListener {
+            store.clearDest()
+            RouteSender.pending = false
+            Link.send(JSONObject().put("t", "route_clear"))
+            render()
+        }
+        findViewById<View>(R.id.park_map).setOnClickListener {
+            if (store.parkAt != 0L) startActivity(Parking.mapsIntent(store.parkLat, store.parkLon))
+        }
+        findViewById<View>(R.id.park_walk).setOnClickListener {
+            if (store.parkAt != 0L) try { startActivity(Parking.walkIntent(store.parkLat, store.parkLon)) } catch (e: Exception) {}
+        }
+        findViewById<TextView>(R.id.version).text = "B180 Celular " + try {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        } catch (e: Exception) { "" }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Link.listeners.add(refresh)
+        if (listenerEnabled()) Link.start(this)
+        render()
+    }
+
+    override fun onPause() {
+        Link.listeners.remove(refresh)
+        super.onPause()
+    }
+
+    private fun askPermissions() {
+        val want = ArrayList<String>()
+        if (Build.VERSION.SDK_INT >= 31) want.add(Manifest.permission.BLUETOOTH_CONNECT)
+        if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
+    }
+
+    private fun listenerEnabled(): Boolean {
+        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+        return flat.contains(ComponentName(this, MapsListener::class.java).flattenToString())
+    }
+
+    private fun render() {
+        val on = Link.connected
+        findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
+        findViewById<TextView>(R.id.link_status).text = if (!listenerEnabled()) "Falta dar acceso" else Link.status
+        findViewById<TextView>(R.id.stereo_name).text = store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo"
+
+        val enabled = listenerEnabled()
+        findViewById<TextView>(R.id.listener_status).text = if (enabled) "Activadas" else "Desactivadas"
+        findViewById<View>(R.id.grant_listener).visibility = if (enabled) View.GONE else View.VISIBLE
+
+        findViewById<TextView>(R.id.dest_name).text = store.destName ?: "Sin recorrido"
+        findViewById<View>(R.id.clear_dest).visibility = if (store.destName != null) View.VISIBLE else View.GONE
+
+        val parkWhen = findViewById<TextView>(R.id.park_when)
+        val parkWhere = findViewById<TextView>(R.id.park_where)
+        if (store.parkAt == 0L) {
+            parkWhen.text = "Todavía no hay datos"
+            parkWhere.text = "Cuando apagues el auto con la app conectada, queda guardado acá."
+        } else {
+            parkWhen.text = DateUtils.getRelativeTimeSpanString(store.parkAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.uppercase() }
+            parkWhere.text = String.format(Locale.US, "%.5f, %.5f", store.parkLat, store.parkLon)
+            val lat = store.parkLat
+            val lon = store.parkLon
+            Executors.newSingleThreadExecutor().execute {
+                @Suppress("DEPRECATION")
+                val addr = try { Geocoder(this, Locale("es", "AR")).getFromLocation(lat, lon, 1)?.firstOrNull()?.getAddressLine(0) } catch (e: Exception) { null }
+                if (addr != null) runOnUiThread { parkWhere.text = addr }
+            }
+        }
+        findViewById<View>(R.id.park_map).alpha = if (store.parkAt != 0L) 1f else 0.4f
+        findViewById<View>(R.id.park_walk).alpha = if (store.parkAt != 0L) 1f else 0.4f
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun pickStereo() {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
+        val devices = try { adapter.bondedDevices.toList() } catch (e: SecurityException) { askPermissions(); return }
+        if (devices.isEmpty()) {
+            AlertDialog.Builder(this).setMessage("No hay equipos vinculados por Bluetooth. Vinculá el estéreo primero.").setPositiveButton("OK", null).show()
+            return
+        }
+        val names = devices.map { (it.name ?: it.address) }.toTypedArray()
+        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            .setTitle("¿Cuál es el estéreo?")
+            .setItems(names) { _, i ->
+                store.stereoAddress = devices[i].address
+                store.stereoName = names[i]
+                Link.start(this)
+                Link.reconnect()
+                render()
+            }
+            .show()
+    }
+}

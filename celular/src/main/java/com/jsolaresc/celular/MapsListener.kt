@@ -1,0 +1,148 @@
+package com.jsolaresc.celular
+
+import android.app.Notification
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.service.notification.NotificationListenerService
+import android.service.notification.StatusBarNotification
+import android.util.Base64
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+import java.util.concurrent.Executors
+
+/**
+ * Con acceso a notificaciones: lee la de navegación de Google Maps (giro, calle, tiempo) y la pasa
+ * al estéreo. También es el que mantiene viva la conexión: Android lo deja andando siempre.
+ */
+class MapsListener : NotificationListenerService() {
+    companion object {
+        const val MAPS = "com.google.android.apps.maps"
+        @Volatile var active = false
+            private set
+    }
+
+    private var lastSent = ""
+    private var lastIconHash = 0
+    private var navKey: String? = null
+    private val work = Executors.newSingleThreadExecutor()
+
+    override fun onListenerConnected() {
+        active = true
+        Link.start(this)
+        Link.onMessage = { onCarMessage(it) }
+        activeNotifications?.forEach { handle(it) }
+    }
+
+    override fun onListenerDisconnected() {
+        active = false
+    }
+
+    override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        if (sbn.key == navKey) {
+            navKey = null
+            lastSent = ""
+            Link.send(JSONObject().put("t", "nav_end"))
+            // Terminaste la navegación en Maps: se va también la línea del estéreo.
+            if (Store(this).destName != null) {
+                Store(this).clearDest()
+                RouteSender.pending = false
+                Link.send(JSONObject().put("t", "route_clear"))
+            }
+        }
+    }
+
+    private fun handle(sbn: StatusBarNotification) {
+        if (sbn.packageName != MAPS) return
+        val n = sbn.notification
+        val ongoing = (n.flags and Notification.FLAG_ONGOING_EVENT) != 0
+        if (!ongoing && n.category != Notification.CATEGORY_NAVIGATION) return
+        val e = n.extras
+        val title = e.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val text = e.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+        val sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
+        if (title.isBlank() && text.isBlank()) return
+        navKey = sbn.key
+        val icon = icon(n)
+        val iconHash = icon?.let { it.width * 31 + it.height + it.getPixel(it.width / 2, it.height / 2) * 17 + it.getPixel(it.width / 3, it.height / 3) } ?: 0
+        val sig = "$title|$text|$sub|$iconHash"
+        if (sig == lastSent) return
+        lastSent = sig
+        val m = JSONObject().put("t", "nav").put("title", title).put("text", text).put("sub", sub)
+        if (icon != null && iconHash != lastIconHash) {
+            lastIconHash = iconHash
+            m.put("icon", png(icon))
+        } else if (icon != null) {
+            m.put("same_icon", true)
+        }
+        Link.send(m)
+    }
+
+    private fun icon(n: Notification): Bitmap? = try {
+        val d = n.getLargeIcon()?.loadDrawable(this)
+        when {
+            d == null -> null
+            d is BitmapDrawable -> d.bitmap
+            d.intrinsicWidth > 0 -> Bitmap.createBitmap(d.intrinsicWidth, d.intrinsicHeight, Bitmap.Config.ARGB_8888).also {
+                val c = Canvas(it); d.setBounds(0, 0, c.width, c.height); d.draw(c)
+            }
+            else -> null
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun png(b: Bitmap): String {
+        val s = if (b.width > 96) Bitmap.createScaledBitmap(b, 96, 96 * b.height / b.width, true) else b
+        val out = ByteArrayOutputStream()
+        s.compress(Bitmap.CompressFormat.PNG, 100, out)
+        return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    }
+
+    /** Del estéreo: "te saliste del recorrido" → otro recorrido desde donde está el auto. */
+    private fun onCarMessage(m: JSONObject) {
+        val store = Store(this)
+        when (m.optString("t")) {
+            // Recién conectado: el recorrido se manda con la primera posición del auto.
+            "hello" -> RouteSender.pending = store.destName != null
+            "pos" -> if (RouteSender.pending) {
+                RouteSender.pending = false
+                RouteSender.send(this, m.getDouble("lat"), m.getDouble("lon"), -1.0)
+            }
+            "arrived" -> store.clearDest()
+            "reroute" -> RouteSender.send(this, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
+        }
+    }
+}
+
+/** Calcula el recorrido al destino guardado y lo manda al estéreo. */
+object RouteSender {
+    private val work = Executors.newSingleThreadExecutor()
+
+    /** Hay un destino que todavía no se mandó (se manda con la próxima posición del auto). */
+    @Volatile var pending = false
+
+    /** Destino nuevo: si el auto está conectado y se sabe dónde está, ya; si no, cuando se conecte. */
+    fun newDestination(ctx: android.content.Context) {
+        val s = Store(ctx)
+        if (Link.connected && System.currentTimeMillis() - s.carAt < 2 * 60_000L) send(ctx, s.carLat, s.carLon, -1.0)
+        else pending = true
+    }
+
+    fun send(ctx: android.content.Context, fromLat: Double, fromLon: Double, bearing: Double) {
+        val store = Store(ctx)
+        val name = store.destName ?: return
+        if (fromLat == 0.0 && fromLon == 0.0) return
+        val toLat = store.destLat
+        val toLon = store.destLon
+        work.execute {
+            val p = Route.drive(fromLat, fromLon, toLat, toLon, bearing) ?: return@execute
+            Link.send(
+                JSONObject().put("t", "route").put("name", name).put("pts", p.polyline).put("dur", p.durationSec)
+                    .put("dest", org.json.JSONArray().put(toLat).put(toLon))
+            )
+        }
+    }
+}

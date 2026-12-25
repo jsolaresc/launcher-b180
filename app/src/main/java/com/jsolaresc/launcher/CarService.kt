@@ -95,6 +95,7 @@ class CarService : Service(), LocationListener {
         val here = GeoPoint(loc.latitude, loc.longitude)
         if (here.distanceToAsDouble(route.dest) < 40) {
             PhoneLink.clearRoute()
+            PhoneLink.send(JSONObject().put("t", "arrived"))
             return
         }
         if (loc.accuracy > 30 || !loc.hasSpeed() || loc.speed < 2f) return

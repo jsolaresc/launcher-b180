@@ -1,0 +1,134 @@
+package com.jsolaresc.celular
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothSocket
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.io.OutputStream
+import java.util.UUID
+import java.util.concurrent.Executors
+
+/**
+ * Conexión con el launcher del estéreo por Bluetooth (al lado de la música). El celular se conecta
+ * al estéreo elegido; si se corta, reintenta cada 15 s. Una línea JSON por mensaje.
+ */
+object Link {
+    val UUID_LINK: UUID = UUID.fromString("6f5b1a80-b180-4c0a-9d1e-5a1d0c0b1801")
+
+    @Volatile var connected = false
+        private set
+    @Volatile var status: String = "Sin conectar"
+        private set
+    val listeners = mutableListOf<() -> Unit>()
+
+    private val main = Handler(Looper.getMainLooper())
+    private val work = Executors.newSingleThreadExecutor()
+    private var thread: Thread? = null
+    @Volatile private var running = false
+    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var out: OutputStream? = null
+    private var lastPos: JSONObject? = null
+    private lateinit var app: Context
+    private lateinit var store: Store
+
+    /** Mensajes del estéreo (en el hilo principal). */
+    var onMessage: ((JSONObject) -> Unit)? = null
+
+    private fun changed(s: String) {
+        status = s
+        main.post { listeners.toList().forEach { it() } }
+    }
+
+    fun start(ctx: Context) {
+        app = ctx.applicationContext
+        store = Store(app)
+        if (running) return
+        running = true
+        thread = Thread({ loop() }, "link").apply { isDaemon = true; start() }
+    }
+
+    fun stop() {
+        running = false
+        try { socket?.close() } catch (e: Exception) {}
+    }
+
+    /** Cambió el estéreo elegido: se reconecta ya. */
+    fun reconnect() {
+        try { socket?.close() } catch (e: Exception) {}
+        thread?.interrupt()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun loop() {
+        while (running) {
+            val addr = store.stereoAddress
+            val adapter = BluetoothAdapter.getDefaultAdapter()
+            when {
+                adapter == null -> changed("Este celular no tiene Bluetooth")
+                !adapter.isEnabled -> changed("Bluetooth apagado")
+                addr == null -> changed("Elegí el estéreo")
+                else -> try {
+                    val dev = adapter.getRemoteDevice(addr)
+                    changed("Buscando el estéreo…")
+                    val s = dev.createRfcommSocketToServiceRecord(UUID_LINK)
+                    adapter.cancelDiscovery()
+                    s.connect()
+                    session(s)
+                } catch (e: SecurityException) {
+                    changed("Falta el permiso de Bluetooth")
+                } catch (e: Exception) {
+                    changed("Esperando al estéreo")
+                }
+            }
+            try { Thread.sleep(15_000) } catch (e: InterruptedException) {}
+        }
+    }
+
+    private fun session(s: BluetoothSocket) {
+        socket = s
+        out = s.outputStream
+        connected = true
+        changed("Conectado")
+        try {
+            val r = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+            while (running) {
+                val line = r.readLine() ?: break
+                val m = try { JSONObject(line) } catch (e: Exception) { continue }
+                if (m.optString("t") == "pos") {
+                    lastPos = m
+                    store.setCarPos(m.getDouble("lat"), m.getDouble("lon"), System.currentTimeMillis())
+                }
+                main.post { onMessage?.invoke(m) }
+            }
+        } catch (e: Exception) {
+        }
+        try { s.close() } catch (e: Exception) {}
+        socket = null
+        out = null
+        connected = false
+        changed("Esperando al estéreo")
+        // Se cortó con el auto: si la última posición es reciente, ahí quedó estacionado.
+        val p = lastPos
+        if (p != null && System.currentTimeMillis() - store.carAt < 5 * 60_000L) {
+            store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
+            main.post { Parking.notify(app) }
+        }
+        lastPos = null
+    }
+
+    fun send(m: JSONObject) {
+        work.execute {
+            val o = out ?: return@execute
+            try {
+                o.write((m.toString() + "\n").toByteArray(Charsets.UTF_8))
+                o.flush()
+            } catch (e: Exception) {
+            }
+        }
+    }
+}

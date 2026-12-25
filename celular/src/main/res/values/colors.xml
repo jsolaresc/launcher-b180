@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#000000</color>
+    <color name="card">#0E1014</color>
+    <color name="card_top">#1A1D23</color>
+    <color name="line">#2A2E35</color>
+    <color name="chrome">#C9CDD2</color>
+    <color name="chrome_dim">#5A606A</color>
+    <color name="text">#F2F3F5</color>
+    <color name="muted">#8E959F</color>
+    <color name="accent">#00ADEF</color>
+    <color name="accent_dim">#0B2633</color>
+</resources>
