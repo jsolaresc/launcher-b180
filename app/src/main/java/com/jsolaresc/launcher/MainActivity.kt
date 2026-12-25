@@ -360,8 +360,12 @@ class MainActivity : Activity() {
         weatherIcon = findViewById(R.id.weather_icon)
         weatherTemp = findViewById(R.id.weather_temp)
         weather = Weather { temp, icon ->
-            weatherTemp.text = "$temp°"
-            weatherIcon.setImageResource(icon)
+            currentTemp = "$temp°"
+            currentIcon = icon
+            if (!showingDest) {
+                weatherTemp.text = currentTemp
+                weatherIcon.setImageResource(icon)
+            }
         }
 
     }
@@ -459,27 +463,44 @@ class MainActivity : Activity() {
         if (r !== routeShown) {
             routeShown = r
             navMap.setRoute(r?.points)
-            if (r != null) DestWeather.fetch(r.name.ifBlank { getString(R.string.dest_generic) }, r.dest.latitude, r.dest.longitude, RealTime.now() + r.durationSec * 1000L)
+            if (r != null && r.durationSec >= 3600) DestWeather.fetch(r.name.ifBlank { getString(R.string.dest_generic) }, r.dest.latitude, r.dest.longitude, RealTime.now() + r.durationSec * 1000L)
             else DestWeather.clear()
         }
     }
 
+    private var currentTemp: String = "--°"
+    private var currentIcon = R.drawable.ic_cloud
+    private var showingDest = false
+
+    /**
+     * Clima en el destino: solo en viajes de más de una hora, en el lugar del clima de arriba,
+     * alternando cada 5 s con el actual ("Destino 22°"). Así no se mezcla con la hora de llegada.
+     */
     private fun renderDestWeather() {
-        val v = findViewById<TextView>(R.id.dest_weather) ?: return
-        val f = DestWeather.current
-        if (f == null) {
-            v.visibility = View.GONE
+        handler.removeCallbacks(destWeatherTick)
+        if (DestWeather.current == null) {
+            showingDest = false
+            weatherTemp.text = currentTemp
+            weatherIcon.setImageResource(currentIcon)
             return
         }
-        val hour = java.text.SimpleDateFormat("HH:mm", locale).format(java.util.Date(f.arriveAt))
-        val rain = if (f.rainChance >= 20) " " + getString(R.string.dest_rain, f.rainChance) else ""
-        v.text = getString(R.string.dest_weather, f.name.take(18), hour, f.temp, rain)
-        val d = resources.displayMetrics.density
-        val icon = getDrawable(f.iconRes)?.mutate()?.apply { setBounds(0, 0, (16 * d).toInt(), (16 * d).toInt()) }
-        v.setCompoundDrawablesRelative(icon, null, null, null)
-        v.visibility = View.VISIBLE
+        handler.post(destWeatherTick)
     }
 
+    private val destWeatherTick = object : Runnable {
+        override fun run() {
+            val f = DestWeather.current ?: return renderDestWeather()
+            showingDest = !showingDest
+            if (showingDest) {
+                weatherTemp.text = getString(R.string.dest_temp, f.temp)
+                weatherIcon.setImageResource(f.iconRes)
+            } else {
+                weatherTemp.text = currentTemp
+                weatherIcon.setImageResource(currentIcon)
+            }
+            handler.postDelayed(this, 5000)
+        }
+    }
     /**
      * Si la fecha del estéreo está muy corrida (por ejemplo, 2018), las conexiones seguras
      * fallan y no anda nada online. El GPS trae la hora real: se avisa una vez por sesión.
@@ -554,18 +575,20 @@ class MainActivity : Activity() {
         val picking = pickingIndex != null
         // Sin barra de búsqueda: el destino se elige en Organic Maps; el mapa gana espacio.
         mapSearch.visibility = View.GONE
+        renderArrival()
         if (info == null || picking) {
             navBanner.visibility = View.GONE
             return
         }
-        mapSearch.visibility = View.GONE
         navBanner.visibility = View.VISIBLE
-        navTitle.text = info.title ?: info.text
-        val detail = listOfNotNull(info.text.takeIf { info.title != null }, info.sub)
-            .filter { it.isNotBlank() }
-            .joinToString(" · ")
-        navText.text = detail
-        navText.visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
+        val (distance, street, maneuver) = splitNav(info)
+        navTitle.text = street
+        navText.text = maneuver
+        navText.visibility = if (maneuver.isBlank()) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.nav_distance).apply {
+            text = distance
+            visibility = if (distance.isBlank()) View.GONE else View.VISIBLE
+        }
         if (info.icon != null) {
             navIcon.setImageBitmap(info.icon)
             if (info.tintIcon) navIcon.setColorFilter(Color.WHITE) else navIcon.clearColorFilter()
@@ -573,6 +596,49 @@ class MainActivity : Activity() {
         } else {
             navIcon.visibility = View.GONE
         }
+    }
+
+    private val distanceRe = Regex("^\\s*\\d+([.,]\\d+)?\\s?(m|km|mi|ft)\\b", RegexOption.IGNORE_CASE)
+
+    /**
+     * Como Google Maps: la calle grande; la distancia debajo de la flecha; la maniobra chica.
+     * Maps manda "300 m" + "Doblá a la derecha en Av. Directorio"; OsmAnd "120 m • Girar a la
+     * derecha" + la calle.
+     */
+    private fun splitNav(info: Nav.Info): Triple<String, String, String> {
+        val title = info.title.orEmpty().trim()
+        val text = info.text.orEmpty().trim()
+        if (title.contains("•")) {
+            val d = title.substringBefore("•").trim()
+            val m = title.substringAfter("•").trim()
+            return Triple(d, text.ifBlank { m }, if (text.isBlank()) "" else m)
+        }
+        val distance = distanceRe.find(title)?.value?.trim()
+        if (distance != null && title.length <= distance.length + 2) {
+            for (w in listOf(" en ", " hacia ", " por ", " sobre ", " onto ", " on ")) {
+                val i = text.lastIndexOf(w, ignoreCase = true)
+                if (i > 0) return Triple(distance, text.substring(i + w.length).trim(), text.substring(0, i).trim())
+            }
+            return Triple(distance, text.ifBlank { title }, "")
+        }
+        // Título con la calle (otra versión de Maps): la distancia puede venir al principio del texto.
+        val d2 = distanceRe.find(text)?.value?.trim()
+        if (d2 != null) return Triple(d2, title, text.removePrefix(d2).trimStart(' ', '·', '-', '•'))
+        return Triple("", title.ifBlank { text }, if (title.isBlank()) "" else text)
+    }
+
+    /** Hora de llegada, minutos y km que faltan (lo de abajo de la notificación de Maps). */
+    private fun renderArrival() {
+        val v = findViewById<TextView>(R.id.dest_weather) ?: return
+        val sub = Nav.current?.sub?.trim().orEmpty()
+        if (sub.isBlank() || pickingIndex != null) {
+            v.visibility = View.GONE
+            return
+        }
+        v.setCompoundDrawablesRelative(null, null, null, null)
+        v.text = sub.replaceFirstChar { it.uppercase() }
+        v.textSize = 13f
+        v.visibility = View.VISIBLE
     }
 
     private fun requestLocation() {
@@ -848,7 +914,9 @@ class MainActivity : Activity() {
         navMap.lastFix?.let { here ->
             val r = FloatArray(1)
             Location.distanceBetween(here.latitude, here.longitude, place.lat, place.lon, r)
-            if (online) DestWeather.fetch(place.name, place.lat, place.lon, RealTime.now() + (r[0] / 8.3f * 1000).toLong())
+            // Solo viajes largos (más de ~1 hora a 30 km/h promedio).
+            val secs = r[0] / 8.3f
+            if (online && secs >= 3600) DestWeather.fetch(place.name, place.lat, place.lon, RealTime.now() + (secs * 1000).toLong())
         }
         // Con la app del celular conectada: navega con Google Maps del celular (el recorrido vuelve al mapa).
         if (Prefs.destOnPhone(this) && PhoneLink.connected) {
@@ -1398,7 +1466,7 @@ class MainActivity : Activity() {
                 org.osmdroid.util.GeoPoint(-34.6185, -58.4290)
             )
         )
-        DestWeather.demo(getString(R.string.dest_generic), RealTime.now() + 12 * 60_000L)
+        DestWeather.demo(getString(R.string.dest_generic), RealTime.now() + 80 * 60_000L)
     }
 
     private fun demoPos() = (40_000L + android.os.SystemClock.elapsedRealtime() - demoStart) % demoDuration
@@ -1802,7 +1870,9 @@ class MainActivity : Activity() {
         statusWifi.setImageResource(if (value) R.drawable.ic_wifi else R.drawable.ic_wifi_off)
         navMap.offline = !value
         if (!value) {
-            weatherTemp.text = "--°"
+            currentTemp = "--°"
+            currentIcon = R.drawable.ic_cloud
+            weatherTemp.text = currentTemp
             weatherIcon.setImageResource(R.drawable.ic_cloud)
         } else {
             weather.update(navMap.lastFix, true)

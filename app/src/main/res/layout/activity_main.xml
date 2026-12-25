@@ -39,7 +39,7 @@
                 android:src="@drawable/ic_crosshair"
                 android:visibility="gone" />
 
-            <!-- Clima en el destino a la hora de llegada -->
+            <!-- Llegada (de la notificación de Maps): hora, minutos y km que faltan -->
             <TextView
                 android:id="@+id/dest_weather"
                 android:layout_width="wrap_content"
@@ -102,7 +102,7 @@
             <!-- Indicación de Google Maps (de su notificación de navegación) -->
             <LinearLayout
                 android:id="@+id/nav_banner"
-                android:layout_width="260dp"
+                android:layout_width="310dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|start"
                 android:layout_margin="10dp"
@@ -114,17 +114,37 @@
                 android:padding="10dp"
                 android:visibility="gone">
 
-                <ImageView
-                    android:id="@+id/nav_icon"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:importantForAccessibility="no"
-                    android:scaleType="fitCenter" />
+                <!-- Como Google Maps: flecha y distancia a la izquierda, la calle grande -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:minWidth="56dp"
+                    android:orientation="vertical">
+
+                    <ImageView
+                        android:id="@+id/nav_icon"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitCenter" />
+
+                    <TextView
+                        android:id="@+id/nav_distance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:maxLines="1"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
+                    android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -135,17 +155,18 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:textColor="#FFFFFF"
-                        android:textSize="16sp"
+                        android:textSize="21sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/nav_text"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:ellipsize="end"
-                        android:maxLines="2"
+                        android:maxLines="1"
                         android:textColor="#E6FFFFFF"
-                        android:textSize="12sp" />
+                        android:textSize="13sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -749,29 +770,38 @@
                 android:gravity="center_vertical"
                 android:orientation="vertical">
 
-                <com.jsolaresc.launcher.PingPongText
+                <TextView
                     android:id="@+id/full_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textColor="@color/text"
                     android:textSize="30sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold" 
+                    android:ellipsize="end"
+                    android:maxLines="3"
+                    android:lineSpacingMultiplier="0.95" />
 
-                <com.jsolaresc.launcher.PingPongText
+                <TextView
                     android:id="@+id/full_artist"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:textColor="@color/muted"
-                    android:textSize="18sp" />
+                    android:textSize="18sp" 
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:lineSpacingMultiplier="0.95" />
 
-                <com.jsolaresc.launcher.PingPongText
+                <TextView
                     android:id="@+id/full_album"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textColor="@color/muted"
-                    android:textSize="14sp" />
+                    android:textSize="14sp" 
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:lineSpacingMultiplier="0.95" />
             </LinearLayout>
 
             <!-- Letra (con el botón de subtítulos) -->
