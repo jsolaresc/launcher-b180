@@ -32,7 +32,7 @@ jobs:
         run: |
           cp app/build/outputs/apk/release/app-release.apk launcher-b180.apk
           cp ohu/build/outputs/apk/release/ohu-release.apk inicio-android-auto.apk
-          cp celular/build/outputs/apk/release/celular-release.apk b180-celular.apk
+          cp celular/build/outputs/apk/release/celular-release.apk mercedes.apk
 
       - name: Publicar versión
         uses: softprops/action-gh-release@v2
@@ -43,5 +43,5 @@ jobs:
           files: |
             launcher-b180.apk
             inicio-android-auto.apk
-            b180-celular.apk
+            mercedes.apk
           make_latest: "true"

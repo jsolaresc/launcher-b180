@@ -63,6 +63,10 @@ object Prefs {
 
     /** Volumen del aviso de radares, 0 a 100. */
     fun alertVolume(ctx: Context) = p(ctx).getInt("alert_volume", 80)
+    /** Destinos rápidos con Google Maps del celular (si la app está conectada) en lugar de OsmAnd. */
+    fun destOnPhone(ctx: Context) = p(ctx).getBoolean("dest_on_phone", true)
+    fun setDestOnPhone(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("dest_on_phone", v).apply()
+
     fun setAlertVolume(ctx: Context, v: Int) = p(ctx).edit().putInt("alert_volume", v).apply()
 }
 

@@ -850,6 +850,16 @@ class MainActivity : Activity() {
             Location.distanceBetween(here.latitude, here.longitude, place.lat, place.lon, r)
             if (online) DestWeather.fetch(place.name, place.lat, place.lon, RealTime.now() + (r[0] / 8.3f * 1000).toLong())
         }
+        // Con la app del celular conectada: navega con Google Maps del celular (el recorrido vuelve al mapa).
+        if (Prefs.destOnPhone(this) && PhoneLink.connected) {
+            val ok = PhoneLink.send(
+                org.json.JSONObject().put("t", "navigate").put("name", place.name).put("lat", place.lat).put("lon", place.lon)
+            )
+            if (ok) {
+                Toast.makeText(this, getString(R.string.dest_on_phone_toast, place.name), Toast.LENGTH_LONG).show()
+                return
+            }
+        }
         // Con OsmAnd: abre OsmAnd navegando directo desde tu posición (sin confirmar) y queda ahí.
         val osmand = NavLaunch.osmand(this)
         if (osmand != null) {

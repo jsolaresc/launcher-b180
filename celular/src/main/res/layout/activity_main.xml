@@ -18,15 +18,15 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-thin"
-            android:letterSpacing="0.28"
-            android:text="B180"
+            android:letterSpacing="0.18"
+            android:text="Mercedes"
             android:textColor="@color/chrome"
-            android:textSize="40sp" />
+            android:textSize="38sp" />
 
         <TextView
             style="@style/Overline"
             android:layout_marginTop="2dp"
-            android:text="Celular · conectado al estéreo" />
+            android:text="B180 · conectado al estéreo" />
 
         <View
             android:layout_width="match_parent"
@@ -102,6 +102,32 @@
                 android:textSize="14sp" />
 
             <TextView android:id="@+id/clear_dest" style="@style/Btn" android:text="Borrar recorrido" />
+        </LinearLayout>
+
+        <!-- Destinos del estéreo -->
+        <LinearLayout style="@style/CardBox">
+
+            <TextView style="@style/Overline" android:text="Destinos rápidos del estéreo" />
+
+            <TextView android:id="@+id/overlay_status" style="@style/Big" />
+
+            <TextView
+                style="@style/Small"
+                android:text="Al tocar un destino en la pantalla del auto se abre Google Maps acá. Para que se abra solo, Android pide el permiso «Mostrar sobre otras apps»; sin él te queda una notificación para tocar." />
+
+            <TextView android:id="@+id/grant_overlay" style="@style/Btn" android:text="Dar permiso" />
+        </LinearLayout>
+
+        <!-- Portadas -->
+        <LinearLayout style="@style/CardBox">
+
+            <TextView style="@style/Overline" android:text="Portadas y letras para el auto" />
+
+            <TextView android:id="@+id/media_status" style="@style/Big" />
+
+            <TextView
+                style="@style/Small"
+                android:text="Los temas que sonaron sin portada en el auto se bajan acá solo con Wi-Fi (nunca con datos) y se pasan al estéreo la próxima vez que se conecta." />
         </LinearLayout>
 
         <!-- Auto -->

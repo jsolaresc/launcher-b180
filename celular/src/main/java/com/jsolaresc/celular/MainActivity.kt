@@ -43,13 +43,16 @@ class MainActivity : Activity() {
             Link.send(JSONObject().put("t", "route_clear"))
             render()
         }
+        findViewById<View>(R.id.grant_overlay).setOnClickListener {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+        }
         findViewById<View>(R.id.park_map).setOnClickListener {
             if (store.parkAt != 0L) startActivity(Parking.mapsIntent(store.parkLat, store.parkLon))
         }
         findViewById<View>(R.id.park_walk).setOnClickListener {
             if (store.parkAt != 0L) try { startActivity(Parking.walkIntent(store.parkLat, store.parkLon)) } catch (e: Exception) {}
         }
-        findViewById<TextView>(R.id.version).text = "B180 Celular " + try {
+        findViewById<TextView>(R.id.version).text = "Mercedes " + try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) { "" }
     }
@@ -91,6 +94,16 @@ class MainActivity : Activity() {
 
         findViewById<TextView>(R.id.dest_name).text = store.destName ?: "Sin recorrido"
         findViewById<View>(R.id.clear_dest).visibility = if (store.destName != null) View.VISIBLE else View.GONE
+
+        val overlay = Settings.canDrawOverlays(this)
+        findViewById<TextView>(R.id.overlay_status).text = if (overlay) "Se abre Maps solo" else "Con una notificación"
+        findViewById<View>(R.id.grant_overlay).visibility = if (overlay) View.GONE else View.VISIBLE
+        val q = Fetcher.queued(this)
+        val r = Fetcher.ready(this)
+        findViewById<TextView>(R.id.media_status).text = when {
+            q == 0 && r == 0 -> "No falta nada"
+            else -> "$q por bajar · $r listas para llevar"
+        }
 
         val parkWhen = findViewById<TextView>(R.id.park_when)
         val parkWhere = findViewById<TextView>(R.id.park_where)

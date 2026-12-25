@@ -121,12 +121,28 @@ object Link {
         lastPos = null
     }
 
+    /** Manda ya, en este hilo; false si no se pudo. */
+    fun sendNow(line: String): Boolean {
+        val o = out ?: return false
+        return try {
+            synchronized(this) {
+                o.write((line.replace("\n", " ") + "\n").toByteArray(Charsets.UTF_8))
+                o.flush()
+            }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     fun send(m: JSONObject) {
         work.execute {
             val o = out ?: return@execute
             try {
-                o.write((m.toString() + "\n").toByteArray(Charsets.UTF_8))
-                o.flush()
+                synchronized(this) {
+                    o.write((m.toString() + "\n").toByteArray(Charsets.UTF_8))
+                    o.flush()
+                }
             } catch (e: Exception) {
             }
         }

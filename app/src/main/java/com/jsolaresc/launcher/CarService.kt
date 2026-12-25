@@ -54,7 +54,7 @@ class CarService : Service(), LocationListener {
             .setOngoing(true)
             .build()
         startForeground(7, n)
-        PhoneLink.start()
+        PhoneLink.start(this)
         try {
             (getSystemService(LOCATION_SERVICE) as LocationManager)
                 .requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000L, 0f, this)

@@ -95,6 +95,7 @@ class SettingsActivity : Activity() {
 
         setupTheme()
         setupStyle()
+        setupDestMode()
         setupTrip()
         setupPhoneAndBackup()
         setupBottomCard()
@@ -659,6 +660,18 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun setupDestMode() {
+        val phone = findViewById<View>(R.id.dest_phone)
+        val osmand = findViewById<View>(R.id.dest_osmand)
+        fun render() {
+            phone.isSelected = Prefs.destOnPhone(this)
+            osmand.isSelected = !Prefs.destOnPhone(this)
+        }
+        phone.setOnClickListener { Prefs.setDestOnPhone(this, true); render() }
+        osmand.setOnClickListener { Prefs.setDestOnPhone(this, false); render() }
+        render()
+    }
+
     private fun setupStyle() {
         val options = mapOf(R.id.style_classic to Prefs.STYLE_CLASSIC, R.id.style_mercedes to Prefs.STYLE_MERCEDES)
         for ((id, value) in options) {
@@ -1097,7 +1110,14 @@ class SettingsActivity : Activity() {
         val portadas = findOnUsb { it.name.lowercase().let { n -> n.startsWith("portadas") && n.endsWith(".txt") } }
         // Pueden ser varios: portadas.zip, portadas2.zip, letras.zip…
         val zips = findAllOnUsb { it.name.lowercase().let { n -> (n.startsWith("portadas") || n.startsWith("letras")) && n.endsWith(".zip") } }
-        if (calles == null && mapa == null && destinos == null && portadas == null && zips.isEmpty()) return false
+        // De paso deja en el pendrive los temas que sonaron sin portada (pendientes.txt).
+        val exported = exportPending()
+        if (exported != null) {
+            val msg = getString(R.string.pending_exported, Missing.count(this))
+            equipoMessage(msg)
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
+        if (calles == null && mapa == null && destinos == null && portadas == null && zips.isEmpty()) return exported != null
         if (zips.isNotEmpty()) importZips(zips)
         if (destinos != null) importDestinos(destinos)
         if (portadas != null) preloadCovers(readLines(portadas))
@@ -1315,6 +1335,26 @@ class SettingsActivity : Activity() {
         val seen = lastRoots.filter { (it.listFiles()?.size ?: 0) > 0 }.map { it.path }
         return getString(R.string.import_not_found) + "\n" +
             if (seen.isEmpty()) getString(R.string.import_no_storage) else getString(R.string.import_seen, seen.joinToString(" · "))
+    }
+
+    /** Deja en el pendrive la lista de temas sin portada (pendientes.txt), para armar un zip con Claude. */
+    private fun exportPending(): String? {
+        val text = Missing.exportText(this)
+        if (text.isBlank()) return null
+        @Suppress("DEPRECATION")
+        val internal = android.os.Environment.getExternalStorageDirectory().path
+        val usb = lastRoots.filter {
+            it.path.startsWith("/storage/") && !it.path.startsWith(internal) &&
+                !it.path.startsWith("/storage/emulated") && !it.path.startsWith("/storage/self") && it.canWrite()
+        }
+        for (r in usb) {
+            try {
+                File(r, "pendientes.txt").writeText(text)
+                return File(r, "pendientes.txt").path
+            } catch (e: Exception) {
+            }
+        }
+        return null
     }
 
     private fun findAllOnUsb(match: (File) -> Boolean): List<File> {

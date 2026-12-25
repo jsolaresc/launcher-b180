@@ -56,6 +56,16 @@ object Lyrics {
         return song
     }
 
+    /** Letra que bajó el celular. */
+    fun store(ctx: Context, artist: String?, title: String, text: String) {
+        val k = key(artist, title)
+        val f = file(ctx, k)
+        if (f.exists()) return
+        f.writeText(text)
+        names(ctx).edit().putString(f.name, listOfNotNull(artist, title).joinToString(" — ")).apply()
+        main.post { memory.remove(k) }
+    }
+
     /** ¿Ya se buscó y no hay? (para no mostrar "buscando" para siempre). */
     fun knownMissing(artist: String?, title: String?): Boolean {
         if (title.isNullOrBlank()) return true

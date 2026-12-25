@@ -48,7 +48,11 @@ object PhoneLink {
 
     private fun changed() = main.post { listeners.toList().forEach { it() } }
 
-    fun start() {
+    private var appContext: android.content.Context? = null
+    private var received = 0
+
+    fun start(ctx: android.content.Context) {
+        appContext = ctx.applicationContext
         if (running) return
         running = true
         thread = Thread({ loop() }, "phone-link").apply { isDaemon = true; start() }
@@ -90,6 +94,15 @@ object PhoneLink {
         Diag.log("celular", "conectado: ${phoneName ?: "?"}")
         changed()
         send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME))
+        // Temas sin portada: el celular los baja con su Wi-Fi y los trae la próxima vez.
+        appContext?.let { ctx ->
+            val items = Missing.list(ctx).take(300)
+            if (items.isNotEmpty()) {
+                val arr = org.json.JSONArray()
+                items.forEach { arr.put(JSONObject().put("a", it.artist ?: "").put("t", it.title).put("al", it.album ?: "")) }
+                send(JSONObject().put("t", "missing").put("items", arr))
+            }
+        }
         try {
             val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
             while (running) {
@@ -138,6 +151,19 @@ object PhoneLink {
                 }
             }
             "route_clear" -> clearRoute()
+            "media" -> appContext?.let { ctx ->
+                val a = m.optString("a").ifBlank { null }
+                val t = m.optString("t_title")
+                if (t.isBlank()) return@let
+                var got = false
+                m.optString("jpg").takeIf { it.isNotEmpty() }?.let {
+                    got = Covers.store(ctx, a, t, m.optString("al").ifBlank { null }, m.optString("disc").ifBlank { null }, Base64.decode(it, Base64.DEFAULT))
+                }
+                m.optString("lrc").takeIf { it.isNotBlank() }?.let { Lyrics.store(ctx, a, t, it) }
+                if (got || m.optBoolean("done")) Missing.remove(ctx, a, t)
+                received++
+                if (received % 20 == 1) Diag.log("celular", "portadas/letras recibidas del celular: $received")
+            }
         }
     }
 

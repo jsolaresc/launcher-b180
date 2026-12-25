@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ground"
+    android:background="@drawable/bg_ground"
     android:orientation="vertical"
     android:paddingStart="8dp"
     android:paddingTop="6dp"
@@ -446,6 +446,29 @@
                     android:text="@string/nav_card_hint"
                     android:textColor="@color/muted"
                     android:textSize="9sp" />
+
+                <TextView
+                    style="@style/SettingsTitle"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/dest_mode" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="34dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/dest_phone"
+                        style="@style/SettingsOption"
+                        android:text="@string/dest_mode_phone" />
+
+                    <TextView
+                        android:id="@+id/dest_osmand"
+                        style="@style/SettingsOption"
+                        android:layout_marginStart="5dp"
+                        android:text="@string/dest_mode_osmand" />
+                </LinearLayout>
 
 
 

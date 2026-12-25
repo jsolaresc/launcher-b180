@@ -100,6 +100,24 @@ object Covers {
 
     private val missingLogged = HashSet<String>()
 
+    /**
+     * Portada que bajó el celular (por su Wi-Fi) para un tema que sonó sin portada.
+     * [disc]: el disco que encontró (si el estéreo no lo sabía).
+     */
+    fun store(ctx: Context, artist: String?, title: String, album: String?, disc: String?, bytes: ByteArray): Boolean {
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
+        val albumName = usableAlbum(album, title) ?: disc
+        val key = if (albumName != null) albumKey(artist, albumName) else songKey(artist, title)
+        if (usableAlbum(album, title) == null) index(ctx).edit().putString(songKey(artist, title), key).apply()
+        val f = file(ctx, key)
+        if (!f.exists()) {
+            f.writeBytes(bytes)
+            names(ctx).edit().putString(f.name, listOfNotNull(artist, albumName ?: title).joinToString(" — ")).apply()
+        }
+        main.post { memory[key] = bmp }
+        return true
+    }
+
     /** Cuántas portadas hay guardadas (para el reporte). */
     fun count(ctx: Context) = dir(ctx).list()?.count { it.endsWith(".jpg") } ?: 0
 

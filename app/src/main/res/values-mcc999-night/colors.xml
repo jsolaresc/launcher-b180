@@ -22,4 +22,5 @@
     <color name="chrome_hi">#5A606A</color>
     <color name="chrome_lo">#262A30</color>
     <color name="card_top">#1A1D23</color>
+    <color name="glow">#2A008CDC</color>
 </resources>

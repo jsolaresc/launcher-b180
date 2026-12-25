@@ -317,7 +317,7 @@
     <string name="phone_title">App del celular</string>
     <string name="phone_connected">Conectado: %1$s</string>
     <string name="phone_waiting">Esperando al celular (Bluetooth)</string>
-    <string name="phone_hint">Instalá "B180 Celular" en el teléfono: muestra acá las indicaciones de Google Maps, dibuja el recorrido si le compartís el destino y te guarda dónde dejaste el auto. Se baja de github.com/jsolaresc/launcher-b180 (b180-celular.apk).</string>
+    <string name="phone_hint">Instalá la app "Mercedes" en el teléfono: muestra acá las indicaciones de Google Maps, dibuja el recorrido si le compartís el destino y te guarda dónde dejaste el auto. Se baja de github.com/jsolaresc/launcher-b180 (mercedes.apk).</string>
     <string name="backup_title">Copia de seguridad</string>
     <string name="backup_save">Guardar en el pendrive</string>
     <string name="backup_restore">Restaurar del pendrive</string>
@@ -326,4 +326,9 @@
     <string name="backup_not_found">No encontré b180-ajustes.json en el pendrive</string>
     <string name="backup_restored">Ajustes restaurados</string>
     <string name="backup_error">No se pudo: %1$s</string>
+    <string name="dest_on_phone_toast">Navegando a %1$s con Maps del celular</string>
+    <string name="pending_exported">Dejé en el pendrive pendientes.txt (%1$d temas sin portada). Pasáselo a Claude para armar un zip.</string>
+    <string name="dest_mode">Al tocar un destino</string>
+    <string name="dest_mode_phone">Maps del celular</string>
+    <string name="dest_mode_osmand">OsmAnd</string>
 </resources>

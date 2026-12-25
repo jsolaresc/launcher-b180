@@ -27,6 +27,25 @@ object Missing {
 
     fun count(ctx: Context) = p(ctx).all.size
 
+    data class Item(val artist: String?, val title: String, val album: String?)
+
+    fun list(ctx: Context): List<Item> = p(ctx).all.values.mapNotNull {
+        try {
+            val o = JSONObject(it as String)
+            Item(o.optString("a").ifBlank { null }, o.getString("t"), o.optString("al").ifBlank { null })
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun remove(ctx: Context, artist: String?, title: String) {
+        p(ctx).edit().remove((artist.orEmpty() + "|" + title).lowercase()).apply()
+    }
+
+    /** Para llevar en el pendrive: "artista<TAB>tema<TAB>disco" por renglón (se lo pasás a Claude). */
+    fun exportText(ctx: Context): String =
+        list(ctx).joinToString("\n") { listOf(it.artist.orEmpty(), it.title, it.album.orEmpty()).joinToString("\t") }
+
     /** Con internet: busca de a uno, cada 4 s, hasta 15 por vez. Como mucho cada 10 minutos. */
     fun process(ctx: Context) {
         val now = android.os.SystemClock.elapsedRealtime()

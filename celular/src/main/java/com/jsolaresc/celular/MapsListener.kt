@@ -27,15 +27,30 @@ class MapsListener : NotificationListenerService() {
     private var navKey: String? = null
     private val work = Executors.newSingleThreadExecutor()
 
+    private var netCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
     override fun onListenerConnected() {
         active = true
         Link.start(this)
         Link.onMessage = { onCarMessage(it) }
         activeNotifications?.forEach { handle(it) }
+        // Con Wi-Fi: bajar las portadas y letras que le faltan al auto.
+        val cb = object : android.net.ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(n: android.net.Network, c: android.net.NetworkCapabilities) {
+                if (c.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) Fetcher.maybeRun(this@MapsListener)
+            }
+        }
+        try {
+            getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(cb)
+            netCallback = cb
+        } catch (e: Exception) {
+        }
     }
 
     override fun onListenerDisconnected() {
         active = false
+        netCallback?.let { try { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (e: Exception) {} }
+        netCallback = null
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
@@ -106,7 +121,21 @@ class MapsListener : NotificationListenerService() {
         val store = Store(this)
         when (m.optString("t")) {
             // Recién conectado: el recorrido se manda con la primera posición del auto.
-            "hello" -> RouteSender.pending = store.destName != null
+            "hello" -> {
+                RouteSender.pending = store.destName != null
+                Fetcher.flush(this)
+            }
+            "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(this, it) }
+            // Destino rápido tocado en el estéreo: recorrido a la pantalla del auto y Google Maps acá.
+            "navigate" -> {
+                val name = m.optString("name", "Destino")
+                val lat = m.getDouble("lat")
+                val lon = m.getDouble("lon")
+                store.setDest(name, lat, lon)
+                if (System.currentTimeMillis() - store.carAt < 3 * 60_000L) RouteSender.send(this, store.carLat, store.carLon, -1.0)
+                else RouteSender.pending = true
+                Navigate.open(this, name, lat, lon)
+            }
             "pos" -> if (RouteSender.pending) {
                 RouteSender.pending = false
                 RouteSender.send(this, m.getDouble("lat"), m.getDouble("lon"), -1.0)
