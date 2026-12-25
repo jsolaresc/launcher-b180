@@ -81,4 +81,5 @@ if [ -n "$3" ]; then
   adb shell wm density 240
 fi
 
+adb logcat -d -b crash > "$OUT/crash.txt" || true
 ls -la "$OUT"

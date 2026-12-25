@@ -53,7 +53,7 @@ jobs:
           git checkout --orphan capturas-tmp
           git rm -rq --cached . || true
           rm -rf ./* .github 2>/dev/null || true
-          cp /tmp/capturas/*.png .
-          git add *.png
+          cp /tmp/capturas/*.png /tmp/capturas/*.txt . 2>/dev/null || true
+          git add *.png *.txt 2>/dev/null || git add *.png
           git commit -qm "Capturas ${{ github.run_number }}"
           git push -f origin HEAD:capturas
