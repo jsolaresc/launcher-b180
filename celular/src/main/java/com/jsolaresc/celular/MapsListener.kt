@@ -135,6 +135,7 @@ class MapsListener : NotificationListenerService() {
                 if (System.currentTimeMillis() - store.carAt < 3 * 60_000L) RouteSender.send(this, store.carLat, store.carLon, -1.0)
                 else RouteSender.pending = true
                 Navigate.open(this, name, lat, lon)
+                Link.refresh()
             }
             "pos" -> if (RouteSender.pending) {
                 RouteSender.pending = false

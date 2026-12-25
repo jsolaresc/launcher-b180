@@ -21,10 +21,11 @@ object Navigate {
             .setPackage(MapsListener.MAPS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun open(ctx: Context, name: String, lat: Double, lon: Double) {
+        // Se intenta abrir directo; algunos celulares (Xiaomi) lo bloquean sin avisar aunque esté el
+        // permiso, así que la notificación queda siempre como respaldo.
         if (Settings.canDrawOverlays(ctx)) {
             try {
                 ctx.startActivity(intent(lat, lon))
-                return
             } catch (e: Exception) {
             }
         }

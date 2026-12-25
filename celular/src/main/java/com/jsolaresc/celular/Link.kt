@@ -39,6 +39,9 @@ object Link {
     /** Mensajes del estéreo (en el hilo principal). */
     var onMessage: ((JSONObject) -> Unit)? = null
 
+    /** Cambió algo que muestra la pantalla (por ejemplo, el destino). */
+    fun refresh() = main.post { listeners.toList().forEach { it() } }
+
     private fun changed(s: String) {
         status = s
         main.post { listeners.toList().forEach { it() } }
