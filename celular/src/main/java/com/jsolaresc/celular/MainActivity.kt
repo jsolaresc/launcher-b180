@@ -74,6 +74,7 @@ class MainActivity : Activity() {
         super.onResume()
         Link.listeners.add(refresh)
         if (listenerEnabled()) Link.start(this)
+        Fetcher.maybeRun(this, force = true)
         render()
     }
 
@@ -116,6 +117,8 @@ class MainActivity : Activity() {
         val r = Fetcher.ready(this)
         findViewById<TextView>(R.id.media_status).text = when {
             q == 0 && r == 0 -> "No falta nada"
+            Fetcher.isRunning -> "Bajando… $q por bajar · $r listas"
+            q > 0 && !Fetcher.onWifi(this) -> "Esperando Wi-Fi · $q por bajar · $r listas"
             else -> "$q por bajar · $r listas para llevar"
         }
 

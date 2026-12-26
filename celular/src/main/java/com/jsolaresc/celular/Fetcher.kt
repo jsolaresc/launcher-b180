@@ -64,10 +64,12 @@ object Fetcher {
         val app = ctx.applicationContext
         val now = System.currentTimeMillis()
         if (running || (!force && now - lastRun < 15 * 60_000L)) return
-        lastRun = now
         work.execute {
             if (!onWifi(app)) return@execute
+            // Solo cuenta como "ya corrió" si de verdad había Wi-Fi.
+            lastRun = System.currentTimeMillis()
             running = true
+            Link.refresh()
             try {
                 var q = try { JSONArray(queueFile(app).readText()) } catch (e: Exception) { JSONArray() }
                 var n = 0
@@ -85,8 +87,11 @@ object Fetcher {
             } catch (e: Exception) {
             }
             running = false
+            Link.refresh()
         }
     }
+
+    val isRunning get() = running
 
     /** Conectado al auto: le pasa todo lo que hay listo. */
     fun flush(ctx: Context) {
