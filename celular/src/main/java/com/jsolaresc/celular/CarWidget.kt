@@ -23,7 +23,7 @@ class CarWidget : AppWidgetProvider() {
             m.updateAppWidget(me, views(ctx))
         }
 
-        private fun views(ctx: Context): RemoteViews {
+        internal fun views(ctx: Context): RemoteViews {
             val s = Store(ctx)
             val v = RemoteViews(ctx.packageName, R.layout.widget_car)
             val parked = s.parkAt != 0L && !Link.connected
