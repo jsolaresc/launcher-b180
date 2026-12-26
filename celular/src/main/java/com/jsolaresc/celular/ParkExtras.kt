@@ -44,11 +44,16 @@ object ParkExtras {
         schedule(ctx)
     }
 
+    /** Conectado al auto y anotado antes de subirse: es del estacionamiento anterior. */
+    fun old(ctx: Context) = Link.connected && p(ctx).getLong("at", 0L) < Link.connectedAt
+
     /** Recuerda en qué lugar se anotó. */
     fun mark(ctx: Context) {
         val s = Store(ctx)
         val live = Link.connected && s.carAt != 0L
-        p(ctx).edit().putFloat("lat", (if (live) s.carLat else s.parkLat).toFloat()).putFloat("lon", (if (live) s.carLon else s.parkLon).toFloat()).apply()
+        // Lo del estacionamiento anterior no se mezcla con lo que se anota ahora.
+        if (old(ctx)) { p(ctx).edit().clear().apply(); photo(ctx).takeIf { it.lastModified() < Link.connectedAt }?.delete() }
+        p(ctx).edit().putLong("at", System.currentTimeMillis()).putFloat("lat", (if (live) s.carLat else s.parkLat).toFloat()).putFloat("lon", (if (live) s.carLon else s.parkLon).toFloat()).apply()
     }
 
     /** Posición del auto en marcha: si ya se fue de ahí, lo anotado no sirve más. */

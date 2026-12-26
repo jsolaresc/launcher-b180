@@ -104,7 +104,7 @@ object Ui {
         return r
     }
 
-    fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx, android.R.style.Theme_Material_Dialog_Alert)
+    fun dialog(ctx: Context): AlertDialog.Builder = AlertDialog.Builder(ctx, R.style.Dialogo)
 
     fun askText(ctx: Context, title: String, value: String, hint: String, onOk: (String) -> Unit) {
         val pad = (20 * ctx.resources.displayMetrics.density).toInt()

@@ -97,9 +97,9 @@ object Theme {
         return base.createConfigurationContext(config)
     }
 
-    fun dialogTheme(ctx: Context) =
-        if (isNight(ctx)) android.R.style.Theme_Material_Dialog_Alert
-        else android.R.style.Theme_Material_Light_Dialog_Alert
+    /** Día, noche y diseño salen de los recursos (values, values-night, mcc). */
+    @Suppress("UNUSED_PARAMETER")
+    fun dialogTheme(ctx: Context) = R.style.LauncherDialog
 
     /**
      * Sin dato de las luces del auto: es de noche si el sol está bajo el horizonte.

@@ -30,7 +30,7 @@ class MainActivity : Activity() {
         CrashLog.install(this)
         store = Store(this)
         CrashLog.read(this)?.let { err ->
-            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            AlertDialog.Builder(this, R.style.Dialogo)
                 .setTitle("La app se cerró por un error")
                 .setMessage(err.take(1500))
                 .setPositiveButton("Copiar") { _, _ ->
@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         }
         findViewById<View>(R.id.space_open).setOnClickListener { startActivity(Intent(this, SpaceActivity::class.java)) }
         findViewById<View>(R.id.service_done).setOnClickListener {
-            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            AlertDialog.Builder(this, R.style.Dialogo)
                 .setTitle("¿Hiciste el service?")
                 .setMessage("El contador vuelve a cero en el estéreo.")
                 .setPositiveButton("Sí") { _, _ -> Link.send(JSONObject().put("t", "service_done")) }
@@ -167,7 +167,7 @@ class MainActivity : Activity() {
         val parts = listOfNotNull(
             "Total ${km(j.optDouble("total", 0.0))}",
             if (day >= 0.5) "hoy ${km(day)}" else null,
-            if (Link.connected) "en vivo" else "al ${ago(store.carStatsAt)}"
+            if (Link.connected) "en vivo" else "dato de ${ago(store.carStatsAt)}"
         )
         findViewById<TextView>(R.id.service_detail).text = parts.joinToString(" · ")
         findViewById<View>(R.id.service_done).visibility = if (Link.connected) View.VISIBLE else View.GONE
@@ -220,7 +220,9 @@ class MainActivity : Activity() {
     // ---------- Al estacionar: foto, nota y hasta qué hora está pago ----------
 
     private fun renderParkExtras() {
-        val note = ParkExtras.note(this)
+        // En marcha no se muestra lo anotado en el estacionamiento anterior.
+        val old = ParkExtras.old(this)
+        val note = if (old) null else ParkExtras.note(this)
         findViewById<TextView>(R.id.park_note).apply {
             text = note
             visibility = if (note == null) View.GONE else View.VISIBLE
@@ -228,11 +230,11 @@ class MainActivity : Activity() {
         val until = ParkExtras.until(this)
         findViewById<TextView>(R.id.park_until).apply {
             text = if (until > System.currentTimeMillis()) "Vence a las ${ParkExtras.clock(until)}" else "Venció a las ${ParkExtras.clock(until)}"
-            visibility = if (until == 0L) View.GONE else View.VISIBLE
+            visibility = if (old || until == 0L) View.GONE else View.VISIBLE
         }
         findViewById<android.widget.ImageView>(R.id.park_photo).apply {
             val f = ParkExtras.photo(this@MainActivity)
-            visibility = if (ParkExtras.hasPhoto(this@MainActivity)) View.VISIBLE else View.GONE
+            visibility = if (!old && ParkExtras.hasPhoto(this@MainActivity)) View.VISIBLE else View.GONE
             if (visibility == View.VISIBLE && tag != f.lastModified()) {
                 tag = f.lastModified()
                 val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -244,7 +246,7 @@ class MainActivity : Activity() {
 
     private fun setupParkExtras() {
         findViewById<View>(R.id.park_add_note).setOnClickListener {
-            Ui.askText(this, "Dónde quedó", ParkExtras.note(this).orEmpty(), "Piso -2, cochera 14") { ParkExtras.setNote(this, it); render() }
+            Ui.askText(this, "Dónde quedó", if (ParkExtras.old(this)) "" else ParkExtras.note(this).orEmpty(), "Piso -2, cochera 14") { ParkExtras.setNote(this, it); render() }
         }
         findViewById<View>(R.id.park_add_photo).setOnClickListener { takePhoto() }
         findViewById<View>(R.id.park_photo).setOnClickListener {
@@ -276,7 +278,7 @@ class MainActivity : Activity() {
                 0 -> until(0L)
                 -1 -> {
                     val c = java.util.Calendar.getInstance()
-                    android.app.TimePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert, { _, h, m ->
+                    android.app.TimePickerDialog(this, R.style.Dialogo, { _, h, m ->
                         val t = java.util.Calendar.getInstance().apply {
                             set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m); set(java.util.Calendar.SECOND, 0)
                         }
@@ -344,7 +346,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 29 && granted(Manifest.permission.ACCESS_FINE_LOCATION) &&
             !granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION) && requestCode == 1
         ) {
-            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+            AlertDialog.Builder(this, R.style.Dialogo)
                 .setTitle("GPS para el auto")
                 .setMessage("Para pasarle tu GPS al estéreo al arrancar, en la pantalla que sigue elegí «Permitir todo el tiempo».")
                 .setPositiveButton("Seguir") { _, _ -> requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2) }
@@ -358,11 +360,11 @@ class MainActivity : Activity() {
         val adapter = BluetoothAdapter.getDefaultAdapter() ?: return
         val devices = try { adapter.bondedDevices.toList() } catch (e: SecurityException) { askPermissions(); return }
         if (devices.isEmpty()) {
-            AlertDialog.Builder(this).setMessage("No hay equipos vinculados por Bluetooth. Vinculá el estéreo primero.").setPositiveButton("OK", null).show()
+            AlertDialog.Builder(this, R.style.Dialogo).setMessage("No hay equipos vinculados por Bluetooth. Vinculá el estéreo primero.").setPositiveButton("OK", null).show()
             return
         }
         val names = devices.map { (it.name ?: it.address) }.toTypedArray()
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog.Builder(this, R.style.Dialogo)
             .setTitle("¿Cuál es el estéreo?")
             .setItems(names) { _, i ->
                 store.stereoAddress = devices[i].address

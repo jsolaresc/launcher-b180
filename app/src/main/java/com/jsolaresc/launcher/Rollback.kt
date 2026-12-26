@@ -105,36 +105,44 @@ class App : Application() {
 
 /** Pantalla mínima, sin mapa ni música, para cuando el launcher no logra abrir. */
 class RescueActivity : Activity() {
+    /** Con el diseño elegido; si justo eso es lo que falla, con el de siempre. */
+    override fun attachBaseContext(base: Context) =
+        super.attachBaseContext(try { Theme.wrap(base) } catch (e: Exception) { base })
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val d = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(0xFF101318.toInt())
+            setBackgroundResource(R.drawable.bg_ground)
             setPadding((40 * d).toInt(), 0, (40 * d).toInt(), 0)
         }
         fun text(s: String, size: Float) = TextView(this).apply {
             text = s
             textSize = size
             gravity = Gravity.CENTER
-            setTextColor(0xFFE8EAED.toInt())
+            setTextColor(getColor(R.color.text))
             setPadding(0, (6 * d).toInt(), 0, (6 * d).toInt())
         }.also { root.addView(it) }
+        if (Prefs.style(this) == Prefs.STYLE_MERCEDES) root.addView(android.widget.ImageView(this).apply {
+            setImageResource(R.drawable.wordmark)
+            contentDescription = "Mercedes-Benz"
+        }, LinearLayout.LayoutParams((150 * d).toInt(), (18 * d).toInt()).apply { bottomMargin = (18 * d).toInt() })
         text(getString(R.string.rescue_title), 20f)
         val status = text(getString(R.string.rescue_text, BuildConfig.VERSION_NAME), 13f)
-        fun button(s: String, action: () -> Unit) = TextView(this).apply {
+        fun button(s: String, main: Boolean = false, action: () -> Unit) = TextView(this).apply {
             text = s
             textSize = 14f
             gravity = Gravity.CENTER
-            setTextColor(0xFF101318.toInt())
-            setBackgroundColor(0xFFC9CDD2.toInt())
+            setTextColor(getColor(if (main) R.color.on_accent else R.color.text))
+            setBackgroundResource(if (main) R.drawable.bg_button_accent else R.drawable.bg_button_plain)
             setOnClickListener { action() }
         }.also {
-            root.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (44 * d).toInt()).apply { topMargin = (10 * d).toInt() })
+            root.addView(it, LinearLayout.LayoutParams((340 * d).toInt(), (44 * d).toInt()).apply { topMargin = (10 * d).toInt() })
         }
         val prev = Rollback.available(this)
-        button(if (prev != null) getString(R.string.rollback_to, prev) else getString(R.string.rollback)) {
+        button(if (prev != null) getString(R.string.rollback_to, prev) else getString(R.string.rollback), true) {
             status.text = getString(R.string.update_checking)
             Rollback.run(this) { status.text = it }
         }

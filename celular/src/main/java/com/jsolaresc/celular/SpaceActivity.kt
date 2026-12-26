@@ -213,7 +213,7 @@ class SpaceActivity : Activity() {
     private fun confirm() {
         if (!Link.connected || selected.isEmpty()) return
         val n = selected.size
-        AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        AlertDialog.Builder(this, R.style.Dialogo)
             .setTitle("¿Borrar del estéreo?")
             .setMessage("$n elementos · ${fmt(selected.values.sum())}. No se puede deshacer.")
             .setPositiveButton("Borrar") { _, _ ->

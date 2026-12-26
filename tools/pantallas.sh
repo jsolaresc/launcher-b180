@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Uso: pantallas.sh <launcher.apk> <celular.apk> <carpeta>
+# Uso: pantallas.sh <launcher.apk> <celular.apk> <carpeta> <pantallas-estereo|pantallas-celular>
 # Captura todas las pantallas de las dos apps, en español y con datos inventados.
 # e-*.png son del estéreo; c-*.png, del celular. Necesita el emulador con -skin 1080x2340.
 set -x
@@ -58,6 +58,7 @@ adb shell am broadcast -a com.android.systemui.demo -e command enter
 adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
 python3 "$AQUI/datos_ejemplo.py"
 
+if [ "$4" != pantallas-celular ]; then
 # ---------- Estéreo ----------
 adb shell wm size 1024x600; adb shell wm density 240
 adb install -r -g "$1"
@@ -80,13 +81,15 @@ abrir --es demo_style analogico --ez demo_nav true; sleep 5; snap e-08-estilo-an
 abrir $M
 (timeout 30 python3 "$AQUI/enlace.py" llamada &) ; sleep 6; snap e-09-llamada-entrante; sleep 24
 (timeout 30 python3 "$AQUI/enlace.py" atendida &) ; sleep 6; snap e-10-llamada-en-curso; sleep 24
+abrir $M --ez demo_nav true
+(timeout 30 python3 "$AQUI/enlace.py" llamada &) ; sleep 6; snap e-10b-llamada-navegando; sleep 24
 abrir $M --ez demo_sound true; sleep 3; snap e-11-corte-de-musica
 curl -fsSL -o /tmp/nueva.apk https://github.com/jsolaresc/launcher-b180/releases/download/build-106/launcher-b180.apk
 abrir $M; (timeout 45 python3 "$AQUI/enlace.py" version /tmp/nueva.apk &); sleep 32; snap e-12-version-nueva
 adb shell am force-stop $CAR
 adb shell am start -W -n $CAR/.AppsActivity; sleep 5; snap e-13-apps
 n=14
-for s in pantalla nav musica viaje celular equipo; do
+for s in pantalla destinos nav sonido musica viaje celular equipo; do
   adb shell am force-stop $CAR
   adb shell am start -W -n $CAR/.SettingsActivity --es section $s; sleep 4
   snap e-$n-ajustes-$s
@@ -96,7 +99,7 @@ for s in pantalla nav musica viaje celular equipo; do
   n=$((n+1))
 done
 adb shell am force-stop $CAR
-adb shell am start -W -n $CAR/.SpaceActivity; sleep 5; snap e-20-espacio
+adb shell am start -W -n $CAR/.SpaceActivity; sleep 5; snap e-22-espacio
 # Pantalla de rescate: tres cierres seguidos y la versión anterior guardada.
 V=$(adb shell dumpsys package $CAR | grep -m1 versionName | tr -dc '0-9.')
 C=$(adb shell dumpsys package $CAR | grep -m1 versionCode | sed 's/.*versionCode=\([0-9]*\).*/\1/')
@@ -105,11 +108,14 @@ rm -rf /tmp/real; mv /tmp/datos /tmp/real; mkdir -p /tmp/datos/files/anterior /t
 cp anterior.apk /tmp/datos/files/anterior/$C.apk
 echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"version\">$V</string><int name=\"n\" value=\"3\" /></map>" > /tmp/datos/shared_prefs/rescate.xml
 meter $CAR
-adb shell am start -W -n $CAR/.MainActivity; sleep 4; snap e-21-rescate
+adb shell am start -W -n $CAR/.MainActivity; sleep 4; snap e-23-rescate
 adb shell am force-stop $CAR; adb uninstall $CAR
 adb forward --remove-all
 rm -rf /tmp/datos; mv /tmp/real /tmp/datos
 
+fi
+
+if [ "$4" != pantallas-estereo ]; then
 # ---------- Celular ----------
 adb shell wm size reset; adb shell wm density 440
 adb install -r -g "$2"
@@ -142,6 +148,7 @@ adb reverse tcp:18180 tcp:18180
 (timeout 90 python3 "$AQUI/enlace.py" estereo &)
 adb shell am force-stop $TEL; adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
 adb shell am start -W -n $TEL/.MainActivity; sleep 20; snap c-15-conectado
+fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"
 ls -la "$OUT"

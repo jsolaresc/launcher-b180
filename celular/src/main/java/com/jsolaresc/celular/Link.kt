@@ -23,6 +23,8 @@ object Link {
 
     @Volatile var connected = false
         private set
+    @Volatile var connectedAt = 0L
+        private set
     @Volatile var status: String = "Sin conectar"
         private set
     val listeners = mutableListOf<() -> Unit>()
@@ -111,6 +113,7 @@ object Link {
     private fun session(input: InputStream, output: OutputStream, s: Closeable) {
         socket = s
         out = output
+        connectedAt = System.currentTimeMillis()
         connected = true
         changed("Conectado")
         CarWidget.update(app)

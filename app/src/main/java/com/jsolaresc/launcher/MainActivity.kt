@@ -605,8 +605,34 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (44 * d).toInt()).apply { marginStart = (6 * d).toInt() })
         if (c.canEnd) button(if (c.ringing) R.string.call_decline else R.string.call_hang_up, "end", false)
         if (c.ringing && c.canAnswer) button(R.string.call_answer, "answer", true)
-        addContentView(card, FrameLayout.LayoutParams((430 * d).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (14 * d).toInt() })
+        addContentView(card, FrameLayout.LayoutParams((430 * d).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
         callCard = card
+        card.viewTreeObserver.addOnGlobalLayoutListener { if (callCard === card) placeCall(card) }
+        placeCall(card)
+    }
+
+    /** Sobre el mapa, sin tapar la música ni la indicación de Maps. Con la música en grande, arriba al centro. */
+    private fun placeCall(card: View) {
+        val d = resources.displayMetrics.density
+        val box = card.parent as? View ?: return
+        if (box.width == 0) return
+        val map = findViewById<View>(R.id.map_panel)
+        val area = if (map != null && map.isShown && map.width > 0) map else box
+        val at = IntArray(2)
+        val origin = IntArray(2)
+        box.getLocationInWindow(origin)
+        area.getLocationInWindow(at)
+        val w = minOf((430 * d).toInt(), area.width - (20 * d).toInt())
+        val banner = findViewById<View>(R.id.nav_banner)
+        val below = if (area === map && banner != null && banner.isShown) banner.bottom else 0
+        val left = at[0] - origin[0] + (area.width - w) / 2
+        val top = at[1] - origin[1] + below + (10 * d).toInt()
+        val lp = card.layoutParams as FrameLayout.LayoutParams
+        if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return
+        lp.width = w
+        lp.leftMargin = left
+        lp.topMargin = top
+        card.layoutParams = lp
     }
 
     private var routeShown: PhoneLink.Route? = null
@@ -2006,6 +2032,27 @@ class MainActivity : Activity() {
             blp.marginStart = (3 * d).toInt()
             blp.marginEnd = (3 * d).toInt()
             dockItems.addView(box, blp)
+        }
+        fitWordmark()
+    }
+
+    /** La marca a la izquierda de la barra: solo en el diseño Mercedes y si quedan todos los accesos a la vista. */
+    private fun fitWordmark() {
+        val mark = findViewById<View>(R.id.wordmark) ?: return
+        mark.visibility = View.GONE
+        if (Prefs.style(this) != Prefs.STYLE_MERCEDES) return
+        val items = dockItems
+        items.post {
+            val any = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            var need = 0
+            for (i in 0 until items.childCount) {
+                val v = items.getChildAt(i)
+                v.measure(any, any)
+                val lp = v.layoutParams as LinearLayout.LayoutParams
+                need += v.measuredWidth + lp.marginStart + lp.marginEnd
+            }
+            if (items.width - need >= 130 * resources.displayMetrics.density) mark.visibility = View.VISIBLE
+            items.requestLayout()
         }
     }
 

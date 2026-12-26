@@ -917,6 +917,17 @@
         android:paddingStart="8dp"
         android:paddingEnd="12dp">
 
+        <!-- Solo en el diseño Mercedes y si entra (MainActivity.fitWordmark) -->
+        <ImageView
+            android:id="@+id/wordmark"
+            android:layout_width="112dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:adjustViewBounds="true"
+            android:contentDescription="Mercedes-Benz"
+            android:src="@drawable/wordmark"
+            android:visibility="gone" />
+
         <!-- Accesos: los arma MainActivity según Ajustes (DockConfig). -->
         <LinearLayout
             android:id="@+id/dock_items"
