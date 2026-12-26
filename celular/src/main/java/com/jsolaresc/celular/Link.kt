@@ -137,7 +137,7 @@ object Link {
         val p = lastPos
         if (p != null && System.currentTimeMillis() - store.carAt < 5 * 60_000L) {
             store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
-            main.post { Parking.notify(app) }
+            main.post { Parking.parked(app) }
         }
         lastPos = null
     }

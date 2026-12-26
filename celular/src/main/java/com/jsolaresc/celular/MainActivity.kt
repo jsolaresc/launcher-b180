@@ -8,17 +8,18 @@ import android.bluetooth.BluetoothAdapter
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Geocoder
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateUtils
+import android.view.Gravity
 import android.view.View
+import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import org.json.JSONObject
-import java.util.Locale
-import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var store: Store
@@ -42,10 +43,7 @@ class MainActivity : Activity() {
                 .show()
         }
         askPermissions()
-        findViewById<View>(R.id.pick_stereo).setOnClickListener { pickStereo() }
-        findViewById<View>(R.id.grant_listener).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        }
+        findViewById<View>(R.id.status_row).setOnClickListener { pickStereo() }
         findViewById<Switch>(R.id.open_maps).apply {
             isChecked = store.openMapsOnShare
             setOnCheckedChangeListener { _, v -> store.openMapsOnShare = v }
@@ -55,9 +53,6 @@ class MainActivity : Activity() {
             RouteSender.pending = false
             Link.send(JSONObject().put("t", "route_clear"))
             render()
-        }
-        findViewById<View>(R.id.grant_overlay).setOnClickListener {
-            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
         }
         findViewById<View>(R.id.park_map).setOnClickListener {
             if (store.parkAt != 0L) startActivity(Parking.mapsIntent(store.parkLat, store.parkLon))
@@ -75,14 +70,14 @@ class MainActivity : Activity() {
         Link.listeners.add(refresh)
         if (listenerEnabled()) {
             Link.start(this)
-            // Después de actualizar la app, Android a veces no vuelve a enganchar el lector de
-            // notificaciones hasta reiniciar: se le pide que lo haga.
             if (!MapsListener.active) try {
                 android.service.notification.NotificationListenerService.requestRebind(ComponentName(this, MapsListener::class.java))
             } catch (e: Exception) {
             }
         }
         Fetcher.maybeRun(this, force = true)
+        // Mapa de la ubicación guardada antes de que existiera el mapa chico.
+        if (store.parkAt != 0L && !Parking.mapFile(this).exists()) Parking.parked(this)
         render()
     }
 
@@ -95,18 +90,128 @@ class MainActivity : Activity() {
         val want = ArrayList<String>()
         if (Build.VERSION.SDK_INT >= 31) want.add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
-        // Para calcular el recorrido cuando el estéreo todavía no tiene GPS.
         want.add(Manifest.permission.ACCESS_FINE_LOCATION)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
 
+    private fun listenerEnabled(): Boolean {
+        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
+        return flat.contains(ComponentName(this, MapsListener::class.java).flattenToString())
+    }
+
+    private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
+
+    private fun render() {
+        // Estado: una línea arriba; el detalle chico debajo.
+        val on = Link.connected
+        findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
+        findViewById<TextView>(R.id.link_status).text = when {
+            store.stereoAddress == null -> "Tocá para elegir el estéreo"
+            !listenerEnabled() -> "Falta configurar"
+            else -> (if (on) "Conectado" else Link.status) + " · " + (store.stereoName ?: "")
+        }
+        val detail = listOfNotNull(
+            if (GpsShare.running) "Pasándole el GPS al auto" else GpsShare.lastError?.let { "GPS al auto: no se pudo ($it)" },
+            if (Link.navSent > 0) "${Link.navSent} indicaciones de Maps enviadas" else null,
+        )
+        findViewById<TextView>(R.id.link_detail).apply {
+            text = detail.joinToString("\n")
+            visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
+        }
+
+        // Ubicación del auto.
+        val parked = store.parkAt != 0L
+        val map = findViewById<android.widget.ImageView>(R.id.park_map)
+        val file = Parking.mapFile(this)
+        if (parked && file.exists()) {
+            map.setImageBitmap(BitmapFactory.decodeFile(file.path))
+            map.visibility = View.VISIBLE
+        } else map.visibility = View.GONE
+        findViewById<TextView>(R.id.park_where).text = when {
+            !parked -> "Todavía no hay una ubicación"
+            else -> store.parkAddress ?: String.format(java.util.Locale.US, "%.5f, %.5f", store.parkLat, store.parkLon)
+        }
+        findViewById<TextView>(R.id.park_when).text = if (!parked) "Se guarda al apagar el auto."
+        else "Estacionado " + DateUtils.getRelativeTimeSpanString(store.parkAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
+        findViewById<View>(R.id.park_walk).visibility = if (parked) View.VISIBLE else View.GONE
+
+        // Recorrido: solo si hay uno.
+        findViewById<View>(R.id.dest_card).visibility = if (store.destName != null) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.dest_name).text = store.destName.orEmpty()
+
+        renderSetup()
+
+        val q = Fetcher.queued(this)
+        val r = Fetcher.ready(this)
+        findViewById<TextView>(R.id.media_status).text = when {
+            q == 0 && r == 0 -> "Portadas: no falta nada"
+            Fetcher.isRunning -> "Portadas: bajando… $q por bajar · $r listas"
+            q > 0 && !Fetcher.onWifi(this) -> "Portadas: $q esperan Wi-Fi · $r listas para el auto"
+            else -> "Portadas: $q por bajar · $r listas para el auto"
+        }
+    }
+
+    /** Lo que hay que activar una vez: cada renglón dice si está y lleva a donde se activa. */
+    private fun renderSetup() {
+        val rows = findViewById<LinearLayout>(R.id.setup_rows)
+        rows.removeAllViews()
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        val listener = listenerEnabled() && MapsListener.active
+        val items = listOf(
+            Triple(
+                "Indicaciones de Maps en el auto",
+                when {
+                    !listenerEnabled() -> "Activar"
+                    !MapsListener.active -> "Apagá y prendé el acceso"
+                    else -> null
+                },
+                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+            ),
+            Triple("Abrir Maps desde el estéreo", if (Settings.canDrawOverlays(this)) null else "Activar",
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))),
+            Triple(
+                "GPS para el auto (ubicación todo el tiempo)",
+                if (Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) null else "Activar",
+                appDetails
+            ),
+            Triple("Inicio automático y batería sin restricciones", "Revisar", appDetails),
+        )
+        val d = resources.displayMetrics.density
+        for ((label, action, intent) in items) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, (10 * d).toInt(), 0, (10 * d).toInt())
+                setOnClickListener { try { startActivity(intent) } catch (e: Exception) {} }
+            }
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 15f
+                setTextColor(getColor(R.color.text))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(TextView(this).apply {
+                text = action ?: "✓"
+                textSize = if (action == null) 18f else 12f
+                letterSpacing = if (action == null) 0f else 0.1f
+                isAllCaps = action != null
+                setTextColor(getColor(if (action == null) R.color.accent else R.color.chrome))
+            })
+            rows.addView(row)
+        }
+        if (!listener && listenerEnabled()) {
+            // Xiaomi y otros: sin "Inicio automático" Android no engancha el lector de notificaciones.
+            findViewById<TextView>(R.id.link_detail).apply {
+                text = (text.toString() + "\nPara las indicaciones: activá «Inicio automático» y después apagá y prendé el acceso a notificaciones.").trim()
+                visibility = View.VISIBLE
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        // Ubicación "todo el tiempo": hace falta para pasarle el GPS al auto con la app cerrada.
-        if (Build.VERSION.SDK_INT >= 29 &&
-            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
-            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED
+        if (Build.VERSION.SDK_INT >= 29 && granted(Manifest.permission.ACCESS_FINE_LOCATION) &&
+            !granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION) && requestCode == 1
         ) {
             AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
                 .setTitle("GPS para el auto")
@@ -115,67 +220,6 @@ class MainActivity : Activity() {
                 .setNegativeButton("Ahora no", null)
                 .show()
         }
-    }
-
-    private fun listenerEnabled(): Boolean {
-        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
-        return flat.contains(ComponentName(this, MapsListener::class.java).flattenToString())
-    }
-
-    private fun render() {
-        val on = Link.connected
-        findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
-        findViewById<TextView>(R.id.link_status).text = if (!listenerEnabled()) "Falta dar acceso" else Link.status
-        val gps = when {
-            GpsShare.running -> "\nPasándole el GPS al auto"
-            GpsShare.lastError != null -> "\nGPS al auto: no se pudo (${GpsShare.lastError})"
-            else -> ""
-        }
-        findViewById<TextView>(R.id.stereo_name).text = (store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo") + gps +
-            (Link.lastMessage?.let { "\nÚltimo pedido del estéreo: $it" } ?: "")
-
-        val enabled = listenerEnabled()
-        findViewById<TextView>(R.id.listener_status).text = when {
-            !enabled -> "Desactivadas"
-            !MapsListener.active -> "Activadas · esperando a Android"
-            Link.navSent > 0 -> "Activadas · ${Link.navSent} enviadas al auto"
-            else -> "Activadas"
-        }
-        findViewById<View>(R.id.grant_listener).visibility = if (enabled) View.GONE else View.VISIBLE
-
-        findViewById<TextView>(R.id.dest_name).text = store.destName ?: "Sin recorrido"
-        findViewById<View>(R.id.clear_dest).visibility = if (store.destName != null) View.VISIBLE else View.GONE
-
-        val overlay = Settings.canDrawOverlays(this)
-        findViewById<TextView>(R.id.overlay_status).text = if (overlay) "Se abre Maps solo" else "Con una notificación"
-        findViewById<View>(R.id.grant_overlay).visibility = if (overlay) View.GONE else View.VISIBLE
-        val q = Fetcher.queued(this)
-        val r = Fetcher.ready(this)
-        findViewById<TextView>(R.id.media_status).text = when {
-            q == 0 && r == 0 -> "No falta nada"
-            Fetcher.isRunning -> "Bajando… $q por bajar · $r listas"
-            q > 0 && !Fetcher.onWifi(this) -> "Esperando Wi-Fi · $q por bajar · $r listas"
-            else -> "$q por bajar · $r listas para llevar"
-        }
-
-        val parkWhen = findViewById<TextView>(R.id.park_when)
-        val parkWhere = findViewById<TextView>(R.id.park_where)
-        if (store.parkAt == 0L) {
-            parkWhen.text = "Todavía no hay datos"
-            parkWhere.text = "Cuando apagues el auto con la app conectada, queda guardado acá."
-        } else {
-            parkWhen.text = DateUtils.getRelativeTimeSpanString(store.parkAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.uppercase() }
-            parkWhere.text = String.format(Locale.US, "%.5f, %.5f", store.parkLat, store.parkLon)
-            val lat = store.parkLat
-            val lon = store.parkLon
-            Executors.newSingleThreadExecutor().execute {
-                @Suppress("DEPRECATION")
-                val addr = try { Geocoder(this, Locale("es", "AR")).getFromLocation(lat, lon, 1)?.firstOrNull()?.getAddressLine(0) } catch (e: Exception) { null }
-                if (addr != null) runOnUiThread { parkWhere.text = addr }
-            }
-        }
-        findViewById<View>(R.id.park_map).alpha = if (store.parkAt != 0L) 1f else 0.4f
-        findViewById<View>(R.id.park_walk).alpha = if (store.parkAt != 0L) 1f else 0.4f
     }
 
     @SuppressLint("MissingPermission")

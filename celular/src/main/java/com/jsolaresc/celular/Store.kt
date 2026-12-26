@@ -22,10 +22,14 @@ class Store(ctx: Context) {
 
     /** Dónde quedó estacionado (la última posición al desconectarse). */
     fun park(lat: Double, lon: Double, at: Long) =
-        p.edit().putFloat("park_lat", lat.toFloat()).putFloat("park_lon", lon.toFloat()).putLong("park_at", at).apply()
+        p.edit().putFloat("park_lat", lat.toFloat()).putFloat("park_lon", lon.toFloat()).putLong("park_at", at).remove("park_addr").apply()
     val parkLat get() = p.getFloat("park_lat", 0f).toDouble()
     val parkLon get() = p.getFloat("park_lon", 0f).toDouble()
     val parkAt get() = p.getLong("park_at", 0L)
+
+    var parkAddress: String?
+        get() = p.getString("park_addr", null)
+        set(v) = p.edit().putString("park_addr", v).apply()
 
     fun setDest(name: String, lat: Double, lon: Double) =
         p.edit().putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat()).apply()
