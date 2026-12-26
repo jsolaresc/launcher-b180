@@ -84,21 +84,21 @@ class CarService : Service(), LocationListener {
         Trip.onFix(this, loc)
         // El GPS del estéreo ya enganchó: el celular puede dejar de mandar su posición.
         if (PhoneLink.connected && !PhoneLink.gpsOkSent && loc.accuracy < 30) {
-            PhoneLink.gpsOkSent = PhoneLink.send(JSONObject().put("t", "gps_ok"))
+            PhoneLink.gpsOkSent = PhoneLink.sendAsync(JSONObject().put("t", "gps_ok"))
         }
         val now = SystemClock.elapsedRealtime()
         val moving = loc.hasSpeed() && loc.speed > 1.5f
         // Al celular: cada 5 s andando (recorrido del viaje), cada minuto parado.
         if (PhoneLink.connected && now - lastPosSent > (if (moving) 5_000 else 60_000)) {
             lastPosSent = now
-            PhoneLink.send(
+            PhoneLink.sendAsync(
                 JSONObject().put("t", "pos").put("lat", loc.latitude).put("lon", loc.longitude)
                     .put("acc", loc.accuracy.toDouble()).put("at", RealTime.now())
             )
             // Km para la app del celular (service, hoy): así quedan al día al bajarse.
             if (now - lastStatsSent > 15_000) {
                 lastStatsSent = now
-                PhoneLink.send(Trip.carStats(this))
+                PhoneLink.sendAsync(Trip.carStats(this))
             }
         }
         RouteWatch.onFix(loc, now)

@@ -176,7 +176,7 @@ class TripsActivity : Page() {
         }
         val month = SimpleDateFormat("MMMM yyyy", Locale("es", "AR"))
         for ((name, trips) in all.groupBy { month.format(Date(it.id)) }) {
-            note("${name.replaceFirstChar { it.uppercase() }} · ${trips.size} viajes · ${Trips.km(trips.sumOf { it.km })} · ${Trips.time(trips.sumOf { it.minutes })}")
+            note("${name.replaceFirstChar { it.uppercase() }} · ${if (trips.size == 1) "1 viaje" else "${trips.size} viajes"} · ${Trips.km(trips.sumOf { it.km })} · ${Trips.time(trips.sumOf { it.minutes })}")
             for (t in trips) row(
                 Trips.title(t),
                 DateUtils.formatDateTime(this, t.id, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_NO_YEAR) + " · ${Trips.time(t.minutes)}",

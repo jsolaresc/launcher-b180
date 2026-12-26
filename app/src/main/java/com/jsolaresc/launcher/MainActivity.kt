@@ -506,12 +506,12 @@ class MainActivity : Activity() {
             val loc = navMap.lastFix
             val moving = loc != null && loc.hasSpeed() && loc.speed > 1.5f &&
                 android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
-            if (moving || !resumedFully) {
+            if (moving || !resumedFully || PhoneLink.call != null) {
                 handler.postDelayed(this, 15_000)
                 return
             }
             offeredApk = r.code
-            AlertDialog.Builder(this@MainActivity, dialogTheme)
+            notice = AlertDialog.Builder(this@MainActivity, dialogTheme)
                 .setTitle(getString(R.string.phone_apk_title, r.name))
                 .setMessage(R.string.phone_apk_text)
                 .setPositiveButton(R.string.phone_apk_install) { _, _ -> installPhoneApk(r) }
@@ -542,7 +542,7 @@ class MainActivity : Activity() {
 
     private fun showSoundAlert() {
         if (isFinishing) return
-        AlertDialog.Builder(this, dialogTheme)
+        notice = AlertDialog.Builder(this, dialogTheme)
             .setTitle(R.string.sound_title)
             .setMessage(R.string.sound_text)
             .setPositiveButton(R.string.sound_retry) { _, _ -> SoundWatch.retry() }
@@ -552,6 +552,8 @@ class MainActivity : Activity() {
 
     // ---------- Llamadas del celular ----------
 
+    /** Aviso abierto (versión nueva, corte de música): se corre mientras suena una llamada. */
+    private var notice: AlertDialog? = null
     private var callCard: View? = null
     private var callShown: PhoneLink.Call? = null
 
@@ -561,6 +563,7 @@ class MainActivity : Activity() {
         callShown = c
         callCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
         callCard = null
+        notice?.takeIf { !isFinishing && it.window?.decorView?.isAttachedToWindow == true }?.let { if (c == null) it.show() else it.hide() }
         if (c == null) return
         val d = resources.displayMetrics.density
         val card = LinearLayout(this).apply {
@@ -618,7 +621,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.route_end)?.apply {
             visibility = if (PhoneLink.connected) View.VISIBLE else View.GONE
             setOnClickListener {
-                if (PhoneLink.send(org.json.JSONObject().put("t", "sync"))) {
+                if (PhoneLink.sendAsync(org.json.JSONObject().put("t", "sync"))) {
                     Toast.makeText(this@MainActivity, R.string.route_syncing, Toast.LENGTH_SHORT).show()
                     animate().rotationBy(360f).setDuration(600).start()
                 }
@@ -1095,7 +1098,7 @@ class MainActivity : Activity() {
         }
         // Con la app del celular conectada: navega con Google Maps del celular (el recorrido vuelve al mapa).
         if (Prefs.destOnPhone(this) && PhoneLink.connected) {
-            val ok = PhoneLink.send(
+            val ok = PhoneLink.sendAsync(
                 org.json.JSONObject().put("t", "navigate").put("name", place.name).put("lat", place.lat).put("lon", place.lon)
             )
             if (ok) {

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       que:
-        description: "todo, o solo «prueba» (las dos apps conectadas)"
+        description: "todo, «prueba» (las dos apps conectadas) o «viaje» (solo viaje, llamada y estacionado)"
         default: todo
 
 permissions:
@@ -62,8 +62,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
           script: |
-            if [ "${{ inputs.que }}" != "prueba" ]; then bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk; fi
-            bash tools/prueba.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas
+            if [ "${{ inputs.que }}" = "todo" ]; then bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk; fi
+            bash tools/prueba.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas ${{ inputs.que }}
 
       - name: Guardar en la rama capturas
         run: |

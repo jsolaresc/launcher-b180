@@ -103,7 +103,11 @@ class GpsShare : Service(), LocationListener {
         if (loc.hasSpeed()) m.put("speed", loc.speed.toDouble())
         if (loc.hasBearing()) m.put("bearing", loc.bearing.toDouble())
         Link.send(m)
-        if (loc.accuracy < 30) Trips.onPoint(this, loc.latitude, loc.longitude)
+        if (loc.accuracy < 30) {
+            Trips.onPoint(this, loc.latitude, loc.longitude)
+            // Si el GPS del estéreo no engancha, el auto está donde está el celular.
+            Store(this).setCarPos(loc.latitude, loc.longitude, now)
+        }
     }
 
     @Deprecated("Deprecated in Java")

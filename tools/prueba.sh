@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Uso: prueba.sh <launcher.apk> <celular.apk> <carpeta>
+# Uso: prueba.sh <launcher.apk> <celular.apk> <carpeta> [viaje]
+# Con «viaje» prueba solo el viaje, la llamada y la ubicación al apagar.
 # Prueba las dos apps conectadas en el mismo emulador (en la versión de prueba, sin Bluetooth, se
 # hablan por la red interna). Deja el resultado en prueba.txt y capturas prueba-*.png.
 set -x
@@ -84,6 +85,7 @@ shot celular-1
 adb shell input swipe 300 1000 300 200 400; sleep 2
 shot celular-2
 
+if [ "$4" != viaje ]; then
 # --- Destinos editados sin conexión: llegan al estéreo y dejan de estar pendientes.
 adb shell am force-stop $TEL
 cat > /tmp/destinos.xml <<'X'
@@ -110,6 +112,8 @@ sleep 1; shot reportes
 adb shell "cat /data/data/$TEL/files/reportes/reporte-20*" > "$OUT/prueba-reporte.txt"
 grep -q "la pasó el celular" "$OUT/prueba-reporte.txt" && ok "hora del celular" || bad "hora del celular"
 grep -q "== Eventos recientes ==" "$OUT/prueba-reporte.txt" && ok "reporte completo" || bad "reporte completo"
+
+fi
 
 # --- Un viaje, y al apagar el auto queda la ubicación.
 car
@@ -147,6 +151,8 @@ tap "Viaje" ; sleep 1
 ID=$(adb shell "ls /data/data/$TEL/files/viajes" | head -1 | tr -dc 0-9)
 adb shell am start -W -n $TEL/.TripActivity --el id "$ID"; sleep 8; shot viaje
 adb shell am start -W -n $TEL/.MainActivity; sleep 4; shot celular-estacionado
+
+[ "$4" = viaje ] && { adb logcat -d -b crash > "$OUT/prueba-crash.txt"; cat "$TXT"; exit 0; }
 
 # --- Versión del launcher llevada por el celular (la publicada de verdad).
 car

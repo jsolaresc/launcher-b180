@@ -56,8 +56,10 @@ object PhoneLink {
     /** Para no frenar la pantalla ni la lectura con mandadas largas. */
     private val sender = Executors.newSingleThreadExecutor()
 
-    fun sendAsync(m: JSONObject) {
-        if (connected) sender.execute { send(m) }
+    fun sendAsync(m: JSONObject): Boolean {
+        if (!connected) return false
+        sender.execute { send(m) }
+        return true
     }
 
     /** Tarea que manda varios mensajes seguidos (reportes). */

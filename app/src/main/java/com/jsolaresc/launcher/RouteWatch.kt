@@ -18,7 +18,7 @@ object RouteWatch {
         val here = GeoPoint(loc.latitude, loc.longitude)
         if (here.distanceToAsDouble(route.dest) < 40) {
             PhoneLink.clearRoute()
-            PhoneLink.send(JSONObject().put("t", "arrived"))
+            PhoneLink.sendAsync(JSONObject().put("t", "arrived"))
             return
         }
         if (loc.accuracy > 40 || !loc.hasSpeed() || loc.speed < 2f) return
@@ -26,7 +26,7 @@ object RouteWatch {
         if (offRouteCount >= 3 && now - lastReroute > 30_000 && PhoneLink.connected) {
             lastReroute = now
             offRouteCount = 0
-            PhoneLink.send(
+            PhoneLink.sendAsync(
                 JSONObject().put("t", "reroute").put("lat", loc.latitude).put("lon", loc.longitude)
                     .put("bearing", if (loc.hasBearing()) loc.bearing.toDouble() else -1.0)
             )
