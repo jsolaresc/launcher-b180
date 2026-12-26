@@ -20,6 +20,16 @@ class MapsListener : NotificationListenerService() {
         const val MAPS = "com.google.android.apps.maps"
         @Volatile var active = false
             private set
+        private var instance: MapsListener? = null
+
+        /** Vuelve a mandar la indicación actual de Maps. */
+        fun resend() {
+            val l = instance ?: return
+            l.lastSent = ""
+            l.lastIconHash = 0
+            try { l.activeNotifications?.forEach { l.handle(it) } } catch (e: Exception) {}
+        }
+
         /** Maps tiene una navegación en curso (su notificación está). */
         @Volatile var navigating = false
             private set
@@ -34,6 +44,7 @@ class MapsListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         active = true
+        instance = this
         Link.start(this)
         activeNotifications?.forEach { handle(it) }
         // Con Wi-Fi: bajar las portadas y letras que le faltan al auto.
@@ -51,6 +62,7 @@ class MapsListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         active = false
+        instance = null
         netCallback?.let { try { getSystemService(android.net.ConnectivityManager::class.java).unregisterNetworkCallback(it) } catch (e: Exception) {} }
         netCallback = null
     }
@@ -163,6 +175,20 @@ object CarMessages {
             }
             "arrived" -> store.clearDest()
             "gps_ok" -> GpsShare.stop(ctx)
+            // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;
+            // si no, se borra lo que haya quedado.
+            "sync" -> {
+                if (MapsListener.navigating && store.destName != null) {
+                    if (!RouteSender.sendFromBest(ctx)) RouteSender.pending = true
+                } else {
+                    store.clearDest()
+                    RouteSender.pending = false
+                    Link.send(JSONObject().put("t", "route_clear"))
+                    if (!MapsListener.navigating) Link.send(JSONObject().put("t", "nav_end"))
+                }
+                MapsListener.resend()
+                Link.refresh()
+            }
             // Terminaste el recorrido desde el estéreo.
             "route_clear" -> {
                 store.clearDest()

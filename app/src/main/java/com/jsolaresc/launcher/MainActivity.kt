@@ -475,11 +475,15 @@ class MainActivity : Activity() {
 
     private fun renderPhone() {
         val r = PhoneLink.route
+        // Con el celular conectado: buscar el viaje en curso (si Maps navega, recorrido e
+        // indicaciones de nuevo; si no, se borra la línea vieja).
         findViewById<View>(R.id.route_end)?.apply {
-            visibility = if (r != null) View.VISIBLE else View.GONE
+            visibility = if (PhoneLink.connected) View.VISIBLE else View.GONE
             setOnClickListener {
-                PhoneLink.clearRoute()
-                PhoneLink.send(org.json.JSONObject().put("t", "route_clear"))
+                if (PhoneLink.send(org.json.JSONObject().put("t", "sync"))) {
+                    Toast.makeText(this@MainActivity, R.string.route_syncing, Toast.LENGTH_SHORT).show()
+                    animate().rotationBy(360f).setDuration(600).start()
+                }
             }
         }
         if (r !== routeShown) {

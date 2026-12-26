@@ -39,21 +39,19 @@
                 android:src="@drawable/ic_crosshair"
                 android:visibility="gone" />
 
-            <!-- Terminar el recorrido que mandó el celular -->
-            <TextView
+            <!-- Volver a pedirle al celular el viaje en curso (recorrido e indicaciones) -->
+            <ImageView
                 android:id="@+id/route_end"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_gravity="top|end"
                 android:layout_marginTop="10dp"
                 android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_pill"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp"
-                android:text="@string/route_end"
-                android:textColor="@color/text"
-                android:textSize="12sp"
+                android:contentDescription="@string/route_sync"
+                android:padding="9dp"
+                android:src="@drawable/ic_refresh"
+                android:tint="@color/text"
                 android:visibility="gone" />
 
             <!-- Llegada (de la notificación de Maps): hora, minutos y km que faltan -->
