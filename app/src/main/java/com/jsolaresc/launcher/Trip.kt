@@ -132,6 +132,11 @@ object Trip {
         return true
     }
 
+    /** Para la app del celular: km del service, total, hoy y este viaje. */
+    fun carStats(ctx: Context): org.json.JSONObject = org.json.JSONObject().put("t", "car")
+        .put("total", totalKm(ctx)).put("since", kmSinceService(ctx)).put("every", serviceEveryKm(ctx))
+        .put("day", day(ctx).km).put("trip", trip(ctx).km).put("at", RealTime.now())
+
     fun format(t: Totals): String {
         val min = t.movingSec / 60
         val time = if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min"

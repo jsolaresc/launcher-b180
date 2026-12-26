@@ -29,6 +29,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SpaceActivity" android:exported="false" />
+
         <!-- "Compartir" un lugar desde Google Maps: el recorrido aparece en el estéreo. -->
         <activity
             android:name=".ShareActivity"

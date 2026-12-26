@@ -91,6 +91,53 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Service: km que faltan (los cuenta el estéreo por GPS) -->
+        <LinearLayout
+            android:id="@+id/service_card"
+            style="@style/CardBox"
+            android:visibility="gone">
+
+            <TextView style="@style/Overline" android:text="Service" />
+
+            <TextView android:id="@+id/service_left" style="@style/Big" />
+
+            <ProgressBar
+                android:id="@+id/service_bar"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:max="1000"
+                android:progressTint="@color/accent"
+                android:progressBackgroundTint="@color/line" />
+
+            <TextView android:id="@+id/service_detail" style="@style/Small" />
+
+            <TextView android:id="@+id/service_done" style="@style/Btn" android:text="Hice el service" />
+        </LinearLayout>
+
+        <!-- Almacenamiento del estéreo -->
+        <LinearLayout
+            android:id="@+id/space_card"
+            style="@style/CardBox">
+
+            <TextView style="@style/Overline" android:text="Almacenamiento del estéreo" />
+
+            <TextView android:id="@+id/space_line" style="@style/Big" />
+
+            <ProgressBar
+                android:id="@+id/space_bar"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:max="1000"
+                android:progressTint="@color/chrome"
+                android:progressBackgroundTint="@color/line" />
+
+            <TextView android:id="@+id/space_open" style="@style/Btn" android:text="Administrar" />
+        </LinearLayout>
+
         <!-- Recorrido (solo si hay) -->
         <LinearLayout
             android:id="@+id/dest_card"

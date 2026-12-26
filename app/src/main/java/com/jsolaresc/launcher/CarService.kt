@@ -87,6 +87,8 @@ class CarService : Service(), LocationListener {
                 JSONObject().put("t", "pos").put("lat", loc.latitude).put("lon", loc.longitude)
                     .put("acc", loc.accuracy.toDouble()).put("at", RealTime.now())
             )
+            // Km para la app del celular (service, hoy): así quedan al día al bajarse.
+            PhoneLink.send(Trip.carStats(this))
         }
         RouteWatch.onFix(loc, now)
     }

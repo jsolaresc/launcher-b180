@@ -42,4 +42,14 @@ class Store(ctx: Context) {
     var openMapsOnShare: Boolean
         get() = p.getBoolean("open_maps", true)
         set(v) = p.edit().putBoolean("open_maps", v).apply()
+
+    /** Lo último que mandó el estéreo: km (service, total, hoy) y su almacenamiento. Con hora de llegada. */
+    var carStats: String?
+        get() = p.getString("car_stats", null)
+        set(v) = p.edit().putString("car_stats", v).putLong("car_stats_at", System.currentTimeMillis()).apply()
+    val carStatsAt get() = p.getLong("car_stats_at", 0L)
+    var space: String?
+        get() = p.getString("space", null)
+        set(v) = p.edit().putString("space", v).putLong("space_at", System.currentTimeMillis()).apply()
+    val spaceAt get() = p.getLong("space_at", 0L)
 }

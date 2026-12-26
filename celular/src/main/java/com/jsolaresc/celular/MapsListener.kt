@@ -159,6 +159,7 @@ object CarMessages {
                 if (store.destName != null && !fresh) store.clearDest()
                 RouteSender.pending = store.destName != null && fresh
                 Fetcher.flush(ctx)
+                Link.send(JSONObject().put("t", "space_get"))
             }
             "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(ctx, it) }
             // Destino rápido tocado en el estéreo: recorrido a la pantalla del auto y Google Maps acá.
@@ -176,6 +177,8 @@ object CarMessages {
                 RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), -1.0)
             }
             "arrived" -> store.clearDest()
+            "car" -> { store.carStats = m.toString(); Link.refresh() }
+            "space" -> { store.space = m.toString(); Link.refresh() }
             "gps_ok" -> GpsShare.stop(ctx)
             // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;
             // si no, se borra lo que haya quedado.

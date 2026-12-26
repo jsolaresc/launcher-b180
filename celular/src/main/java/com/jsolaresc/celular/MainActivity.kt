@@ -60,6 +60,15 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.park_walk).setOnClickListener {
             if (store.parkAt != 0L) try { startActivity(Parking.walkIntent(store.parkLat, store.parkLon)) } catch (e: Exception) {}
         }
+        findViewById<View>(R.id.space_open).setOnClickListener { startActivity(Intent(this, SpaceActivity::class.java)) }
+        findViewById<View>(R.id.service_done).setOnClickListener {
+            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("¿Hiciste el service?")
+                .setMessage("El contador vuelve a cero en el estéreo.")
+                .setPositiveButton("Sí") { _, _ -> Link.send(JSONObject().put("t", "service_done")) }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
         findViewById<TextView>(R.id.version).text = "Mercedes " + try {
             packageManager.getPackageInfo(packageName, 0).versionName
         } catch (e: Exception) { "" }
@@ -76,6 +85,7 @@ class MainActivity : Activity() {
             }
         }
         Fetcher.maybeRun(this, force = true)
+        if (Link.connected) Link.send(JSONObject().put("t", "car_get"))
         // El mapa chico de la versión anterior salió sin clave ("API KEY REQUIRED"): se rehace una vez.
         getSharedPreferences("celular", MODE_PRIVATE).let { sp ->
             if (!sp.getBoolean("mapa_con_clave", false)) {
@@ -139,8 +149,48 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.dest_card).visibility = if (store.destName != null) View.VISIBLE else View.GONE
         findViewById<TextView>(R.id.dest_name).text = store.destName.orEmpty()
 
+        renderService()
+        renderSpace()
         renderSetup()
         renderMedia()
+    }
+
+    private fun km(v: Double) = String.format(java.util.Locale("es", "AR"), "%,.0f km", v)
+    private fun ago(t: Long) = DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
+
+    private fun renderService() {
+        val j = store.carStats?.let { try { JSONObject(it) } catch (e: Exception) { null } }
+        findViewById<View>(R.id.service_card).visibility = if (j == null) View.GONE else View.VISIBLE
+        if (j == null) return
+        val every = j.optDouble("every", 10000.0)
+        val since = j.optDouble("since", 0.0)
+        val left = every - since
+        findViewById<TextView>(R.id.service_left).text = if (left > 0) "Faltan ${km(left)}" else "Toca service (pasado por ${km(-left)})"
+        findViewById<android.widget.ProgressBar>(R.id.service_bar).progress = (since / every * 1000).toInt().coerceIn(0, 1000)
+        val day = j.optDouble("day", 0.0)
+        val parts = listOfNotNull(
+            "Total ${km(j.optDouble("total", 0.0))}",
+            if (day >= 0.5) "hoy ${km(day)}" else null,
+            if (Link.connected) "en vivo" else "al ${ago(store.carStatsAt)}"
+        )
+        findViewById<TextView>(R.id.service_detail).text = parts.joinToString(" · ")
+        findViewById<View>(R.id.service_done).visibility = if (Link.connected) View.VISIBLE else View.GONE
+    }
+
+    private fun renderSpace() {
+        val j = store.space?.let { try { JSONObject(it) } catch (e: Exception) { null } }
+        val bar = findViewById<android.widget.ProgressBar>(R.id.space_bar)
+        val line = findViewById<TextView>(R.id.space_line)
+        if (j == null) {
+            bar.visibility = View.GONE
+            line.text = if (Link.connected) "Tocá Administrar" else "Se lee al conectar con el auto"
+            return
+        }
+        val total = j.optLong("total", 1L).coerceAtLeast(1L)
+        val free = j.optLong("free", 0L)
+        bar.visibility = View.VISIBLE
+        bar.progress = ((total - free) * 1000 / total).toInt()
+        line.text = "${SpaceActivity.fmt(free)} libres de ${SpaceActivity.fmt(total)}"
     }
 
     private fun renderParking() {

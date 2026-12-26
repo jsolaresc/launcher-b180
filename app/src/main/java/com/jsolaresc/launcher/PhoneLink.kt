@@ -99,6 +99,7 @@ object PhoneLink {
         Diag.log("celular", "conectado: ${phoneName ?: "?"}")
         changed()
         send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME))
+        appContext?.let { send(Trip.carStats(it)) }
         // Temas sin portada: el celular los baja con su Wi-Fi y los trae la próxima vez.
         appContext?.let { ctx ->
             val items = Missing.list(ctx).take(300)
@@ -156,6 +157,17 @@ object PhoneLink {
                 }
             }
             "route_clear" -> clearRoute()
+            "space_get" -> appContext?.let { RemoteSpace.sendSummary(it) }
+            "space_delete" -> appContext?.let { ctx ->
+                val arr = m.optJSONArray("ids") ?: return@let
+                RemoteSpace.delete(ctx, (0 until arr.length()).map { arr.getString(it) })
+            }
+            "service_done" -> appContext?.let { ctx ->
+                Trip.serviceDone(ctx)
+                Diag.log("viaje", "service marcado desde el celular")
+                send(Trip.carStats(ctx))
+            }
+            "car_get" -> appContext?.let { send(Trip.carStats(it)) }
             "phone_pos" -> {
                 val loc = android.location.Location("celular").apply {
                     latitude = m.getDouble("lat"); longitude = m.getDouble("lon")
