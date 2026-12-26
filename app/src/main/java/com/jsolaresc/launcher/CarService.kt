@@ -76,6 +76,10 @@ class CarService : Service(), LocationListener {
 
     override fun onLocationChanged(loc: Location) {
         Trip.onFix(this, loc)
+        // El GPS del estéreo ya enganchó: el celular puede dejar de mandar su posición.
+        if (PhoneLink.connected && !PhoneLink.gpsOkSent && loc.accuracy < 30) {
+            PhoneLink.gpsOkSent = PhoneLink.send(JSONObject().put("t", "gps_ok"))
+        }
         val now = SystemClock.elapsedRealtime()
         val moving = loc.hasSpeed() && loc.speed > 1.5f
         // Al celular: cada 15 s andando, cada minuto parado (para "dónde dejé el auto").

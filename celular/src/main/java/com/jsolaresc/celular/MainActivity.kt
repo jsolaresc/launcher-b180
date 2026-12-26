@@ -101,6 +101,22 @@ class MainActivity : Activity() {
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        // Ubicación "todo el tiempo": hace falta para pasarle el GPS al auto con la app cerrada.
+        if (Build.VERSION.SDK_INT >= 29 &&
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED
+        ) {
+            AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                .setTitle("GPS para el auto")
+                .setMessage("Para pasarle tu GPS al estéreo al arrancar, en la pantalla que sigue elegí «Permitir todo el tiempo».")
+                .setPositiveButton("Seguir") { _, _ -> requestPermissions(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION), 2) }
+                .setNegativeButton("Ahora no", null)
+                .show()
+        }
+    }
+
     private fun listenerEnabled(): Boolean {
         val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
         return flat.contains(ComponentName(this, MapsListener::class.java).flattenToString())
@@ -110,7 +126,12 @@ class MainActivity : Activity() {
         val on = Link.connected
         findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
         findViewById<TextView>(R.id.link_status).text = if (!listenerEnabled()) "Falta dar acceso" else Link.status
-        findViewById<TextView>(R.id.stereo_name).text = (store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo") +
+        val gps = when {
+            GpsShare.running -> "\nPasándole el GPS al auto"
+            GpsShare.lastError != null -> "\nGPS al auto: no se pudo (${GpsShare.lastError})"
+            else -> ""
+        }
+        findViewById<TextView>(R.id.stereo_name).text = (store.stereoName?.let { "Estéreo: $it" } ?: "Todavía no elegiste el estéreo") + gps +
             (Link.lastMessage?.let { "\nÚltimo pedido del estéreo: $it" } ?: "")
 
         val enabled = listenerEnabled()

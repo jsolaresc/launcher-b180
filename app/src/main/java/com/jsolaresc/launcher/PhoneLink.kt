@@ -36,6 +36,10 @@ object PhoneLink {
     var phoneName: String? = null
         private set
 
+    /** Posición del celular (mientras el GPS del estéreo engancha), en el hilo principal. */
+    var onPhoneFix: ((android.location.Location) -> Unit)? = null
+    @Volatile var gpsOkSent = false
+
     /** Cambió algo (en el hilo principal). */
     val listeners = mutableListOf<() -> Unit>()
 
@@ -90,6 +94,7 @@ object PhoneLink {
         socket = s
         out = s.outputStream
         connected = true
+        gpsOkSent = false
         phoneName = try { s.remoteDevice?.name } catch (e: Exception) { null }
         Diag.log("celular", "conectado: ${phoneName ?: "?"}")
         changed()
@@ -151,6 +156,17 @@ object PhoneLink {
                 }
             }
             "route_clear" -> clearRoute()
+            "phone_pos" -> {
+                val loc = android.location.Location("celular").apply {
+                    latitude = m.getDouble("lat"); longitude = m.getDouble("lon")
+                    accuracy = m.optDouble("acc", 20.0).toFloat()
+                    if (m.has("speed")) speed = m.getDouble("speed").toFloat()
+                    if (m.has("bearing")) bearing = m.getDouble("bearing").toFloat()
+                    time = RealTime.now()
+                    elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+                }
+                main.post { onPhoneFix?.invoke(loc) }
+            }
             "media" -> appContext?.let { ctx ->
                 val a = m.optString("a").ifBlank { null }
                 val t = m.optString("t_title")

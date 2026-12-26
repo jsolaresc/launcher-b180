@@ -346,4 +346,5 @@
     <string name="style_sport">Deportivo</string>
     <string name="style_analog">Analógico</string>
     <string name="dest_temp">Destino %1$d°</string>
+    <string name="gps_phone">GPS del celular</string>
 </resources>

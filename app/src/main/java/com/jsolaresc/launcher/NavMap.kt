@@ -35,6 +35,9 @@ import java.io.File
  * Usa teselas oscuras de CARTO (datos de OpenStreetMap). Lo que ya se vio queda
  * guardado en el estéreo, así que esas zonas se ven también sin señal.
  */
+/** Posición que manda el celular mientras el GPS del estéreo engancha. */
+const val PHONE_PROVIDER = "celular"
+
 class NavMap(private val activity: Activity, root: View) : LocationListener {
 
     companion object {
@@ -336,6 +339,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
             Diag.gnss = "$used usados de ${status.satelliteCount} · $signal dB (sin posición)"
             val text = when {
                 lastFix?.provider == LocationManager.NETWORK_PROVIDER -> activity.getString(R.string.gps_approx)
+                lastFix?.provider == PHONE_PROVIDER -> activity.getString(R.string.gps_phone)
                 lastFix != null -> staleText(activity.getString(R.string.gps_sats_short, used, status.satelliteCount, signal))
                 else -> sats
             }
@@ -409,6 +413,9 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         }
     }
 
+    /** ¿El GPS del estéreo tiene posición propia y reciente? (entonces no hace falta la del celular) */
+    fun hasOwnGps() = lastGpsAt != 0L && android.os.SystemClock.elapsedRealtime() - lastGpsAt < 5000
+
     override fun onLocationChanged(location: Location) {
         val isGps = location.provider == LocationManager.GPS_PROVIDER
         // Falla de "vuelta de semana" del GPS: este chip informa la fecha 1024 semanas
@@ -436,12 +443,14 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
             // Posición vieja: su hora (la del GPS ya corregida, o la guardada).
             positionAt = if (location.provider == "saved") location.time else location.time.takeIf { it > GPS_MIN_VALID } ?: 0L
         }
-        me.stale = !fresh && location.provider != LocationManager.NETWORK_PROVIDER
+        val phone = location.provider == PHONE_PROVIDER
+        me.stale = !fresh && !phone && location.provider != LocationManager.NETWORK_PROVIDER
         me.point = GeoPoint(location.latitude, location.longitude)
         // El rumbo del GPS solo es confiable en movimiento.
         if (location.hasBearing() && location.hasSpeed() && location.speed > 1.5f) me.bearing = location.bearing
 
         if (isGps && lastGpsAt != 0L) showStatus(null)
+        else if (phone) showStatus(activity.getString(R.string.gps_phone))
         else if (!isGps) showStatus(activity.getString(R.string.gps_approx))
 
         if (follow) {

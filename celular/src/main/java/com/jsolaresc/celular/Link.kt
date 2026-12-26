@@ -106,6 +106,8 @@ object Link {
         out = s.outputStream
         connected = true
         changed("Conectado")
+        // GPS del celular para el auto hasta que el del estéreo enganche.
+        main.post { GpsShare.start(app) }
         try {
             val r = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
             while (running) {
@@ -129,6 +131,7 @@ object Link {
         socket = null
         out = null
         connected = false
+        main.post { GpsShare.stop(app) }
         changed("Esperando al estéreo")
         // Se cortó con el auto: si la última posición es reciente, ahí quedó estacionado.
         val p = lastPos

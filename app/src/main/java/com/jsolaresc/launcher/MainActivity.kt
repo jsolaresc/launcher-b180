@@ -441,6 +441,8 @@ class MainActivity : Activity() {
 
     private fun setupPhone() {
         PhoneLink.listeners.add(phoneListener)
+        // Mientras el GPS del estéreo engancha, se usa la posición del celular.
+        PhoneLink.onPhoneFix = { loc -> if (!navMap.hasOwnGps()) navMap.onLocationChanged(loc) }
         DestWeather.onChange = { renderDestWeather() }
         renderPhone()
         renderDestWeather()
@@ -1987,6 +1989,7 @@ class MainActivity : Activity() {
         ts.disconnect()
         cameras.release()
         PhoneLink.listeners.remove(phoneListener)
+        PhoneLink.onPhoneFix = null
         DestWeather.onChange = null
         super.onDestroy()
     }

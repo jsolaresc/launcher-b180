@@ -153,6 +153,7 @@ object CarMessages {
                 RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), -1.0)
             }
             "arrived" -> store.clearDest()
+            "gps_ok" -> GpsShare.stop(ctx)
             "reroute" -> RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
         }
     }
