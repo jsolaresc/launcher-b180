@@ -429,6 +429,14 @@ class MainActivity : Activity() {
             if (DestWeather.current?.let { loc.distanceTo(Location("d").apply { latitude = it.lat; longitude = it.lon }) < 300 } == true) DestWeather.clear()
         }
         setupPhone()
+        // Primera vez con una versión nueva: se avisa.
+        getSharedPreferences("settings", MODE_PRIVATE).let { sp ->
+            val last = sp.getInt("last_version", 0)
+            if (last != 0 && last < BuildConfig.VERSION_CODE) {
+                handler.postDelayed({ Toast.makeText(this, getString(R.string.update_done, BuildConfig.VERSION_NAME), Toast.LENGTH_LONG).show() }, 1500)
+            }
+            if (last != BuildConfig.VERSION_CODE) sp.edit().putInt("last_version", BuildConfig.VERSION_CODE).apply()
+        }
 
         if (!navMap.hasPermission()) requestLocation()
     }

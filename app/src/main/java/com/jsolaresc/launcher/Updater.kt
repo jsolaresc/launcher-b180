@@ -142,6 +142,23 @@ object Updater {
     }
 }
 
+/**
+ * Después de actualizarse: Android cierra el launcher para reemplazarlo. Se vuelve a abrir solo
+ * (en estos estéreos no siempre vuelve hasta tocar Menú).
+ */
+class UpdatedReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        Diag.log("update", "actualizado a ${BuildConfig.VERSION_NAME}")
+        try {
+            context.startActivity(
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            )
+        } catch (e: Exception) {
+        }
+    }
+}
+
 /** Recibe la respuesta del instalador de Android. */
 class InstallReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

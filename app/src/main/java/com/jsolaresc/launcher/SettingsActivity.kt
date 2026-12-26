@@ -414,7 +414,23 @@ class SettingsActivity : Activity() {
                 )
                 return@setOnClickListener
             }
-            Updater.run(this) { equipoMessage(it) }
+            // Cartel con lo que va pasando: buscar, bajar, instalar (y que el launcher se reinicia).
+            val dialog = android.app.AlertDialog.Builder(this, Theme.dialogTheme(this))
+                .setTitle(R.string.update_title)
+                .setMessage(R.string.update_checking)
+                .setCancelable(false)
+                .setPositiveButton(R.string.ok, null)
+                .create()
+            dialog.show()
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).isEnabled = false
+            Updater.run(this) { msg ->
+                equipoMessage(msg)
+                if (!dialog.isShowing) return@run
+                dialog.setMessage(msg)
+                // Terminó (al día, error o esperando que confirmes en Android): se puede cerrar.
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).isEnabled = !Updater.running || msg.contains("Instalando")
+                if (!Updater.running) dialog.setCancelable(true)
+            }
         }
 
         findViewById<View>(R.id.preload_covers).setOnClickListener { askCovers() }
