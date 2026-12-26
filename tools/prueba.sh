@@ -131,7 +131,7 @@ adb shell settings put global heads_up_notifications_enabled 0
 adb shell am start -W -n $CAR/.MainActivity
 sleep 4; shot llamada
 dump; grep -q "Llamada entrante" /tmp/ui.xml && ok "llamada en el estéreo" || bad "llamada en el estéreo"
-tap "Atender"; sleep 4; adb shell am start -W -n $CAR/.MainActivity; sleep 3; shot llamada-atendida
+tap "Atender"; sleep 4; adb shell dumpsys notification --noredact | grep -A25 "pkg=com.*dialer" | head -60; adb shell am start -W -n $CAR/.MainActivity; sleep 3; shot llamada-atendida
 adb emu gsm list > /tmp/gsm.txt; cat /tmp/gsm.txt; grep -q active /tmp/gsm.txt && ok "atender desde el estéreo" || bad "atender desde el estéreo"
 tap "Cortar"; sleep 4
 adb emu gsm list | grep -q 1155551234 && bad "cortar desde el estéreo" || ok "cortar desde el estéreo"
@@ -140,7 +140,10 @@ adb emu gsm cancel 1155551234
 adb shell am force-stop $CAR
 adb shell am start -W -n $CAR/.MainActivity --ez demo true --ez demo_sound true
 sleep 9; shot corte
-check "reporte del corte llega solo" rep corte
+check "reporte del corte llega solo" rep corte || {
+  adb shell "ls -la /data/data/$CAR/files/reportes /data/data/$TEL/files/reportes"
+  adb shell "run-as $CAR ls -la files"; adb logcat -d -t 1500 | grep -iE "jsolaresc|AndroidRuntime|System.err" | tail -80
+}
 adb shell am force-stop $CAR
 trip() { adb shell "ls /data/data/$TEL/files/viajes" | grep -q json; }
 check "viaje guardado al apagar" trip

@@ -14,6 +14,8 @@ import org.json.JSONObject
  */
 object Calls {
     private var key: String? = null
+    private var keyPackage: String? = null
+    private var endedAt = 0L
     private var answer: PendingIntent? = null
     private var end: PendingIntent? = null
     private var last: JSONObject? = null
@@ -23,8 +25,10 @@ object Calls {
 
     fun posted(ctx: Context, sbn: StatusBarNotification) {
         val n = sbn.notification
-        if (n.category != Notification.CATEGORY_CALL) return
         val e = n.extras
+        // Al atender, algunos teléfonos reescriben la notificación sin la categoría de llamada.
+        val follows = sbn.packageName == keyPackage && (key != null || System.currentTimeMillis() - endedAt < 5_000) && n.flags and Notification.FLAG_ONGOING_EVENT != 0
+        if (n.category != Notification.CATEGORY_CALL && !follows) return
         fun intent(name: String): PendingIntent? = @Suppress("DEPRECATION") e.getParcelable(name)
         fun action(re: Regex) = n.actions?.firstOrNull { re.containsMatchIn(it.title?.toString().orEmpty()) }?.actionIntent
         val ans = intent("android.answerIntent") ?: action(ANSWER)
@@ -35,6 +39,7 @@ object Calls {
             ctx.packageManager.run { getApplicationLabel(getApplicationInfo(sbn.packageName, 0)).toString() }
         } catch (x: Exception) { "" }
         key = sbn.key
+        keyPackage = sbn.packageName
         answer = ans
         end = stop
         val m = JSONObject().put("t", "call").put("state", if (ringing) "ringing" else "active")
@@ -48,6 +53,7 @@ object Calls {
 
     fun removed(sbn: StatusBarNotification) {
         if (sbn.key != key) return
+        endedAt = System.currentTimeMillis()
         key = null; answer = null; end = null; last = null
         Link.send(JSONObject().put("t", "call").put("state", "end"))
     }

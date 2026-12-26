@@ -227,6 +227,7 @@ object PhoneLink {
             "report_get" -> appContext?.let { ctx ->
                 background { Report.sendText(ctx, Report.build(ctx, Report.usbRoots()), "pedido") }
             }
+            "report_ok" -> appContext?.let { Report.received(it, m.getLong("id")) }
             "apk_offer" -> appContext?.let { PhoneApk.onOffer(it, m) }
             "apk" -> appContext?.let { PhoneApk.onChunk(it, m) }
             "audio" -> SoundWatch.onPhoneAudio(m)

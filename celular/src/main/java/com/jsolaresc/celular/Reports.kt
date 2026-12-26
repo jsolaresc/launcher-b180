@@ -52,11 +52,13 @@ object Reports {
         val cut = m.optString("why") == "corte"
         val name = (if (cut) "reporte-corte-" else "reporte-") + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date(id)) + ".txt"
         val f = File(dir(ctx), name)
+        val again = f.exists()
         f.writeBytes(text)
+        Link.send(JSONObject().put("t", "report_ok").put("id", id))
         all(ctx).drop(10).forEach { it.delete() }
         askedAt = 0
         Link.refresh()
-        if (cut) notify(ctx, f)
+        if (cut && !again) notify(ctx, f)
     }
 
     fun shareIntent(ctx: Context, f: File): Intent {

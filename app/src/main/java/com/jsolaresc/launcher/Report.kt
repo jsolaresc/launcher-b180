@@ -165,15 +165,23 @@ object Report {
     /** Se guarda en el estéreo (los últimos 5) hasta que el celular lo reciba. */
     fun keepForPhone(ctx: Context, text: String, reason: String) {
         val dir = pendingDir(ctx)
-        File(dir, "${RealTime.now()}-$reason.txt").writeText(text)
+        // Se escribe aparte y se renombra: si justo se está mandando, no sale a medias.
+        val tmp = File(ctx.filesDir, "reporte.tmp")
+        tmp.writeText(text)
+        tmp.renameTo(File(dir, "${RealTime.now()}-$reason.txt"))
         dir.listFiles()?.sortedByDescending { it.name }?.drop(5)?.forEach { it.delete() }
     }
 
     fun sendPending(ctx: Context) {
         for (f in pendingDir(ctx).listFiles()?.sortedBy { it.name } ?: emptyList()) {
             val reason = f.nameWithoutExtension.substringAfter('-')
-            if (sendText(ctx, f.readText(), reason, f.name.substringBefore('-').toLongOrNull())) f.delete() else return
+            if (!sendText(ctx, f.readText(), reason, f.name.substringBefore('-').toLongOrNull())) return
         }
+    }
+
+    /** El celular lo guardó: recién ahí se borra (al apagar el auto se puede cortar a mitad de camino). */
+    fun received(ctx: Context, id: Long) {
+        pendingDir(ctx).listFiles()?.filter { it.name.startsWith("$id-") }?.forEach { it.delete() }
     }
 
     /** Comprimido y en pedazos: entre pedazo y pedazo pasan las indicaciones de Maps. */
