@@ -170,6 +170,7 @@ object CarMessages {
                 // Las versiones viejas del launcher solo mandan el nombre ("0.1.105").
                 store.stereoVersion = m.optInt("vc", m.optString("v").substringAfterLast('.').toIntOrNull() ?: 0)
                 Updates.sendOffer(ctx)
+                Updates.checkOnWifi(ctx)
                 Calls.resend()
                 // Un recorrido viejo no se vuelve a mandar: solo si Maps está navegando o es de hace
                 // menos de media hora. Si no, se borra.

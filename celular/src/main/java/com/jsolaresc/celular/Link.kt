@@ -40,7 +40,6 @@ object Link {
     @Volatile private var running = false
     @Volatile private var socket: Closeable? = null
     @Volatile private var out: OutputStream? = null
-    private var lastPos: JSONObject? = null
     private lateinit var app: Context
     private lateinit var store: Store
 
@@ -125,7 +124,6 @@ object Link {
                 val line = r.readLine() ?: break
                 val m = try { JSONObject(line) } catch (e: Exception) { continue }
                 if (m.optString("t") == "pos") {
-                    lastPos = m
                     store.setCarPos(m.getDouble("lat"), m.getDouble("lon"), System.currentTimeMillis())
                 }
                 val type = m.optString("t")
@@ -148,17 +146,16 @@ object Link {
         // Se cortó con el auto. Puede ser solo la conexión de la app (el auto sigue prendido):
         // se espera 40 s y se confirma que el celular ya no está conectado al estéreo por Bluetooth
         // (música / llamadas). Recién ahí se guarda la ubicación y se avisa.
-        val p = lastPos
-        lastPos = null
-        if (p != null && System.currentTimeMillis() - store.carAt < 5 * 60_000L) {
-            main.postDelayed({
-                if (!connected && !stereoAudioConnected()) {
-                    store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
+        main.postDelayed({
+            if (!connected && !stereoAudioConnected()) {
+                // La última posición guardada, aunque sea de la conexión anterior (el launcher se reinició).
+                if (store.carAt > store.parkAt && System.currentTimeMillis() - store.carAt < 6 * 60_000L) {
+                    store.park(store.carLat, store.carLon, System.currentTimeMillis())
                     Parking.parked(app)
-                    Trips.finish(app)
                 }
-            }, 40_000)
-        }
+                Trips.finish(app)
+            }
+        }, 40_000)
     }
 
     /** ¿El celular sigue conectado al estéreo para música o llamadas? (= el auto está prendido) */

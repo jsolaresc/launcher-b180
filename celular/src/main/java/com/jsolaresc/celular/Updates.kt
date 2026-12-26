@@ -66,9 +66,9 @@ object Updates {
      */
     fun checkOnWifi(ctx: Context) {
         val app = ctx.applicationContext
-        if (System.currentTimeMillis() - p(app).getLong("checked", 0) < 3 * 3600_000L) return
+        if (!due(app)) return
         work.execute {
-            if (!Fetcher.onWifi(app) || System.currentTimeMillis() - p(app).getLong("checked", 0) < 3 * 3600_000L) return@execute
+            if (!Fetcher.onWifi(app) || !due(app)) return@execute
             try {
                 val (build, assets) = release(app)
                 stageForStereo(app, build, assets)
@@ -76,6 +76,14 @@ object Updates {
             } catch (e: Exception) {
             }
         }
+    }
+
+    /** Pasaron 3 horas, o se sabe que el estéreo está atrasado y falta bajarle la versión (cada 10 min). */
+    private fun due(ctx: Context): Boolean {
+        val ago = System.currentTimeMillis() - p(ctx).getLong("checked", 0)
+        val has = Store(ctx).stereoVersion
+        val behind = has in 1 until latest(ctx) && offer(ctx)?.optInt("v") != latest(ctx)
+        return ago > 3 * 3600_000L || (behind && (ago > 10 * 60_000L || !p(ctx).getBoolean("tried", false)))
     }
 
     /** Botón: busca, baja e instala la de esta app. */
@@ -161,6 +169,8 @@ object Updates {
 
     private fun stageForStereo(ctx: Context, build: Int, assets: Map<String, Asset>) {
         val has = Store(ctx).stereoVersion
+        // La primera vez que se intenta no espera; si falla, reintenta a los 10 minutos.
+        p(ctx).edit().putBoolean("tried", has != 0).apply()
         if (has == 0 || has >= build || offer(ctx)?.optInt("v") == build) return
         val new = assets[STEREO] ?: return
         offerFile(ctx).delete()

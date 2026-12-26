@@ -20,10 +20,19 @@ check() {
 cat_in() { adb shell "cat /data/data/$1 2>/dev/null"; }
 has() { cat_in "$1" | grep -q -- "$2"; }
 shot() { adb exec-out screencap -p > "$OUT/prueba-$1.png"; }
+# Con textos que se deslizan, uiautomator a veces no logra leer la pantalla: se reintenta.
+dump() {
+  for k in 1 2 3 4 5; do
+    adb shell rm -f /sdcard/ui.xml
+    adb shell uiautomator dump /sdcard/ui.xml
+    adb shell cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null
+    grep -q '<node' /tmp/ui.xml && return 0
+  done
+  return 1
+}
 # tap <texto>: toca el elemento que tiene ese texto (sin mayúsculas/minúsculas).
 tap() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+  dump
   local xy
   xy=$(python3 - "$1" <<'P'
 import re,sys,html
@@ -37,7 +46,8 @@ P
 )
   [ -n "$xy" ] && adb shell input tap $xy
 }
-phone() { adb shell wm size 1080x2340; adb shell wm density 420; sleep 2; }
+# El emulador no deja pasar de 1200 de alto.
+phone() { adb shell wm size 600x1200; adb shell wm density 240; sleep 2; }
 car() { adb shell wm size 1024x600; adb shell wm density 240; sleep 2; }
 
 adb root; sleep 3; adb wait-for-device
@@ -71,7 +81,7 @@ check "km del auto en el celular" has "$TEL/shared_prefs/celular.xml" car_stats
 check "lista de destinos del estéreo" has "$TEL/shared_prefs/destinos.xml" base
 sleep 4
 shot celular-1
-adb shell input swipe 540 1900 540 500 400; sleep 2
+adb shell input swipe 300 1000 300 200 400; sleep 2
 shot celular-2
 
 # --- Destinos editados sin conexión: llegan al estéreo y dejan de estar pendientes.
@@ -111,9 +121,13 @@ done
 shot estereo
 # Llamada mientras anda.
 adb emu gsm call 1155551234
-sleep 6; shot llamada
-adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml | grep -q "Llamada entrante" && ok "llamada en el estéreo" || bad "llamada en el estéreo"
-tap "Atender"; sleep 5; shot llamada-atendida
+sleep 5
+# En el emulador el teléfono y el estéreo son la misma pantalla: la llamada tapa el launcher.
+adb shell settings put global heads_up_notifications_enabled 0
+adb shell am start -W -n $CAR/.MainActivity
+sleep 4; shot llamada
+dump; grep -q "Llamada entrante" /tmp/ui.xml && ok "llamada en el estéreo" || bad "llamada en el estéreo"
+tap "Atender"; sleep 4; adb shell am start -W -n $CAR/.MainActivity; sleep 3; shot llamada-atendida
 adb emu gsm list > /tmp/gsm.txt; cat /tmp/gsm.txt; grep -q active /tmp/gsm.txt && ok "atender desde el estéreo" || bad "atender desde el estéreo"
 tap "Cortar"; sleep 4
 adb emu gsm list | grep -q 1155551234 && bad "cortar desde el estéreo" || ok "cortar desde el estéreo"
@@ -163,7 +177,7 @@ adb shell dumpsys package $CAR | grep -m2 -E 'versionName|versionCode' >> "$TXT"
 # --- La app del celular se actualiza sola.
 phone
 adb shell am start -W -n $TEL/.MainActivity; sleep 2
-adb shell input swipe 540 1900 540 300 300; sleep 2
+adb shell input swipe 300 1050 300 100 300; sleep 2
 tap "Buscar actualización"; sleep 15; shot actualizar-celular
 tap "Install"; tap "Update"; tap "Instalar"; tap "Actualizar"
 new() { adb shell dumpsys package $TEL | grep -m1 versionName | grep -q "0.1.$(git tag -l 'build-*' | sed 's/build-//' | sort -n | tail -1)"; }

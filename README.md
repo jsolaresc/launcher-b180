@@ -33,5 +33,11 @@ Cada versión nueva se instala encima de la anterior: no hace falta desinstalar.
 - Única dependencia: osmdroid (mapa). Compila para Android 5+ (`targetSdk` 29).
 - Mapa, velocidad máxima y radares: datos de OpenStreetMap; clima: Open-Meteo.
 - USB, radio y cambio de fuente: servicio `ITsCommon` de `com.ts.MainUI` (la app del estéreo).
-- La firma usa la clave fija de `keystore/` para que las actualizaciones se instalen encima.
+- El launcher se firma con la clave fija de `keystore/` para que las actualizaciones se instalen encima.
+- La app del celular (`celular/`) se firma con una clave propia, que está solo en el secreto `MERCEDES_KEY`
+  (clave PKCS#8 en base64). `firma/` tiene el certificado y el linaje, que son públicos. Sin el secreto sale con
+  la clave de `keystore/`; una vez instalada la firmada con la propia, Android ya no acepta la otra.
+- Cada versión trae `launcher-b180-anterior.apk`: la anterior compilada con el número de la nueva, porque Android no
+  deja instalar un número más bajo. La usa "Volver a la versión anterior" (Ajustes → Equipo).
+- `tools/prueba.sh` prueba las dos apps conectadas en el emulador (Actions → Capturas de pantalla).
 - GitHub Actions compila cada push a `main` y publica el APK en Releases.
