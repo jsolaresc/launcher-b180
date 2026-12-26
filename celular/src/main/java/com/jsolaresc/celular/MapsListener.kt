@@ -97,6 +97,7 @@ class MapsListener : NotificationListenerService() {
             m.put("same_icon", true)
         }
         Link.send(m)
+        Link.navSent++
     }
 
     private fun icon(n: Notification): Bitmap? = try {
@@ -143,8 +144,7 @@ object CarMessages {
                 val lat = m.getDouble("lat")
                 val lon = m.getDouble("lon")
                 store.setDest(name, lat, lon)
-                if (System.currentTimeMillis() - store.carAt < 3 * 60_000L) RouteSender.send(ctx, store.carLat, store.carLon, -1.0)
-                else RouteSender.pending = true
+                if (!RouteSender.sendFromBest(ctx)) RouteSender.pending = true
                 Navigate.open(ctx, name, lat, lon)
                 Link.refresh()
             }
@@ -167,9 +167,21 @@ object RouteSender {
 
     /** Destino nuevo: si el auto está conectado y se sabe dónde está, ya; si no, cuando se conecte. */
     fun newDestination(ctx: android.content.Context) {
+        if (!sendFromBest(ctx)) pending = true
+    }
+
+    /**
+     * Desde dónde calcular: la posición del auto si es reciente; si el estéreo no tiene GPS (por
+     * ejemplo, recién arranca o está bajo techo), la del celular, que va en el auto.
+     */
+    fun sendFromBest(ctx: android.content.Context): Boolean {
         val s = Store(ctx)
-        if (Link.connected && System.currentTimeMillis() - s.carAt < 2 * 60_000L) send(ctx, s.carLat, s.carLon, -1.0)
-        else pending = true
+        if (System.currentTimeMillis() - s.carAt < 3 * 60_000L) {
+            send(ctx, s.carLat, s.carLon, -1.0); return true
+        }
+        val here = PhoneLocation.recent(ctx) ?: return false
+        send(ctx, here.latitude, here.longitude, -1.0)
+        return true
     }
 
     fun send(ctx: android.content.Context, fromLat: Double, fromLon: Double, bearing: Double) {

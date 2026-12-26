@@ -73,7 +73,15 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         Link.listeners.add(refresh)
-        if (listenerEnabled()) Link.start(this)
+        if (listenerEnabled()) {
+            Link.start(this)
+            // Después de actualizar la app, Android a veces no vuelve a enganchar el lector de
+            // notificaciones hasta reiniciar: se le pide que lo haga.
+            if (!MapsListener.active) try {
+                android.service.notification.NotificationListenerService.requestRebind(ComponentName(this, MapsListener::class.java))
+            } catch (e: Exception) {
+            }
+        }
         Fetcher.maybeRun(this, force = true)
         render()
     }
@@ -87,6 +95,8 @@ class MainActivity : Activity() {
         val want = ArrayList<String>()
         if (Build.VERSION.SDK_INT >= 31) want.add(Manifest.permission.BLUETOOTH_CONNECT)
         if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS)
+        // Para calcular el recorrido cuando el estéreo todavía no tiene GPS.
+        want.add(Manifest.permission.ACCESS_FINE_LOCATION)
         val missing = want.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
@@ -104,7 +114,12 @@ class MainActivity : Activity() {
             (Link.lastMessage?.let { "\nÚltimo pedido del estéreo: $it" } ?: "")
 
         val enabled = listenerEnabled()
-        findViewById<TextView>(R.id.listener_status).text = if (enabled) "Activadas" else "Desactivadas"
+        findViewById<TextView>(R.id.listener_status).text = when {
+            !enabled -> "Desactivadas"
+            !MapsListener.active -> "Activadas · esperando a Android"
+            Link.navSent > 0 -> "Activadas · ${Link.navSent} enviadas al auto"
+            else -> "Activadas"
+        }
         findViewById<View>(R.id.grant_listener).visibility = if (enabled) View.GONE else View.VISIBLE
 
         findViewById<TextView>(R.id.dest_name).text = store.destName ?: "Sin recorrido"

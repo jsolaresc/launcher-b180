@@ -26,6 +26,9 @@ object Link {
         private set
     val listeners = mutableListOf<() -> Unit>()
 
+    /** Para revisar: cuántas indicaciones de Maps se mandaron al estéreo. */
+    @Volatile var navSent = 0
+
     /** Para revisar: el último pedido que llegó del estéreo y a qué hora. */
     @Volatile var lastMessage: String? = null
         private set
