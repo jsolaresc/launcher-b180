@@ -117,12 +117,14 @@ class MapsListener : NotificationListenerService() {
         Link.navSent++
     }
 
+    /** La flecha de giro: Maps la pone como ícono chico (el de la barra de estado); a veces, grande. */
     private fun icon(n: Notification): Bitmap? = try {
-        val d = n.getLargeIcon()?.loadDrawable(this)
+        val d = (n.getLargeIcon() ?: n.smallIcon)?.loadDrawable(this)
+        if (d != null) d.setTint(android.graphics.Color.WHITE)
         when {
             d == null -> null
             d is BitmapDrawable -> d.bitmap
-            d.intrinsicWidth > 0 -> Bitmap.createBitmap(d.intrinsicWidth, d.intrinsicHeight, Bitmap.Config.ARGB_8888).also {
+            d.intrinsicWidth > 0 -> Bitmap.createBitmap(maxOf(d.intrinsicWidth, 96), maxOf(d.intrinsicHeight, 96), Bitmap.Config.ARGB_8888).also {
                 val c = Canvas(it); d.setBounds(0, 0, c.width, c.height); d.draw(c)
             }
             else -> null

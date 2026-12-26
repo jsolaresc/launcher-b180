@@ -142,7 +142,7 @@ object PhoneLink {
                 }
                 // Mismo cartel que la navegación del estéreo (Nav), con la flecha de Maps.
                 main.post {
-                    Nav.update(Nav.Info(NAV_KEY, m.optString("title").ifBlank { null }, m.optString("text").ifBlank { null }, m.optString("sub").ifBlank { null }, icon))
+                    Nav.update(Nav.Info(NAV_KEY, m.optString("title").ifBlank { null }, m.optString("text").ifBlank { null }, m.optString("sub").ifBlank { null }, icon, tintIcon = true))
                 }
             }
             "nav_end" -> main.post { Nav.remove(NAV_KEY) }

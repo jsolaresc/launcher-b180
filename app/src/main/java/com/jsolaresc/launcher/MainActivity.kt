@@ -635,23 +635,33 @@ class MainActivity : Activity() {
     private fun splitNav(info: Nav.Info): Triple<String, String, String> {
         val title = info.title.orEmpty().trim()
         val text = info.text.orEmpty().trim()
-        if (title.contains("•")) {
-            val d = title.substringBefore("•").trim()
-            val m = title.substringAfter("•").trim()
-            return Triple(d, text.ifBlank { m }, if (text.isBlank()) "" else m)
+        // "700 m · Gira a la derecha con dirección a Av. X" (Maps) o "120 m • Girar…" (OsmAnd).
+        val sep = listOf(" · ", " • ", "•").firstOrNull { title.contains(it) }
+        if (sep != null && distanceRe.containsMatchIn(title.substringBefore(sep))) {
+            val d = title.substringBefore(sep).trim()
+            val m = title.substringAfter(sep).trim()
+            if (text.isNotBlank() && distanceRe.find(text) == null && sep != " · ") return Triple(d, text, m)
+            val (street, man) = splitStreet(m)
+            return Triple(d, street, man)
         }
         val distance = distanceRe.find(title)?.value?.trim()
         if (distance != null && title.length <= distance.length + 2) {
-            for (w in listOf(" en ", " hacia ", " por ", " sobre ", " onto ", " on ")) {
-                val i = text.lastIndexOf(w, ignoreCase = true)
-                if (i > 0) return Triple(distance, text.substring(i + w.length).trim(), text.substring(0, i).trim())
-            }
-            return Triple(distance, text.ifBlank { title }, "")
+            val (street, man) = splitStreet(text)
+            return Triple(distance, street.ifBlank { title }, man)
         }
         // Título con la calle (otra versión de Maps): la distancia puede venir al principio del texto.
         val d2 = distanceRe.find(text)?.value?.trim()
         if (d2 != null) return Triple(d2, title, text.removePrefix(d2).trimStart(' ', '·', '-', '•'))
         return Triple("", title.ifBlank { text }, if (title.isBlank()) "" else text)
+    }
+
+    /** "Gira a la derecha con dirección a Av. X" → calle "Av. X", maniobra "Gira a la derecha". */
+    private fun splitStreet(s: String): Pair<String, String> {
+        for (w in listOf(" con dirección a ", " en dirección a ", " hacia ", " en ", " por ", " sobre ", " onto ", " toward ", " on ")) {
+            val i = s.lastIndexOf(w, ignoreCase = true)
+            if (i > 0) return s.substring(i + w.length).trim() to s.substring(0, i).trim()
+        }
+        return s to ""
     }
 
     /** Hora de llegada, minutos y km que faltan (lo de abajo de la notificación de Maps). */
