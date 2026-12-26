@@ -133,13 +133,31 @@ object Link {
         connected = false
         main.post { GpsShare.stop(app) }
         changed("Esperando al estéreo")
-        // Se cortó con el auto: si la última posición es reciente, ahí quedó estacionado.
+        // Se cortó con el auto. Puede ser solo la conexión de la app (el auto sigue prendido):
+        // se espera 40 s y se confirma que el celular ya no está conectado al estéreo por Bluetooth
+        // (música / llamadas). Recién ahí se guarda la ubicación y se avisa.
         val p = lastPos
-        if (p != null && System.currentTimeMillis() - store.carAt < 5 * 60_000L) {
-            store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
-            main.post { Parking.parked(app) }
-        }
         lastPos = null
+        if (p != null && System.currentTimeMillis() - store.carAt < 5 * 60_000L) {
+            main.postDelayed({
+                if (!connected && !stereoAudioConnected()) {
+                    store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
+                    Parking.parked(app)
+                }
+            }, 40_000)
+        }
+    }
+
+    /** ¿El celular sigue conectado al estéreo para música o llamadas? (= el auto está prendido) */
+    @SuppressLint("MissingPermission")
+    private fun stereoAudioConnected(): Boolean = try {
+        val a = BluetoothAdapter.getDefaultAdapter()
+        a != null && a.isEnabled && (
+            a.getProfileConnectionState(android.bluetooth.BluetoothProfile.A2DP) == android.bluetooth.BluetoothProfile.STATE_CONNECTED ||
+                a.getProfileConnectionState(android.bluetooth.BluetoothProfile.HEADSET) == android.bluetooth.BluetoothProfile.STATE_CONNECTED
+            )
+    } catch (e: Exception) {
+        false
     }
 
     /** Manda ya, en este hilo; false si no se pudo. */
