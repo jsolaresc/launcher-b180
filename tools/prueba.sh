@@ -85,6 +85,7 @@ shot celular-1
 adb shell input swipe 300 1000 300 200 400; sleep 2
 shot celular-2
 
+rep() { adb shell "ls /data/data/$TEL/files/reportes" | grep -q "$1"; }
 if [ "$4" != viaje ]; then
 # --- Destinos editados sin conexión: llegan al estéreo y dejan de estar pendientes.
 adb shell am force-stop $TEL
@@ -106,7 +107,6 @@ adb shell am start -W -n $TEL/.ChecksActivity; sleep 2; shot permisos
 # --- Reporte pedido y reporte de corte.
 adb shell am start -W -n $TEL/.ReportsActivity; sleep 2
 tap "Pedir reporte al estéreo"
-rep() { adb shell "ls /data/data/$TEL/files/reportes" | grep -q "$1"; }
 check "reporte por la conexión" rep 'reporte-20'
 sleep 1; shot reportes
 adb shell "cat /data/data/$TEL/files/reportes/reporte-20*" > "$OUT/prueba-reporte.txt"
