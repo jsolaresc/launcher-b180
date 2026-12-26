@@ -45,7 +45,13 @@ object Fetcher {
 
     private fun key(o: JSONObject) = (o.optString("a") + "|" + (o.optString("t_title").ifEmpty { o.optString("t") })).lowercase()
 
-    fun onWifi(ctx: Context): Boolean {
+    fun onWifi(ctx: Context): Boolean = try {
+        wifi(ctx)
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun wifi(ctx: Context): Boolean {
         val cm = ctx.getSystemService(ConnectivityManager::class.java)
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) &&
