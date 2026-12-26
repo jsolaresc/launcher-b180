@@ -43,6 +43,11 @@ class Store(ctx: Context) {
         get() = p.getBoolean("open_maps", true)
         set(v) = p.edit().putBoolean("open_maps", v).apply()
 
+    /** Número de versión del launcher (0: todavía no se conectó). */
+    var stereoVersion: Int
+        get() = p.getInt("stereo_version", 0)
+        set(v) = p.edit().putInt("stereo_version", v).apply()
+
     /** Lo último que mandó el estéreo: km (service, total, hoy) y su almacenamiento. Con hora de llegada. */
     var carStats: String?
         get() = p.getString("car_stats", null)

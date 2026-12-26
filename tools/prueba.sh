@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# Uso: prueba.sh <launcher.apk> <celular.apk> <carpeta>
+# Prueba las dos apps conectadas en el mismo emulador (en la versión de prueba, sin Bluetooth, se
+# hablan por la red interna). Deja el resultado en prueba.txt y capturas prueba-*.png.
+set -x
+mkdir -p "$3"
+OUT="$3"
+CAR=com.jsolaresc.launcher
+TEL=com.jsolaresc.celular
+TXT="$OUT/prueba.txt"
+: > "$TXT"
+ok() { echo "OK    $1" >> "$TXT"; }
+bad() { echo "FALLA $1" >> "$TXT"; }
+# check <nombre> <comando…>: reintenta hasta 90 s.
+check() {
+  local name="$1"; shift
+  for i in $(seq 30); do if "$@" >/dev/null 2>&1; then ok "$name"; return 0; fi; sleep 3; done
+  bad "$name"; return 1
+}
+cat_in() { adb shell "cat /data/data/$1 2>/dev/null"; }
+has() { cat_in "$1" | grep -q -- "$2"; }
+shot() { adb exec-out screencap -p > "$OUT/prueba-$1.png"; }
+# tap <texto>: toca el elemento que tiene ese texto (sin mayúsculas/minúsculas).
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+  local xy
+  xy=$(python3 - "$1" <<'P'
+import re,sys,html
+t=sys.argv[1].lower()
+for n in re.findall(r'<node [^>]*>', open('/tmp/ui.xml',encoding='utf-8').read()):
+    m=html.unescape(re.search(r' text="([^"]*)"',n).group(1)).lower()
+    if m==t or (t.endswith('*') and m.startswith(t[:-1])):
+        a=list(map(int,re.findall(r'\d+',re.search(r'bounds="([^"]*)"',n).group(1))))
+        print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+P
+)
+  [ -n "$xy" ] && adb shell input tap $xy
+}
+phone() { adb shell wm size 1080x2340; adb shell wm density 420; sleep 2; }
+car() { adb shell wm size 1024x600; adb shell wm density 240; sleep 2; }
+
+adb root; sleep 3; adb wait-for-device
+adb shell settings put system screen_off_timeout 1800000
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
+
+# --- Cambio de clave: la firmada con la nueva entra encima de la vieja, y no al revés.
+adb uninstall $TEL
+adb install celular-vieja.apk
+if adb install -r celular-nueva.apk; then ok "clave nueva encima de la vieja sin desinstalar"; else bad "clave nueva encima de la vieja"; fi
+if adb install -r celular-vieja.apk; then bad "la clave vieja todavía puede reemplazar a la nueva"; else ok "la clave vieja ya no puede reemplazarla"; fi
+adb uninstall $TEL
+
+adb install -r -g "$1"
+adb install -r -g "$2"
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do adb shell pm grant $CAR android.permission.$p; done
+adb shell appops set $CAR REQUEST_INSTALL_PACKAGES allow
+adb shell appops set $TEL REQUEST_INSTALL_PACKAGES allow
+adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
+car
+adb shell am force-stop $CAR
+adb shell am start -W -n $CAR/.MainActivity
+sleep 6
+adb emu geo fix -58.4373 -34.6118 10 8 0
+phone
+adb shell am start -W -n $TEL/.MainActivity
+check "se conectan" has "$TEL/shared_prefs/celular.xml" stereo_version
+check "km del auto en el celular" has "$TEL/shared_prefs/celular.xml" car_stats
+check "lista de destinos del estéreo" has "$TEL/shared_prefs/destinos.xml" base
+sleep 4
+shot celular-1
+adb shell input swipe 540 1900 540 500 400; sleep 2
+shot celular-2
+
+# --- Destinos editados sin conexión: llegan al estéreo y dejan de estar pendientes.
+adb shell am force-stop $TEL
+cat > /tmp/destinos.xml <<'X'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map><string name="base">[]</string><string name="mine">[{"name":"Casa","lat":-34.6201,"lon":-58.4401},{"name":"Trabajo","lat":-34.6037,"lon":-58.3816}]</string></map>
+X
+adb push /tmp/destinos.xml /data/local/tmp/d.xml
+adb shell "cat /data/local/tmp/d.xml > /data/data/$TEL/shared_prefs/destinos.xml"
+adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
+adb shell am start -W -n $TEL/.PlacesActivity || adb shell am start -W -n $TEL/.MainActivity
+adb shell am start -W -n $TEL/.MainActivity
+check "destinos del celular al estéreo" has "$CAR/shared_prefs/places.xml" Trabajo
+nopending() { ! has "$TEL/shared_prefs/destinos.xml" 'name="mine"'; }
+check "destinos: el estéreo confirma" nopending
+adb shell am start -W -n $TEL/.PlacesActivity; sleep 2; shot destinos
+adb shell am start -W -n $TEL/.ChecksActivity; sleep 2; shot permisos
+
+# --- Reporte pedido y reporte de corte.
+adb shell am start -W -n $TEL/.ReportsActivity; sleep 2
+tap "Pedir reporte al estéreo"
+rep() { adb shell "ls /data/data/$TEL/files/reportes" | grep -q "$1"; }
+check "reporte por la conexión" rep 'reporte-20'
+sleep 1; shot reportes
+adb shell "cat /data/data/$TEL/files/reportes/reporte-20*" > "$OUT/prueba-reporte.txt"
+grep -q "la pasó el celular" "$OUT/prueba-reporte.txt" && ok "hora del celular" || bad "hora del celular"
+grep -q "== Eventos recientes ==" "$OUT/prueba-reporte.txt" && ok "reporte completo" || bad "reporte completo"
+
+# --- Un viaje, y al apagar el auto queda la ubicación.
+car
+adb shell am start -W -n $CAR/.MainActivity
+for i in $(seq 0 32); do
+  adb emu geo fix $(python3 -c "print(-58.4373+0.0004*$i, -34.6118-0.0002*$i)") 10 8 20
+  sleep 2
+done
+shot estereo
+# Llamada mientras anda.
+adb emu gsm call 1155551234
+sleep 6; shot llamada
+adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml | grep -q "Llamada entrante" && ok "llamada en el estéreo" || bad "llamada en el estéreo"
+tap "Atender"; sleep 5; shot llamada-atendida
+adb emu gsm list > /tmp/gsm.txt; cat /tmp/gsm.txt; grep -q active /tmp/gsm.txt && ok "atender desde el estéreo" || bad "atender desde el estéreo"
+tap "Cortar"; sleep 4
+adb emu gsm list | grep -q 1155551234 && bad "cortar desde el estéreo" || ok "cortar desde el estéreo"
+adb emu gsm cancel 1155551234
+# Corte de música simulado.
+adb shell am force-stop $CAR
+adb shell am start -W -n $CAR/.MainActivity --ez demo true --ez demo_sound true
+sleep 9; shot corte
+check "reporte del corte llega solo" rep corte
+adb shell am force-stop $CAR
+trip() { adb shell "ls /data/data/$TEL/files/viajes" | grep -q json; }
+check "viaje guardado al apagar" trip
+check "ubicación del auto al apagar" has "$TEL/shared_prefs/celular.xml" park_lat
+phone
+adb shell am start -W -n $TEL/.TripsActivity; sleep 3; shot viajes
+tap "Viaje" ; sleep 1
+ID=$(adb shell "ls /data/data/$TEL/files/viajes" | head -1 | tr -dc 0-9)
+adb shell am start -W -n $TEL/.TripActivity --el id "$ID"; sleep 8; shot viaje
+adb shell am start -W -n $TEL/.MainActivity; sleep 4; shot celular-estacionado
+
+# --- Versión del launcher llevada por el celular (la publicada de verdad).
+car
+adb shell am start -W -n $CAR/.MainActivity
+full() { adb shell "ls /data/data/$CAR/files/apk-celular" | grep -q completa; }
+for i in 1 2; do check "versión del estéreo pasada por el celular" full && break; done
+sleep 18; shot version-nueva
+adb shell "cat /data/data/$TEL/files/para-el-estereo/oferta.json" >> "$TXT"
+
+# --- Tres cierres seguidos: pantalla de rescate y volver a la anterior.
+V=$(adb shell dumpsys package $CAR | grep -m1 versionName | tr -dc '0-9.')
+C=$(adb shell dumpsys package $CAR | grep -m1 versionCode | sed 's/.*versionCode=\([0-9]*\).*/\1/')
+adb shell am force-stop $CAR
+adb push anterior.apk /data/local/tmp/a.apk
+U=$(adb shell stat -c %U /data/data/$CAR/files | tr -d '\r')
+adb shell "mkdir -p /data/data/$CAR/files/anterior && cat /data/local/tmp/a.apk > /data/data/$CAR/files/anterior/$C.apk && chown -R $U:$U /data/data/$CAR/files/anterior && restorecon -R /data/data/$CAR/files/anterior"
+echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"version\">$V</string><int name=\"n\" value=\"3\" /></map>" > /tmp/r.xml
+adb push /tmp/r.xml /data/local/tmp/r.xml
+adb shell "cat /data/local/tmp/r.xml > /data/data/$CAR/shared_prefs/rescate.xml && chown $U:$U /data/data/$CAR/shared_prefs/rescate.xml && restorecon /data/data/$CAR/shared_prefs/rescate.xml"
+adb shell am start -W -n $CAR/.MainActivity; sleep 3; shot rescate
+tap "Volver a la*"; sleep 6; shot rescate-instalar
+tap "Install"; tap "Update"; tap "Instalar"; tap "Actualizar"
+older() { [ "$(adb shell dumpsys package $CAR | grep -m1 versionName | tr -dc '0-9.')" != "$V" ]; }
+check "vuelve a la versión anterior" older
+has "$CAR/shared_prefs/places.xml" Trabajo && ok "volver no pierde los destinos" || bad "volver no pierde los destinos"
+adb shell dumpsys package $CAR | grep -m2 -E 'versionName|versionCode' >> "$TXT"
+
+# --- La app del celular se actualiza sola.
+phone
+adb shell am start -W -n $TEL/.MainActivity; sleep 2
+adb shell input swipe 540 1900 540 300 300; sleep 2
+tap "Buscar actualización"; sleep 15; shot actualizar-celular
+tap "Install"; tap "Update"; tap "Instalar"; tap "Actualizar"
+new() { adb shell dumpsys package $TEL | grep -m1 versionName | grep -q "0.1.$(git tag -l 'build-*' | sed 's/build-//' | sort -n | tail -1)"; }
+check "la app del celular se actualiza" new
+
+adb logcat -d -b crash > "$OUT/prueba-crash.txt"
+cat "$TXT"
+exit 0

@@ -87,7 +87,32 @@
 
                 <TextView android:id="@+id/park_when" style="@style/Small" />
 
-                <TextView android:id="@+id/park_walk" style="@style/BtnPrimary" android:text="Cómo llegar" />
+                <TextView android:id="@+id/park_note" style="@style/Small" android:textColor="@color/text" android:textSize="16sp" />
+
+                <TextView android:id="@+id/park_until" style="@style/Small" android:textColor="@color/accent" />
+
+                <ImageView
+                    android:id="@+id/park_photo"
+                    android:layout_width="match_parent"
+                    android:layout_height="150dp"
+                    android:layout_marginTop="10dp"
+                    android:contentDescription="Foto del lugar"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone" />
+
+                <TextView android:id="@+id/park_walk" style="@style/BtnPrimary" android:layout_width="match_parent" android:layout_marginEnd="0dp" android:text="Cómo llegar" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView android:id="@+id/park_add_note" style="@style/BtnThird" android:text="Nota" />
+
+                    <TextView android:id="@+id/park_add_photo" style="@style/BtnThird" android:text="Foto" />
+
+                    <TextView android:id="@+id/park_add_alarm" style="@style/BtnThird" android:layout_marginEnd="0dp" android:text="Alarma" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
@@ -150,18 +175,17 @@
             <TextView android:id="@+id/clear_dest" style="@style/Btn" android:text="Borrar recorrido" />
         </LinearLayout>
 
-        <!-- Configuración: lo que hay que tocar una vez -->
+        <!-- Las otras pantallas -->
         <LinearLayout
-            android:id="@+id/setup_card"
-            style="@style/CardBox">
-
-            <TextView style="@style/Overline" android:text="Configuración" />
+            android:id="@+id/more_card"
+            style="@style/CardBox"
+            android:paddingTop="6dp"
+            android:paddingBottom="10dp">
 
             <LinearLayout
-                android:id="@+id/setup_rows"
+                android:id="@+id/more_rows"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
                 android:orientation="vertical" />
 
             <Switch
@@ -178,11 +202,6 @@
             android:id="@+id/media_status"
             style="@style/Small"
             android:layout_marginTop="18dp"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/version"
-            style="@style/Small"
             android:gravity="center" />
     </LinearLayout>
 </ScrollView>

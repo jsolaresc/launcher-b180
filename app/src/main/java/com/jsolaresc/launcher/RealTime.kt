@@ -2,6 +2,7 @@ package com.jsolaresc.launcher
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.SystemClock
 import android.provider.Settings
 import java.security.KeyStore
 import java.security.cert.CertPathValidator
@@ -29,8 +30,22 @@ object RealTime {
     private const val MIN_VALID = 1_735_689_600_000L // 1/1/2025
     private const val ROLLOVER = 1024L * 7 * 24 * 3600 * 1000
 
+    /** Hora que pasó el celular al conectarse, atada al reloj monótono (el del sistema salta). */
+    @Volatile
+    private var phoneAnchor: Long? = null
+
+    /** Hora del celular: vale hasta que se apague el estéreo, sin esperar al GPS ni a internet. */
+    fun setFromPhone(ms: Long) {
+        if (ms < MIN_VALID) return
+        phoneAnchor = ms - SystemClock.elapsedRealtime()
+    }
+
+    /** La fecha que se usa viene del celular. */
+    val fromPhone get() = phoneAnchor != null
+
     /** Cuánto hay que sumarle al reloj del sistema (0 si está bien). */
     fun offset(): Long {
+        phoneAnchor?.let { return it + SystemClock.elapsedRealtime() - System.currentTimeMillis() }
         var t = System.currentTimeMillis()
         var off = 0L
         while (t < MIN_VALID) {
@@ -44,7 +59,8 @@ object RealTime {
 
     fun date(): Date = Date(now())
 
-    fun systemClockWrong() = offset() != 0L
+    /** Corrido más de un día: con menos, las conexiones seguras andan igual. */
+    fun systemClockWrong() = Math.abs(offset()) > 24 * 3600_000L
 
     /**
      * Si el launcher tiene permiso para tocar ajustes del sistema (se da una vez por depuración),

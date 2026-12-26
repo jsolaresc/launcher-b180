@@ -28,6 +28,7 @@
         tools:ignore="ProtectedPermissions" />
 
     <application
+        android:name=".App"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="false"
         android:allowBackup="false"
@@ -53,6 +54,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Si el launcher se cierra 3 veces apenas abre: volver a la versión anterior. -->
+        <activity
+            android:name=".RescueActivity"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|uiMode"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
 
         <activity
             android:name=".AppsActivity"

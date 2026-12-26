@@ -40,10 +40,27 @@ object Places {
     fun more(list: List<Place>) = list.drop(VISIBLE).sortedBy { it.name.lowercase() }
 
     fun save(ctx: Context, list: List<Place>) {
-        val arr = JSONArray()
-        list.take(MAX).forEach {
-            arr.put(JSONObject().put("name", it.name).put("lat", it.lat).put("lon", it.lon))
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, toJson(list).toString()).apply()
+        // La app del celular tiene la misma lista.
+        PhoneLink.sendAsync(message(list))
+    }
+
+    private fun toJson(list: List<Place>) = JSONArray().also { arr ->
+        list.take(MAX).forEach { arr.put(JSONObject().put("name", it.name).put("lat", it.lat).put("lon", it.lon)) }
+    }
+
+    fun message(list: List<Place>): JSONObject = JSONObject().put("t", "places").put("items", toJson(list))
+
+    /** Lista editada en el celular. */
+    fun fromPhone(ctx: Context, arr: JSONArray) {
+        val list = (0 until arr.length()).mapNotNull {
+            val o = arr.getJSONObject(it)
+            val name = o.optString("name").trim()
+            if (name.isEmpty()) null else Place(name, o.getDouble("lat"), o.getDouble("lon"))
         }
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, arr.toString()).apply()
+        val old = load(ctx)
+        save(ctx, list)
+        if (NavLaunch.osmand(ctx) != null) OsmAnd.syncFavorites(ctx, old, list)
+        Diag.log("celular", "destinos rápidos editados desde el celular: ${list.size}")
     }
 }

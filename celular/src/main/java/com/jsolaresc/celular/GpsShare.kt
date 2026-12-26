@@ -103,6 +103,7 @@ class GpsShare : Service(), LocationListener {
         if (loc.hasSpeed()) m.put("speed", loc.speed.toDouble())
         if (loc.hasBearing()) m.put("bearing", loc.bearing.toDouble())
         Link.send(m)
+        if (loc.accuracy < 30) Trips.onPoint(this, loc.latitude, loc.longitude)
     }
 
     @Deprecated("Deprecated in Java")

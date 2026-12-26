@@ -3,7 +3,11 @@ name: Capturas de pantalla
 # Corre el launcher en un emulador Android 10 de 1024×600 a 240 dpi (como el estéreo)
 # y saca capturas de las pantallas principales. Datos de ejemplo (modo demo, solo debug).
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      que:
+        description: "todo, o solo «prueba» (las dos apps conectadas)"
+        default: todo
 
 permissions:
   contents: write
@@ -29,6 +33,20 @@ jobs:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
         run: gradle :app:assembleDebug :celular:assembleDebug --no-daemon
 
+      - name: Versión anterior y clave descartable, para la prueba
+        env:
+          CARTO_KEY: ${{ secrets.CARTO_KEY }}
+        run: |
+          bash tools/anterior.sh ${{ github.run_number }} anterior.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout t.pem -out t-cert.pem -days 30 -subj /CN=prueba
+          openssl pkcs8 -topk8 -nocrypt -in t.pem -outform DER -out t.pk8
+          "$BT/apksigner" rotate --out t-linaje.bin --old-signer --ks keystore/debug.keystore --ks-key-alias androiddebugkey --ks-pass pass:android --set-rollback false --new-signer --key t.pk8 --cert t-cert.pem
+          gradle :celular:assembleRelease --no-daemon -q
+          cp celular/build/outputs/apk/release/celular-release.apk celular-vieja.apk
+          cp celular-vieja.apk celular-nueva.apk
+          bash tools/firmar.sh celular-nueva.apk t.pk8 t-cert.pem t-linaje.bin
+
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,7 +61,9 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
-          script: bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk
+          script: |
+            if [ "${{ inputs.que }}" != "prueba" ]; then bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk; fi
+            bash tools/prueba.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas
 
       - name: Guardar en la rama capturas
         run: |

@@ -17,7 +17,10 @@ import java.net.URL
  */
 object Updater {
     private const val LATEST = "https://api.github.com/repos/jsolaresc/launcher-b180/releases/latest"
+    private const val RELEASES = "https://api.github.com/repos/jsolaresc/launcher-b180/releases/tags/build-"
     private const val ASSET = "launcher-b180.apk"
+    /** La versión anterior, compilada con el número de la nueva: Android la deja instalar encima. */
+    const val ASSET_PREVIOUS = "launcher-b180-anterior.apk"
     const val ACTION_INSTALL = "com.jsolaresc.launcher.INSTALL_RESULT"
 
     private val main = Handler(Looper.getMainLooper())
@@ -35,7 +38,16 @@ object Updater {
             try {
                 RealTime.installTlsFix()
                 post(app.getString(R.string.update_checking))
-                val json = JSONObject(get(LATEST).bufferedReader().use { it.readText() })
+                val json = try {
+                    JSONObject(get(LATEST).bufferedReader().use { it.readText() })
+                } catch (e: Exception) {
+                    // Sin internet: la que trajo el celular por Bluetooth, si hay.
+                    val local = PhoneApk.ready(app) ?: throw e
+                    Rollback.keep(app, local.code, local.previous, local.previousName)
+                    install(app, local.file)
+                    post(app.getString(R.string.update_installing, local.name))
+                    return@Thread
+                }
                 val tag = json.optString("tag_name")
                 val build = tag.removePrefix("build-").toIntOrNull()
                     ?: throw Exception("versión publicada desconocida ($tag)")
@@ -45,13 +57,7 @@ object Updater {
                     post(app.getString(R.string.update_none, BuildConfig.VERSION_NAME))
                     return@Thread
                 }
-                val assets = json.getJSONArray("assets")
-                var url: String? = null
-                for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.optString("name") == ASSET) url = a.optString("browser_download_url")
-                }
-                if (url == null) throw Exception("la versión $name no trae el APK")
+                val url = asset(json, ASSET) ?: throw Exception("la versión $name no trae el APK")
 
                 val file = File(app.cacheDir, "update.apk")
                 get(url).use { input ->
@@ -73,6 +79,16 @@ object Updater {
                         }
                     }
                 }
+                // La anterior queda guardada antes de instalar: si la nueva falla, se vuelve sin internet.
+                try {
+                    asset(json, ASSET_PREVIOUS)?.let { u ->
+                        val prev = File(app.cacheDir, "previous.apk")
+                        get(u).use { i -> prev.outputStream().use { i.copyTo(it) } }
+                        Rollback.keep(app, build, prev, Rollback.nameOf(app, prev))
+                    }
+                } catch (e: Exception) {
+                    Diag.log("update", "no se guardó la versión anterior: ${e.message}")
+                }
                 install(app, file)
                 post(app.getString(R.string.update_installing, name))
             } catch (e: Exception) {
@@ -82,6 +98,22 @@ object Updater {
                 running = false
             }
         }.start()
+    }
+
+    private fun asset(release: JSONObject, name: String): String? {
+        val assets = release.getJSONArray("assets")
+        return (0 until assets.length()).map { assets.getJSONObject(it) }
+            .firstOrNull { it.optString("name") == name }?.optString("browser_download_url")
+    }
+
+    /** Baja la versión anterior a la instalada (si no quedó guardada al actualizar). */
+    fun downloadPrevious(ctx: Context): File {
+        RealTime.installTlsFix()
+        val json = JSONObject(get(RELEASES + BuildConfig.VERSION_CODE).bufferedReader().use { it.readText() })
+        val url = asset(json, ASSET_PREVIOUS) ?: throw Exception("esta versión no tiene una anterior publicada")
+        val f = File(ctx.cacheDir, "previous.apk")
+        get(url).use { i -> f.outputStream().use { i.copyTo(it) } }
+        return f
     }
 
     @Volatile
@@ -110,7 +142,7 @@ object Updater {
         throw Exception("demasiadas redirecciones")
     }
 
-    private fun install(ctx: Context, apk: File) {
+    fun install(ctx: Context, apk: File) {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(ctx.packageName)

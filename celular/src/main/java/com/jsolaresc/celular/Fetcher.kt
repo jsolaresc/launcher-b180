@@ -62,6 +62,7 @@ object Fetcher {
     /** Con Wi-Fi: baja lo que esté en cola (como mucho cada 15 minutos, salvo que llegue lista nueva). */
     fun maybeRun(ctx: Context, force: Boolean = false) {
         val app = ctx.applicationContext
+        Updates.checkOnWifi(app)
         val now = System.currentTimeMillis()
         if (running || (!force && now - lastRun < 15 * 60_000L)) return
         work.execute {

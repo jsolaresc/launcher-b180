@@ -70,6 +70,7 @@ class MapsListener : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification) = handle(sbn)
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        Calls.removed(sbn)
         if (sbn.key == navKey) {
             navKey = null
             navigating = false
@@ -85,7 +86,10 @@ class MapsListener : NotificationListenerService() {
     }
 
     private fun handle(sbn: StatusBarNotification) {
-        if (sbn.packageName != MAPS) return
+        if (sbn.packageName != MAPS) {
+            try { Calls.posted(this, sbn) } catch (e: Exception) {}
+            return
+        }
         val n = sbn.notification
         val ongoing = (n.flags and Notification.FLAG_ONGOING_EVENT) != 0
         if (!ongoing && n.category != Notification.CATEGORY_NAVIGATION) return
@@ -147,12 +151,26 @@ class MapsListener : NotificationListenerService() {
  * aunque Android todavía no haya vuelto a enganchar el lector después de actualizar la app.
  */
 object CarMessages {
+    private fun audio(ctx: android.content.Context): JSONObject {
+        val am = ctx.getSystemService(android.media.AudioManager::class.java)
+        val a2dp = try {
+            android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.getProfileConnectionState(android.bluetooth.BluetoothProfile.A2DP) ?: -1
+        } catch (e: SecurityException) { -1 }
+        return JSONObject().put("t", "audio").put("playing", am.isMusicActive).put("a2dp", a2dp)
+            .put("vol", am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC))
+            .put("max", am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC))
+    }
+
     /** Del estéreo: "te saliste del recorrido" → otro recorrido desde donde está el auto. */
     fun handle(ctx: android.content.Context, m: JSONObject) {
         val store = Store(ctx)
         when (m.optString("t")) {
             // Recién conectado: el recorrido se manda con la primera posición del auto.
             "hello" -> {
+                // Las versiones viejas del launcher solo mandan el nombre ("0.1.105").
+                store.stereoVersion = m.optInt("vc", m.optString("v").substringAfterLast('.').toIntOrNull() ?: 0)
+                Updates.sendOffer(ctx)
+                Calls.resend()
                 // Un recorrido viejo no se vuelve a mandar: solo si Maps está navegando o es de hace
                 // menos de media hora. Si no, se borra.
                 val fresh = MapsListener.navigating || System.currentTimeMillis() - store.destAt < 30 * 60_000L
@@ -172,12 +190,30 @@ object CarMessages {
                 Navigate.open(ctx, name, lat, lon)
                 Link.refresh()
             }
-            "pos" -> if (RouteSender.pending) {
-                RouteSender.pending = false
-                RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), -1.0)
+            "pos" -> {
+                val lat = m.getDouble("lat")
+                val lon = m.getDouble("lon")
+                Trips.onPoint(ctx, lat, lon)
+                ParkExtras.onCarAt(ctx, lat, lon)
+                if (RouteSender.pending) {
+                    RouteSender.pending = false
+                    RouteSender.send(ctx, lat, lon, -1.0)
+                }
             }
+            "places" -> QuickPlaces.onStereo(ctx, m.getJSONArray("items"))
+            "report" -> Reports.onPart(ctx, m)
+            "apk_want" -> Updates.onWant(ctx, m)
+            "apk_done" -> Updates.onDone(ctx, m.getInt("v"))
+            "call_do" -> Calls.act(ctx, m.getString("do"))
+            // El estéreo no oye la música: qué ve este celular.
+            "audio_get" -> Link.send(audio(ctx))
             "arrived" -> store.clearDest()
-            "car" -> { store.carStats = m.toString(); Link.refresh() }
+            "car" -> {
+                store.carStats = m.toString()
+                Trips.onTotal(ctx, m.optDouble("total", 0.0))
+                CarWidget.update(ctx)
+                Link.refresh()
+            }
             "space" -> { store.space = m.toString(); Link.refresh() }
             "gps_ok" -> GpsShare.stop(ctx)
             // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;

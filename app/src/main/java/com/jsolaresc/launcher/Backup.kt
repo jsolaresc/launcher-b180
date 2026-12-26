@@ -11,7 +11,7 @@ import java.io.File
  */
 object Backup {
     const val FILE = "b180-ajustes.json"
-    private val PREFS = listOf("settings", "alerts", "stations", "offline_areas", "trip")
+    private val PREFS = listOf("settings", "alerts", "stations", "offline_areas", "trip", "places")
 
     fun export(ctx: Context): String {
         Trip.save(ctx)

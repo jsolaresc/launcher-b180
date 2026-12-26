@@ -2,12 +2,13 @@ package com.jsolaresc.celular
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
-import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
 import java.io.BufferedReader
+import java.io.Closeable
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.util.UUID
@@ -37,7 +38,7 @@ object Link {
     private val work = Executors.newSingleThreadExecutor()
     private var thread: Thread? = null
     @Volatile private var running = false
-    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var socket: Closeable? = null
     @Volatile private var out: OutputStream? = null
     private var lastPos: JSONObject? = null
     private lateinit var app: Context
@@ -80,6 +81,13 @@ object Link {
             val addr = store.stereoAddress
             val adapter = BluetoothAdapter.getDefaultAdapter()
             when {
+                // Emulador (sin Bluetooth): las dos apps de prueba se hablan por la red interna.
+                BuildConfig.DEBUG && adapter?.isEnabled != true -> try {
+                    val s = java.net.Socket("127.0.0.1", 18180)
+                    session(s.getInputStream(), s.getOutputStream(), s)
+                } catch (e: Exception) {
+                    changed("Esperando al estéreo")
+                }
                 adapter == null -> changed("Este celular no tiene Bluetooth")
                 !adapter.isEnabled -> changed("Bluetooth apagado")
                 addr == null -> changed("Elegí el estéreo")
@@ -90,7 +98,7 @@ object Link {
                     // cancelDiscovery() pide el permiso de buscar equipos (BLUETOOTH_SCAN), que no hace falta.
                     try { adapter.cancelDiscovery() } catch (e: SecurityException) {}
                     s.connect()
-                    session(s)
+                    session(s.inputStream, s.outputStream, s)
                 } catch (e: SecurityException) {
                     changed("Falta el permiso de Bluetooth")
                 } catch (e: Exception) {
@@ -101,15 +109,18 @@ object Link {
         }
     }
 
-    private fun session(s: BluetoothSocket) {
+    private fun session(input: InputStream, output: OutputStream, s: Closeable) {
         socket = s
-        out = s.outputStream
+        out = output
         connected = true
         changed("Conectado")
+        CarWidget.update(app)
+        // La hora, para que el estéreo no muestre ni use la fecha de 2007 hasta que enganche el GPS.
+        send(JSONObject().put("t", "time").put("ms", System.currentTimeMillis()))
         // GPS del celular para el auto hasta que el del estéreo enganche.
         main.post { GpsShare.start(app) }
         try {
-            val r = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+            val r = BufferedReader(InputStreamReader(input, Charsets.UTF_8))
             while (running) {
                 val line = r.readLine() ?: break
                 val m = try { JSONObject(line) } catch (e: Exception) { continue }
@@ -120,7 +131,7 @@ object Link {
                 val type = m.optString("t")
                 if (type != "pos") lastMessage = type + " · " + java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
                 main.post {
-                    CarMessages.handle(app, m)
+                    try { CarMessages.handle(app, m) } catch (e: Exception) {}
                     if (type != "pos") refresh()
                     onMessage?.invoke(m)
                 }
@@ -133,6 +144,7 @@ object Link {
         connected = false
         main.post { GpsShare.stop(app) }
         changed("Esperando al estéreo")
+        CarWidget.update(app)
         // Se cortó con el auto. Puede ser solo la conexión de la app (el auto sigue prendido):
         // se espera 40 s y se confirma que el celular ya no está conectado al estéreo por Bluetooth
         // (música / llamadas). Recién ahí se guarda la ubicación y se avisa.
@@ -143,6 +155,7 @@ object Link {
                 if (!connected && !stereoAudioConnected()) {
                     store.park(p.getDouble("lat"), p.getDouble("lon"), System.currentTimeMillis())
                     Parking.parked(app)
+                    Trips.finish(app)
                 }
             }, 40_000)
         }

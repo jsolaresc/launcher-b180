@@ -433,6 +433,11 @@ class SettingsActivity : Activity() {
             }
         }
 
+        findViewById<TextView>(R.id.rollback).apply {
+            Rollback.available(this@SettingsActivity)?.let { text = getString(R.string.rollback_to, it) }
+            setOnClickListener { askRollback() }
+        }
+
         findViewById<View>(R.id.preload_covers).setOnClickListener { askCovers() }
         findViewById<View>(R.id.manage_space).setOnClickListener {
             // Borrar de Descargas necesita permiso de almacenamiento.
@@ -469,6 +474,22 @@ class SettingsActivity : Activity() {
         }
     }
 
+    private fun askRollback() {
+        if (!packageManager.canRequestPackageInstalls()) {
+            openFirst(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
+            return
+        }
+        AlertDialog.Builder(this, Theme.dialogTheme(this))
+            .setTitle(R.string.rollback)
+            .setMessage(getString(R.string.rollback_text, Rollback.available(this) ?: getString(R.string.rollback_download)))
+            .setPositiveButton(R.string.rollback_do) { _, _ ->
+                equipoMessage(getString(R.string.update_checking))
+                Rollback.run(this) { equipoMessage(it) }
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
     // ---------- Destinos rápidos: editar desde Ajustes ----------
 
     private lateinit var placesList: LinearLayout
@@ -477,7 +498,11 @@ class SettingsActivity : Activity() {
     private fun setupPlacesCard() {
         placesList = findViewById(R.id.places_list)
         findViewById<View>(R.id.places_add).setOnClickListener { askPlace(null) }
+        PhoneLink.placesListeners.add(placesListener)
     }
+
+    /** Se editaron desde el celular con esta pantalla abierta. */
+    private val placesListener: () -> Unit = { renderPlacesList() }
 
     private fun renderPlacesList() {
         if (!::placesList.isInitialized) return
@@ -1771,6 +1796,7 @@ class SettingsActivity : Activity() {
         soundPool?.release()
         manageDialog?.dismiss()
         MapImport.listener = null
+        PhoneLink.placesListeners.remove(placesListener)
         worker.shutdown()
         super.onDestroy()
     }

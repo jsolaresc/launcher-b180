@@ -2,7 +2,6 @@ package com.jsolaresc.launcher
 
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothServerSocket
-import android.bluetooth.BluetoothSocket
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
@@ -10,9 +9,12 @@ import android.util.Base64
 import org.json.JSONObject
 import org.osmdroid.util.GeoPoint
 import java.io.BufferedReader
+import java.io.Closeable
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.Executors
 
 /**
  * Conexión con la app del celular ("B180 Celular") por Bluetooth, al lado de la música.
@@ -22,6 +24,9 @@ import java.util.UUID
  * mismo cartel verde que la navegación del estéreo),
  * "nav_end", "route" (línea del recorrido, destino y duración) y "route_clear".
  * Al celular: "pos" (dónde está el auto, para "dónde lo dejé") y "reroute" (te saliste de la línea).
+ * En los dos sentidos: "places" / "places_set" (destinos rápidos). Además el celular manda la hora
+ * ("time"), la versión nueva del launcher en pedazos ("apk_offer", "apk"; ver [PhoneApk]) y las
+ * llamadas ("call"); el estéreo le manda los reportes ("report").
  */
 object PhoneLink {
     const val NAV_KEY = "celular"
@@ -40,13 +45,31 @@ object PhoneLink {
     var onPhoneFix: ((android.location.Location) -> Unit)? = null
     @Volatile var gpsOkSent = false
 
+    /** Llamada en el celular; null si no hay. */
+    data class Call(val name: String, val app: String, val ringing: Boolean, val canAnswer: Boolean, val canEnd: Boolean)
+    var call: Call? = null
+        private set
+
+    /** Se editaron los destinos rápidos desde el celular (en el hilo principal). */
+    val placesListeners = mutableListOf<() -> Unit>()
+
+    /** Para no frenar la pantalla ni la lectura con mandadas largas. */
+    private val sender = Executors.newSingleThreadExecutor()
+
+    fun sendAsync(m: JSONObject) {
+        if (connected) sender.execute { send(m) }
+    }
+
+    /** Tarea que manda varios mensajes seguidos (reportes). */
+    fun background(task: () -> Unit) = sender.execute { try { task() } catch (e: Exception) { Diag.log("celular", "error: ${e.message}") } }
+
     /** Cambió algo (en el hilo principal). */
     val listeners = mutableListOf<() -> Unit>()
 
     private val main = Handler(Looper.getMainLooper())
     private var thread: Thread? = null
     @Volatile private var server: BluetoothServerSocket? = null
-    @Volatile private var socket: BluetoothSocket? = null
+    @Volatile private var socket: Closeable? = null
     @Volatile private var out: OutputStream? = null
     @Volatile private var running = false
 
@@ -72,6 +95,11 @@ object PhoneLink {
     private fun loop() {
         while (running) {
             val adapter = BluetoothAdapter.getDefaultAdapter()
+            if (BuildConfig.DEBUG && adapter?.isEnabled != true) {
+                // Emulador (sin Bluetooth): las dos apps de prueba se hablan por la red interna.
+                debugSession()
+                continue
+            }
             if (adapter == null || !adapter.isEnabled) {
                 Thread.sleep(20_000)
                 continue
@@ -82,24 +110,38 @@ object PhoneLink {
                 val s = srv.accept()
                 try { srv.close() } catch (e: Exception) {}
                 server = null
-                handle(s)
+                handle(s.inputStream, s.outputStream, try { s.remoteDevice?.name } catch (e: Exception) { null }, s)
             } catch (e: Exception) {
                 if (running) Thread.sleep(5_000)
             }
         }
     }
 
-    @Suppress("MissingPermission")
-    private fun handle(s: BluetoothSocket) {
+    private fun debugSession() {
+        try {
+            java.net.ServerSocket(18180, 1, java.net.InetAddress.getByName("127.0.0.1")).use { srv ->
+                val s = srv.accept()
+                handle(s.getInputStream(), s.getOutputStream(), "Emulador", s)
+            }
+        } catch (e: Exception) {
+            Thread.sleep(3_000)
+        }
+    }
+
+    private fun handle(input: InputStream, output: OutputStream, name: String?, s: Closeable) {
         socket = s
-        out = s.outputStream
+        out = output
         connected = true
         gpsOkSent = false
-        phoneName = try { s.remoteDevice?.name } catch (e: Exception) { null }
+        phoneName = name
         Diag.log("celular", "conectado: ${phoneName ?: "?"}")
         changed()
-        send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME))
-        appContext?.let { send(Trip.carStats(it)) }
+        send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME).put("vc", BuildConfig.VERSION_CODE))
+        appContext?.let { ctx ->
+            send(Trip.carStats(ctx))
+            send(Places.message(Places.load(ctx)))
+            background { Report.sendPending(ctx) }
+        }
         // Temas sin portada: el celular los baja con su Wi-Fi y los trae la próxima vez.
         appContext?.let { ctx ->
             val items = Missing.list(ctx).take(300)
@@ -110,7 +152,7 @@ object PhoneLink {
             }
         }
         try {
-            val reader = BufferedReader(InputStreamReader(s.inputStream, Charsets.UTF_8))
+            val reader = BufferedReader(InputStreamReader(input, Charsets.UTF_8))
             while (running) {
                 val line = reader.readLine() ?: break
                 try {
@@ -125,7 +167,7 @@ object PhoneLink {
         out = null
         connected = false
         // Sin celular no hay indicaciones; la línea queda hasta llegar (puede ser solo un corte).
-        main.post { Nav.remove(NAV_KEY) }
+        main.post { Nav.remove(NAV_KEY); call = null }
         Diag.log("celular", "desconectado")
         changed()
     }
@@ -166,6 +208,30 @@ object PhoneLink {
                 Trip.serviceDone(ctx)
                 Diag.log("viaje", "service marcado desde el celular")
                 send(Trip.carStats(ctx))
+            }
+            "time" -> {
+                val before = RealTime.now()
+                RealTime.setFromPhone(m.getLong("ms"))
+                Diag.log("hora", "la pasó el celular (corrige ${(RealTime.now() - before) / 1000} s)")
+                changed()
+            }
+            "places_set" -> appContext?.let { ctx ->
+                val items = m.optJSONArray("items") ?: return@let
+                main.post {
+                    Places.fromPhone(ctx, items)
+                    placesListeners.toList().forEach { it() }
+                }
+            }
+            "report_get" -> appContext?.let { ctx ->
+                background { Report.sendText(ctx, Report.build(ctx, Report.usbRoots()), "pedido") }
+            }
+            "apk_offer" -> appContext?.let { PhoneApk.onOffer(it, m) }
+            "apk" -> appContext?.let { PhoneApk.onChunk(it, m) }
+            "audio" -> SoundWatch.onPhoneAudio(m)
+            "call" -> main.post {
+                call = if (m.optString("state") == "end") null
+                else Call(m.optString("name").ifBlank { "Llamada" }, m.optString("app"), m.optString("state") == "ringing", m.optBoolean("answer"), m.optBoolean("end"))
+                changed()
             }
             "car_get" -> appContext?.let { send(Trip.carStats(it)) }
             "phone_pos" -> {

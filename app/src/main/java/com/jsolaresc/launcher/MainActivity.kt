@@ -48,6 +48,9 @@ class MainActivity : Activity() {
     companion object {
         /** Ya se revisó el USB en este encendido (vive mientras viva el proceso). */
         private var bootUsbChecked = false
+
+        /** Última versión traída por el celular que ya se ofreció. */
+        private var offeredApk = 0
     }
 
 
@@ -269,7 +272,7 @@ class MainActivity : Activity() {
     private val tick = object : Runnable {
         override fun run() {
             updateClock()
-            val seconds = Calendar.getInstance().get(Calendar.SECOND)
+            val seconds = Calendar.getInstance().apply { time = RealTime.date() }.get(Calendar.SECOND)
             handler.postDelayed(this, (60 - seconds) * 1000L)
         }
     }
@@ -318,6 +321,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         restoredState = savedInstanceState
+        if (Rescue.needed(this)) {
+            startActivity(Intent(this, RescueActivity::class.java))
+            finish()
+            return
+        }
+        Rescue.watch(this)
         if (demo) {
             // Capturas: estilo y tema pedidos por la línea de comandos.
             val st = intent.getStringExtra("demo_style") ?: Prefs.STYLE_CLASSIC
@@ -335,7 +344,6 @@ class MainActivity : Activity() {
         startedNight = Theme.isNight(this)
         startedStyle = Prefs.style(this)
         setContentView(R.layout.activity_main)
-        Diag.installCrashLog(this)
         Diag.log("inicio", "launcher ${BuildConfig.VERSION_NAME} abierto")
         ts = TsCommon(this)
         ts.connect()
@@ -449,6 +457,9 @@ class MainActivity : Activity() {
 
     private fun setupPhone() {
         PhoneLink.listeners.add(phoneListener)
+        PhoneLink.placesListeners.add(placesListener)
+        PhoneApk.onReady = { offerPhoneApk() }
+        SoundWatch.onAlert = { if (resumedFully) showSoundAlert() else Toast.makeText(this, R.string.sound_text, Toast.LENGTH_LONG).show() }
         // Mientras el GPS del estéreo engancha, se usa la posición del celular.
         PhoneLink.onPhoneFix = { loc ->
             if (!navMap.hasOwnGps()) {
@@ -471,9 +482,136 @@ class MainActivity : Activity() {
         }, 8000)
     }
 
+    /** Destinos rápidos editados desde el celular. */
+    private val placesListener: () -> Unit = {
+        if (pickingIndex == null) {
+            places = Places.load(this)
+            savedPlaces = places.toList()
+            renderBottomCard()
+        }
+    }
+
+    // ---------- Versión nueva que trajo el celular ----------
+
+    /** Se ofrece con el auto parado, una vez por versión mientras el launcher esté abierto. */
+    private fun offerPhoneApk() {
+        handler.removeCallbacks(offerTick)
+        handler.post(offerTick)
+    }
+
+    private val offerTick = object : Runnable {
+        override fun run() {
+            val r = PhoneApk.ready(this@MainActivity) ?: return
+            if (r.code == offeredApk || isFinishing) return
+            val loc = navMap.lastFix
+            val moving = loc != null && loc.hasSpeed() && loc.speed > 1.5f &&
+                android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
+            if (moving || !resumedFully) {
+                handler.postDelayed(this, 15_000)
+                return
+            }
+            offeredApk = r.code
+            AlertDialog.Builder(this@MainActivity, dialogTheme)
+                .setTitle(getString(R.string.phone_apk_title, r.name))
+                .setMessage(R.string.phone_apk_text)
+                .setPositiveButton(R.string.phone_apk_install) { _, _ -> installPhoneApk(r) }
+                .setNegativeButton(R.string.phone_apk_later, null)
+                .showHere()
+        }
+    }
+
+    private fun installPhoneApk(r: PhoneApk.Ready) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            offeredApk = 0
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            handler.postDelayed(offerTick, 5_000)
+            return
+        }
+        Toast.makeText(this, getString(R.string.update_installing, r.name), Toast.LENGTH_LONG).show()
+        Thread {
+            try {
+                Rollback.keep(this, r.code, r.previous, r.previousName)
+                Updater.install(applicationContext, r.file)
+            } catch (e: Exception) {
+                runOnUiThread { Toast.makeText(this, getString(R.string.update_failed, e.message ?: "$e"), Toast.LENGTH_LONG).show() }
+            }
+        }.start()
+    }
+
+    // ---------- La música avanza y no suena ----------
+
+    private fun showSoundAlert() {
+        if (isFinishing) return
+        AlertDialog.Builder(this, dialogTheme)
+            .setTitle(R.string.sound_title)
+            .setMessage(R.string.sound_text)
+            .setPositiveButton(R.string.sound_retry) { _, _ -> SoundWatch.retry() }
+            .setNegativeButton(R.string.close, null)
+            .showHere()
+    }
+
+    // ---------- Llamadas del celular ----------
+
+    private var callCard: View? = null
+    private var callShown: PhoneLink.Call? = null
+
+    private fun renderCall() {
+        val c = PhoneLink.call
+        if (c == callShown) return
+        callShown = c
+        callCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
+        callCard = null
+        if (c == null) return
+        val d = resources.displayMetrics.density
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_menu)
+            elevation = 12 * d
+            isClickable = true
+            setPadding((14 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+        }
+        card.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_phone)
+            imageTintList = android.content.res.ColorStateList.valueOf(getColor(R.color.text))
+        }, LinearLayout.LayoutParams((26 * d).toInt(), (26 * d).toInt()))
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(TextView(this).apply {
+            text = c.name
+            textSize = 18f
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            setTextColor(getColor(R.color.text))
+        })
+        texts.addView(TextView(this).apply {
+            text = listOf(getString(if (c.ringing) R.string.call_incoming else R.string.call_active), c.app).filter { it.isNotBlank() }.joinToString(" · ")
+            textSize = 11f
+            setTextColor(getColor(R.color.muted))
+        })
+        card.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = (12 * d).toInt(); marginEnd = (12 * d).toInt()
+        })
+        fun button(label: Int, action: String, accent: Boolean) = card.addView(TextView(this).apply {
+            setText(label)
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(getColor(if (accent) R.color.on_accent else R.color.text))
+            setBackgroundResource(if (accent) R.drawable.bg_button_accent else R.drawable.bg_button_plain)
+            setPadding((16 * d).toInt(), 0, (16 * d).toInt(), 0)
+            setOnClickListener { PhoneLink.sendAsync(org.json.JSONObject().put("t", "call_do").put("do", action)) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (44 * d).toInt()).apply { marginStart = (6 * d).toInt() })
+        if (c.canEnd) button(if (c.ringing) R.string.call_decline else R.string.call_hang_up, "end", false)
+        if (c.ringing && c.canAnswer) button(R.string.call_answer, "answer", true)
+        addContentView(card, FrameLayout.LayoutParams((430 * d).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = (14 * d).toInt() })
+        callCard = card
+    }
+
     private var routeShown: PhoneLink.Route? = null
 
     private fun renderPhone() {
+        renderCall()
+        // El celular pudo haber pasado la hora.
+        if (::clock.isInitialized) updateClock()
         val r = PhoneLink.route
         // Con el celular conectado: buscar el viaje en curso (si Maps navega, recorrido e
         // indicaciones de nuevo; si no, se borra la línea vieja).
@@ -1145,6 +1283,7 @@ class MainActivity : Activity() {
             showLyrics = intent.getBooleanExtra("demo_lyrics", false)
             if (intent.getBooleanExtra("demo_full", false)) handler.postDelayed({ setMusicFull(true) }, 300)
             if (intent.getBooleanExtra("demo_nav", false)) handler.postDelayed({ demoPhoneNav() }, 2500)
+            if (intent.getBooleanExtra("demo_sound", false)) handler.postDelayed({ SoundWatch.demo(this) }, 4000)
         }
         playButton.setOnClickListener {
             if (source.sessionPackage == null) {
@@ -1950,6 +2089,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        offerPhoneApk()
         // El tema pudo cambiar en Ajustes.
         if (Theme.isNight(this) != startedNight || Prefs.style(this) != startedStyle) {
             recreate()
@@ -2016,6 +2156,11 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (!::ts.isInitialized) {
+            super.onDestroy()
+            return
+        }
+        handler.removeCallbacks(offerTick)
         try {
             unregisterReceiver(usbReceiver)
         } catch (e: Exception) {
@@ -2023,7 +2168,10 @@ class MainActivity : Activity() {
         ts.disconnect()
         cameras.release()
         PhoneLink.listeners.remove(phoneListener)
+        PhoneLink.placesListeners.remove(placesListener)
         PhoneLink.onPhoneFix = null
+        PhoneApk.onReady = null
+        SoundWatch.onAlert = null
         DestWeather.onChange = null
         super.onDestroy()
     }

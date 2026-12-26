@@ -14,7 +14,6 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.text.format.DateUtils
-import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.Switch
@@ -69,9 +68,7 @@ class MainActivity : Activity() {
                 .setNegativeButton("Cancelar", null)
                 .show()
         }
-        findViewById<TextView>(R.id.version).text = "Mercedes " + try {
-            packageManager.getPackageInfo(packageName, 0).versionName
-        } catch (e: Exception) { "" }
+        setupParkExtras()
     }
 
     override fun onResume() {
@@ -85,6 +82,7 @@ class MainActivity : Activity() {
             }
         }
         Fetcher.maybeRun(this, force = true)
+        Trips.closeStale(this)
         if (Link.connected) Link.send(JSONObject().put("t", "car_get"))
         // El mapa chico de la versión anterior salió sin clave ("API KEY REQUIRED"): se rehace una vez.
         getSharedPreferences("celular", MODE_PRIVATE).let { sp ->
@@ -112,10 +110,7 @@ class MainActivity : Activity() {
         if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), 1)
     }
 
-    private fun listenerEnabled(): Boolean {
-        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners").orEmpty()
-        return flat.contains(ComponentName(this, MapsListener::class.java).flattenToString())
-    }
+    private fun listenerEnabled() = Checks.listenerEnabled(this)
 
     private fun granted(p: String) = checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
 
@@ -125,7 +120,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.link_dot).setBackgroundResource(if (on) R.drawable.dot_on else R.drawable.dot_off)
         findViewById<TextView>(R.id.link_status).text = when {
             store.stereoAddress == null -> "Tocá para elegir el estéreo"
-            !listenerEnabled() -> "Falta configurar"
+            !listenerEnabled() -> "Falta un permiso: mirá Permisos"
             else -> (if (on) "Conectado" else Link.status) + " · " + (store.stereoName ?: "")
         }
         val detail = listOfNotNull(
@@ -151,7 +146,8 @@ class MainActivity : Activity() {
 
         renderService()
         renderSpace()
-        renderSetup()
+        renderParkExtras()
+        renderMore()
         renderMedia()
     }
 
@@ -221,60 +217,126 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Lo que hay que activar una vez: cada renglón dice si está y lleva a donde se activa. */
-    private fun renderSetup() {
-        val rows = findViewById<LinearLayout>(R.id.setup_rows)
+    // ---------- Al estacionar: foto, nota y hasta qué hora está pago ----------
+
+    private fun renderParkExtras() {
+        val note = ParkExtras.note(this)
+        findViewById<TextView>(R.id.park_note).apply {
+            text = note
+            visibility = if (note == null) View.GONE else View.VISIBLE
+        }
+        val until = ParkExtras.until(this)
+        findViewById<TextView>(R.id.park_until).apply {
+            text = if (until > System.currentTimeMillis()) "Vence a las ${ParkExtras.clock(until)}" else "Venció a las ${ParkExtras.clock(until)}"
+            visibility = if (until == 0L) View.GONE else View.VISIBLE
+        }
+        findViewById<android.widget.ImageView>(R.id.park_photo).apply {
+            val f = ParkExtras.photo(this@MainActivity)
+            visibility = if (ParkExtras.hasPhoto(this@MainActivity)) View.VISIBLE else View.GONE
+            if (visibility == View.VISIBLE && tag != f.lastModified()) {
+                tag = f.lastModified()
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(f.path, o)
+                setImageBitmap(BitmapFactory.decodeFile(f.path, BitmapFactory.Options().apply { inSampleSize = (maxOf(o.outWidth, o.outHeight) / 1000).coerceAtLeast(1) }))
+            }
+        }
+    }
+
+    private fun setupParkExtras() {
+        findViewById<View>(R.id.park_add_note).setOnClickListener {
+            Ui.askText(this, "Dónde quedó", ParkExtras.note(this).orEmpty(), "Piso -2, cochera 14") { ParkExtras.setNote(this, it); render() }
+        }
+        findViewById<View>(R.id.park_add_photo).setOnClickListener { takePhoto() }
+        findViewById<View>(R.id.park_photo).setOnClickListener {
+            val i = Intent(Intent.ACTION_VIEW).setDataAndType(ParkExtras.photoUri(this), "image/jpeg").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try { startActivity(i) } catch (e: Exception) {}
+        }
+        findViewById<View>(R.id.park_add_alarm).setOnClickListener { pickUntil() }
+    }
+
+    private fun takePhoto() {
+        ParkExtras.mark(this)
+        val uri = ParkExtras.photoUri(this)
+        val i = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)
+            .addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        i.clipData = android.content.ClipData.newRawUri("foto", uri)
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(i, 40)
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "No pude abrir la cámara", android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun pickUntil() {
+        val opts = listOf("30 minutos" to 30, "1 hora" to 60, "2 horas" to 120, "Elegir la hora" to -1) +
+            (if (ParkExtras.until(this) != 0L) listOf("Quitar" to 0) else emptyList())
+        Ui.dialog(this).setTitle("Está pago hasta dentro de…").setItems(opts.map { it.first }.toTypedArray()) { _, w ->
+            when (val min = opts[w].second) {
+                0 -> until(0L)
+                -1 -> {
+                    val c = java.util.Calendar.getInstance()
+                    android.app.TimePickerDialog(this, android.R.style.Theme_Material_Dialog_Alert, { _, h, m ->
+                        val t = java.util.Calendar.getInstance().apply {
+                            set(java.util.Calendar.HOUR_OF_DAY, h); set(java.util.Calendar.MINUTE, m); set(java.util.Calendar.SECOND, 0)
+                        }
+                        if (t.timeInMillis <= System.currentTimeMillis()) t.add(java.util.Calendar.DAY_OF_MONTH, 1)
+                        until(t.timeInMillis)
+                    }, c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE), true).show()
+                }
+                else -> until(System.currentTimeMillis() + min * 60_000L)
+            }
+        }.show()
+    }
+
+    private fun until(at: Long) {
+        ParkExtras.setUntil(this, at)
+        render()
+    }
+
+    // ---------- Más: las otras pantallas ----------
+
+    private fun renderMore() {
+        val rows = findViewById<LinearLayout>(R.id.more_rows)
         rows.removeAllViews()
-        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-        val listener = listenerEnabled() && MapsListener.active
-        val items = listOf(
-            Triple(
-                "Indicaciones de Maps en el auto",
-                when {
-                    !listenerEnabled() -> "Activar"
-                    !MapsListener.active -> "Apagá y prendé el acceso"
-                    else -> null
-                },
-                Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-            ),
-            Triple("Abrir Maps desde el estéreo", if (Settings.canDrawOverlays(this)) null else "Activar",
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))),
-            Triple(
-                "GPS para el auto (ubicación todo el tiempo)",
-                if (Build.VERSION.SDK_INT < 29 || granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)) null else "Activar",
-                appDetails
-            ),
-            Triple("Inicio automático y batería sin restricciones", "Revisar", appDetails),
-        )
-        val d = resources.displayMetrics.density
-        for ((label, action, intent) in items) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, (10 * d).toInt(), 0, (10 * d).toInt())
-                setOnClickListener { try { startActivity(intent) } catch (e: Exception) {} }
-            }
-            row.addView(TextView(this).apply {
-                text = label
-                textSize = 15f
-                setTextColor(getColor(R.color.text))
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(TextView(this).apply {
-                text = action ?: "✓"
-                textSize = if (action == null) 18f else 12f
-                letterSpacing = if (action == null) 0f else 0.1f
-                isAllCaps = action != null
-                setTextColor(getColor(if (action == null) R.color.accent else R.color.chrome))
-            })
-            rows.addView(row)
+        fun row(title: String, detail: String, end: String = "›", color: Int = R.color.muted, action: () -> Unit) {
+            if (rows.childCount > 0) rows.addView(View(this).apply { setBackgroundColor(getColor(R.color.line)) }, LinearLayout.LayoutParams(-1, 1))
+            rows.addView(Ui.row(this, title, detail, end, color, action))
         }
-        if (!listener && listenerEnabled()) {
-            // Xiaomi y otros: sin "Inicio automático" Android no engancha el lector de notificaciones.
-            findViewById<TextView>(R.id.link_detail).apply {
-                text = (text.toString() + "\nPara las indicaciones: activá «Inicio automático» y después apagá y prendé el acceso a notificaciones.").trim()
-                visibility = View.VISIBLE
+        fun open(c: Class<*>) = startActivity(Intent(this, c))
+
+        val last = Trips.all(this).firstOrNull()
+        row("Viajes", if (last == null) "Todavía no hay ninguno" else "Último: ${Trips.title(last)} · ${Trips.km(last.km)}") { open(TripsActivity::class.java) }
+        val places = QuickPlaces.list(this)
+        row(
+            "Destinos rápidos", when {
+                places == null -> "Se traen al conectar con el auto"
+                QuickPlaces.pending(this) -> "${places.size} · cambios para mandar al auto"
+                else -> "${places.size} en el estéreo"
             }
+        ) { open(PlacesActivity::class.java) }
+        val reports = Reports.all(this)
+        row("Reportes del estéreo", if (reports.isEmpty()) "Sin pendrive, por Bluetooth" else "${reports.size} guardados") { open(ReportsActivity::class.java) }
+        val missing = Checks.missing(this)
+        row("Permisos", if (missing == 0) "Todo activado" else if (missing == 1) "Falta 1" else "Faltan $missing", if (missing == 0) "✓" else "›", if (missing == 0) R.color.accent else R.color.chrome) { open(ChecksActivity::class.java) }
+        val staged = Updates.staged(this)
+        val detail = Updates.status ?: Updates.toStereo ?: listOfNotNull(
+            if (Updates.available(this)) "Hay una nueva: 0.1.${Updates.latest(this)}" else "Instalada: ${BuildConfig.VERSION_NAME}",
+            if (staged != null) "la 0.1.$staged del estéreo se pasa al conectar" else null
+        ).joinToString(" · ")
+        row("Buscar actualización", detail, if (Updates.busy) "…" else "›", if (Updates.available(this)) R.color.accent else R.color.muted) { updateApp() }
+    }
+
+    private fun updateApp() {
+        if (!packageManager.canRequestPackageInstalls()) {
+            Ui.dialog(this).setTitle("Permiso para actualizarse")
+                .setMessage("En la pantalla que sigue, activá «Permitir de esta fuente» y volvé a tocar «Buscar actualización».")
+                .setPositiveButton("Seguir") { _, _ ->
+                    try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
+                }.setNegativeButton("Cancelar", null).show()
+            return
         }
+        Updates.updateSelf(this)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

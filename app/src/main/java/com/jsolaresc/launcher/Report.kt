@@ -124,6 +124,8 @@ object Report {
             line("Bluetooth: error ${e.message}")
         }
 
+        line(SoundWatch.describe())
+
         section("USB conectado")
         val usb = ctx.getSystemService(Context.USB_SERVICE) as UsbManager
         val devices = try {
@@ -154,6 +156,46 @@ object Report {
         line(logcat())
         return sb.toString()
     }
+
+    // ---------- Al celular, por Bluetooth ----------
+
+    /** Reportes que se guardaron solos (corte de música) y todavía no llegaron al celular. */
+    private fun pendingDir(ctx: Context) = File(ctx.filesDir, "reportes").apply { mkdirs() }
+
+    /** Se guarda en el estéreo (los últimos 5) hasta que el celular lo reciba. */
+    fun keepForPhone(ctx: Context, text: String, reason: String) {
+        val dir = pendingDir(ctx)
+        File(dir, "${RealTime.now()}-$reason.txt").writeText(text)
+        dir.listFiles()?.sortedByDescending { it.name }?.drop(5)?.forEach { it.delete() }
+    }
+
+    fun sendPending(ctx: Context) {
+        for (f in pendingDir(ctx).listFiles()?.sortedBy { it.name } ?: emptyList()) {
+            val reason = f.nameWithoutExtension.substringAfter('-')
+            if (sendText(ctx, f.readText(), reason, f.name.substringBefore('-').toLongOrNull())) f.delete() else return
+        }
+    }
+
+    /** Comprimido y en pedazos: entre pedazo y pedazo pasan las indicaciones de Maps. */
+    fun sendText(ctx: Context, text: String, reason: String, at: Long? = null): Boolean {
+        val bytes = java.io.ByteArrayOutputStream()
+        java.util.zip.GZIPOutputStream(bytes).use { it.write(text.toByteArray(Charsets.UTF_8)) }
+        val data = android.util.Base64.encodeToString(bytes.toByteArray(), android.util.Base64.NO_WRAP)
+        val parts = data.chunked(12_000)
+        val id = at ?: RealTime.now()
+        for ((i, p) in parts.withIndex()) {
+            val ok = PhoneLink.send(
+                org.json.JSONObject().put("t", "report").put("id", id).put("why", reason).put("i", i).put("n", parts.size).put("d", p)
+            )
+            if (!ok) return false
+            Thread.sleep(60)
+        }
+        return true
+    }
+
+    /** Pendrives donde se puede escribir. */
+    fun usbRoots(): List<File> = (File("/storage").listFiles() ?: emptyArray())
+        .filter { it.name != "emulated" && it.name != "self" && it.isDirectory && it.canWrite() }
 
     private fun dirSize(f: File): Long? = try {
         if (!f.exists()) null else f.walkTopDown().filter { it.isFile }.sumOf { it.length() }

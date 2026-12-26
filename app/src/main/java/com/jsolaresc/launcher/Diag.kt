@@ -51,6 +51,7 @@ object Diag {
                 e.printStackTrace(PrintWriter(sw))
                 val f = crashFile(ctx)
                 val old = if (f.exists()) f.readText().takeLast(30_000) else ""
+                Rescue.onCrash(ctx)
                 f.writeText(old + "\n=== ${fmt.format(RealTime.date())} (${BuildConfig.VERSION_NAME}) ===\n" + sw.toString().take(8000))
             } catch (x: Exception) {
             }

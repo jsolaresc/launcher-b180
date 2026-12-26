@@ -34,6 +34,21 @@ jobs:
           cp ohu/build/outputs/apk/release/ohu-release.apk inicio-android-auto.apk
           cp celular/build/outputs/apk/release/celular-release.apk mercedes.apk
 
+      # Clave propia (secreto MERCEDES_KEY). Sin el secreto sale con la de prueba, como antes.
+      - name: Firmar la app del celular
+        env:
+          MERCEDES_KEY: ${{ secrets.MERCEDES_KEY }}
+        run: |
+          if [ -z "$MERCEDES_KEY" ]; then echo "Sin MERCEDES_KEY: queda la clave de prueba"; exit 0; fi
+          printf '%s' "$MERCEDES_KEY" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/clave.pk8"
+          bash tools/firmar.sh mercedes.apk "$RUNNER_TEMP/clave.pk8"
+          rm "$RUNNER_TEMP/clave.pk8"
+
+      - name: Versión anterior, para poder volver
+        env:
+          CARTO_KEY: ${{ secrets.CARTO_KEY }}
+        run: bash tools/anterior.sh ${{ github.run_number }} launcher-b180-anterior.apk
+
       - name: Publicar versión
         uses: softprops/action-gh-release@v2
         with:
@@ -42,6 +57,7 @@ jobs:
           body: ${{ github.event.head_commit.message }}
           files: |
             launcher-b180.apk
+            launcher-b180-anterior.apk
             inicio-android-auto.apk
             mercedes.apk
           make_latest: "true"

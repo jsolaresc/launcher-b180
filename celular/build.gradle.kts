@@ -23,7 +23,8 @@ android {
 
     defaultConfig {
         applicationId = "com.jsolaresc.celular"
-        minSdk = 26
+        // 28: desde ahí Android acepta cambiar la clave de firma sin desinstalar (ver firma/).
+        minSdk = 28
         targetSdk = 34
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
@@ -41,6 +42,9 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         getByName("release") {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("shared")
