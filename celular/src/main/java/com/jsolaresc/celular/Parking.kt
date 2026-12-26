@@ -74,7 +74,8 @@ object Parking {
             val left = px - w / 2
             val top = py - h / 2
             for (tx in (left / 256).toInt()..((left + w) / 256).toInt()) for (ty in (top / 256).toInt()..((top + h) / 256).toInt()) {
-                val bytes = get("https://a.basemaps.cartocdn.com/dark_all/$z/$tx/$ty.png") ?: continue
+                val key = if (BuildConfig.CARTO_KEY.isEmpty()) "" else "?key=" + BuildConfig.CARTO_KEY
+                val bytes = get("https://basemaps.cartocdn.com/dark_all/$z/$tx/$ty.png$key") ?: continue
                 val tile = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
                 c.drawBitmap(tile, (tx * 256 - left).toFloat(), (ty * 256 - top).toFloat(), null)
             }

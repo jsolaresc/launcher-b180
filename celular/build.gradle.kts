@@ -4,6 +4,9 @@ plugins {
 }
 
 // App para el celular: indicaciones de Google Maps, recorrido y "dónde dejé el auto".
+// Misma clave de CARTO que el launcher (secreto CARTO_KEY), para el mapa chico.
+val cartoKey = (System.getenv("CARTO_KEY") ?: rootProject.file("carto.key").takeIf { it.exists() }?.readText() ?: "").trim()
+
 // Ícono propio: si subís celular/icono.png (cuadrado, por ejemplo 512×512) se usa ese.
 val customIcon = file("icono.png")
 val iconRes = layout.buildDirectory.dir("icono").get().asFile
@@ -24,6 +27,7 @@ android {
         targetSdk = 34
         versionCode = buildNumber
         versionName = "0.1.$buildNumber"
+        buildConfigField("String", "CARTO_KEY", "\"$cartoKey\"")
         manifestPlaceholders["appIcon"] = if (customIcon.exists()) "@drawable/icono_propio" else "@drawable/ic_launcher"
     }
 
@@ -44,6 +48,10 @@ android {
     }
 
     sourceSets["main"].res.srcDir(iconRes)
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

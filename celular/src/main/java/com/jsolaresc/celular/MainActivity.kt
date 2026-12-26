@@ -76,6 +76,13 @@ class MainActivity : Activity() {
             }
         }
         Fetcher.maybeRun(this, force = true)
+        // El mapa chico de la versión anterior salió sin clave ("API KEY REQUIRED"): se rehace una vez.
+        getSharedPreferences("celular", MODE_PRIVATE).let { sp ->
+            if (!sp.getBoolean("mapa_con_clave", false)) {
+                Parking.mapFile(this).delete()
+                sp.edit().putBoolean("mapa_con_clave", true).apply()
+            }
+        }
         // Mapa de la ubicación guardada antes de que existiera el mapa chico.
         if (store.parkAt != 0L && !Parking.mapFile(this).exists()) Parking.parked(this)
         render()
@@ -120,7 +127,23 @@ class MainActivity : Activity() {
             visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE
         }
 
-        // Ubicación del auto.
+        // Ubicación del auto. Conectado = el auto está en uso: se muestra eso, no la vieja.
+        if (Link.connected) {
+            findViewById<View>(R.id.park_map).visibility = View.GONE
+            findViewById<TextView>(R.id.park_where).text = "En uso"
+            findViewById<TextView>(R.id.park_when).text = "La ubicación se guarda al apagar el auto."
+            findViewById<View>(R.id.park_walk).visibility = View.GONE
+        } else renderParking()
+
+        // Recorrido: solo si hay uno.
+        findViewById<View>(R.id.dest_card).visibility = if (store.destName != null) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.dest_name).text = store.destName.orEmpty()
+
+        renderSetup()
+        renderMedia()
+    }
+
+    private fun renderParking() {
         val parked = store.parkAt != 0L
         val map = findViewById<android.widget.ImageView>(R.id.park_map)
         val file = Parking.mapFile(this)
@@ -135,13 +158,9 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.park_when).text = if (!parked) "Se guarda al apagar el auto."
         else "Estacionado " + DateUtils.getRelativeTimeSpanString(store.parkAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
         findViewById<View>(R.id.park_walk).visibility = if (parked) View.VISIBLE else View.GONE
+    }
 
-        // Recorrido: solo si hay uno.
-        findViewById<View>(R.id.dest_card).visibility = if (store.destName != null) View.VISIBLE else View.GONE
-        findViewById<TextView>(R.id.dest_name).text = store.destName.orEmpty()
-
-        renderSetup()
-
+    private fun renderMedia() {
         val q = Fetcher.queued(this)
         val r = Fetcher.ready(this)
         findViewById<TextView>(R.id.media_status).text = when {

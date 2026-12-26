@@ -20,6 +20,9 @@ class MapsListener : NotificationListenerService() {
         const val MAPS = "com.google.android.apps.maps"
         @Volatile var active = false
             private set
+        /** Maps tiene una navegación en curso (su notificación está). */
+        @Volatile var navigating = false
+            private set
     }
 
     private var lastSent = ""
@@ -57,6 +60,7 @@ class MapsListener : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (sbn.key == navKey) {
             navKey = null
+            navigating = false
             lastSent = ""
             Link.send(JSONObject().put("t", "nav_end"))
             // Terminaste la navegación en Maps: se va también la línea del estéreo.
@@ -79,6 +83,7 @@ class MapsListener : NotificationListenerService() {
         val sub = e.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty()
         if (title.isBlank() && text.isBlank()) return
         navKey = sbn.key
+        navigating = true
         // La flecha de Maps puede venir como imagen "de hardware", que no se puede leer: se copia.
         val icon = try {
             icon(n)?.let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
@@ -134,7 +139,11 @@ object CarMessages {
         when (m.optString("t")) {
             // Recién conectado: el recorrido se manda con la primera posición del auto.
             "hello" -> {
-                RouteSender.pending = store.destName != null
+                // Un recorrido viejo no se vuelve a mandar: solo si Maps está navegando o es de hace
+                // menos de media hora. Si no, se borra.
+                val fresh = MapsListener.navigating || System.currentTimeMillis() - store.destAt < 30 * 60_000L
+                if (store.destName != null && !fresh) store.clearDest()
+                RouteSender.pending = store.destName != null && fresh
                 Fetcher.flush(ctx)
             }
             "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(ctx, it) }

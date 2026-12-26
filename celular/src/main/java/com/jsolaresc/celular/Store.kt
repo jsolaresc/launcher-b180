@@ -32,9 +32,10 @@ class Store(ctx: Context) {
         set(v) = p.edit().putString("park_addr", v).apply()
 
     fun setDest(name: String, lat: Double, lon: Double) =
-        p.edit().putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat()).apply()
+        p.edit().putLong("dest_at", System.currentTimeMillis()).putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat()).apply()
     fun clearDest() = p.edit().remove("dest_name").remove("dest_lat").remove("dest_lon").apply()
     val destName get() = p.getString("dest_name", null)
+    val destAt get() = p.getLong("dest_at", 0L)
     val destLat get() = p.getFloat("dest_lat", 0f).toDouble()
     val destLon get() = p.getFloat("dest_lon", 0f).toDouble()
 
