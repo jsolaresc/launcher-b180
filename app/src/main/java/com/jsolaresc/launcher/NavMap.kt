@@ -131,8 +131,11 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
     fun setRoute(points: List<GeoPoint>?) {
         routeLine?.let { map.overlays.remove(it) }
         routeCasing?.let { map.overlays.remove(it) }
+        routeDone?.let { map.overlays.remove(it) }
         routeLine = null
         routeCasing = null
+        routeDone = null
+        routePoints = emptyList()
         if (points != null && points.size >= 2) {
             val d = activity.resources.displayMetrics.density
             val casing = org.osmdroid.views.overlay.Polyline(map).apply {
@@ -155,13 +158,54 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
                 outlinePaint.isAntiAlias = true
                 setOnClickListener { _, _, _ -> false }
             }
+            // Lo ya recorrido va en gris, debajo de lo que falta (como Maps).
+            val done = org.osmdroid.views.overlay.Polyline(map).apply {
+                setPoints(listOf(points[0], points[0]))
+                outlinePaint.color = Color.argb(200, 120, 124, 130)
+                outlinePaint.strokeWidth = 6.5f * d
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+                outlinePaint.isAntiAlias = true
+                setOnClickListener { _, _, _ -> false }
+            }
             val at = map.overlays.indexOf(me).coerceAtLeast(0)
             map.overlays.add(at, line)
             map.overlays.add(at, casing)
+            map.overlays.add(at, done)
             routeLine = line
             routeCasing = casing
+            routeDone = done
+            routePoints = points
+            routeIndex = 0
+            lastFix?.let { routeProgress(it) }
         }
         map.invalidate()
+    }
+
+    private var routeDone: org.osmdroid.views.overlay.Polyline? = null
+    private var routePoints: List<GeoPoint> = emptyList()
+    private var routeIndex = 0
+
+    /** Avanza el recorrido: lo que quedó atrás pasa a gris y la línea azul arranca donde estás. */
+    private fun routeProgress(loc: Location) {
+        val pts = routePoints
+        val line = routeLine ?: return
+        if (pts.size < 2) return
+        val here = GeoPoint(loc.latitude, loc.longitude)
+        // Busca el tramo más cercano desde donde se iba (no hacia atrás), en los próximos ~200 puntos.
+        var best = routeIndex
+        var bestD = Double.MAX_VALUE
+        for (i in routeIndex until minOf(pts.size - 1, routeIndex + 200)) {
+            val d = here.distanceToAsDouble(pts[i])
+            if (d < bestD) { bestD = d; best = i }
+        }
+        if (bestD > 60) return // fuera del recorrido: se deja como está (se pide otro)
+        routeIndex = best
+        val remaining = listOf(here) + pts.subList(minOf(best + 1, pts.size - 1), pts.size)
+        val done = pts.subList(0, best + 1) + here
+        line.setPoints(remaining)
+        routeCasing?.setPoints(remaining)
+        routeDone?.setPoints(done)
     }
 
     /** Mientras se elige un lugar, el mapa no sigue al auto. */
@@ -435,6 +479,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
             prevGps = location
         }
         lastFix = location
+        routeProgress(location)
         val fresh = isGps && lastGpsAt != 0L && android.os.SystemClock.elapsedRealtime() - lastGpsAt < 1000
         if (fresh) {
             positionAt = RealTime.now()

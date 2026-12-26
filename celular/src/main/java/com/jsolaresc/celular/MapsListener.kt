@@ -154,6 +154,12 @@ object CarMessages {
             }
             "arrived" -> store.clearDest()
             "gps_ok" -> GpsShare.stop(ctx)
+            // Terminaste el recorrido desde el estéreo.
+            "route_clear" -> {
+                store.clearDest()
+                RouteSender.pending = false
+                Link.refresh()
+            }
             "reroute" -> RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
         }
     }

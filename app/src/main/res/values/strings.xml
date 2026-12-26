@@ -349,4 +349,5 @@
     <string name="gps_phone">GPS del celular</string>
     <string name="update_title">Actualizar el launcher</string>
     <string name="update_done">Launcher actualizado a la versión %1$s</string>
+    <string name="route_end">Terminar recorrido  ✕</string>
 </resources>

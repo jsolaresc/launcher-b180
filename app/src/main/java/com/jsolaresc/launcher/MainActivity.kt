@@ -450,7 +450,12 @@ class MainActivity : Activity() {
     private fun setupPhone() {
         PhoneLink.listeners.add(phoneListener)
         // Mientras el GPS del estéreo engancha, se usa la posición del celular.
-        PhoneLink.onPhoneFix = { loc -> if (!navMap.hasOwnGps()) navMap.onLocationChanged(loc) }
+        PhoneLink.onPhoneFix = { loc ->
+            if (!navMap.hasOwnGps()) {
+                navMap.onLocationChanged(loc)
+                RouteWatch.onFix(loc, android.os.SystemClock.elapsedRealtime())
+            }
+        }
         DestWeather.onChange = { renderDestWeather() }
         renderPhone()
         renderDestWeather()
@@ -470,6 +475,13 @@ class MainActivity : Activity() {
 
     private fun renderPhone() {
         val r = PhoneLink.route
+        findViewById<View>(R.id.route_end)?.apply {
+            visibility = if (r != null) View.VISIBLE else View.GONE
+            setOnClickListener {
+                PhoneLink.clearRoute()
+                PhoneLink.send(org.json.JSONObject().put("t", "route_clear"))
+            }
+        }
         if (r !== routeShown) {
             routeShown = r
             navMap.setRoute(r?.points)

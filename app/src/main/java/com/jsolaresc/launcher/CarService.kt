@@ -36,8 +36,6 @@ class CarService : Service(), LocationListener {
     }
 
     private var lastPosSent = 0L
-    private var offRouteCount = 0
-    private var lastReroute = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -90,45 +88,7 @@ class CarService : Service(), LocationListener {
                     .put("acc", loc.accuracy.toDouble()).put("at", RealTime.now())
             )
         }
-        checkRoute(loc, now)
-    }
-
-    /** Llegaste: se borra la línea. Te saliste de la línea: se le pide al celular otro recorrido. */
-    private fun checkRoute(loc: Location, now: Long) {
-        val route = PhoneLink.route ?: return
-        val here = GeoPoint(loc.latitude, loc.longitude)
-        if (here.distanceToAsDouble(route.dest) < 40) {
-            PhoneLink.clearRoute()
-            PhoneLink.send(JSONObject().put("t", "arrived"))
-            return
-        }
-        if (loc.accuracy > 30 || !loc.hasSpeed() || loc.speed < 2f) return
-        if (distanceToRoute(here, route.points) > 70) offRouteCount++ else offRouteCount = 0
-        if (offRouteCount >= 4 && now - lastReroute > 30_000 && PhoneLink.connected) {
-            lastReroute = now
-            offRouteCount = 0
-            PhoneLink.send(
-                JSONObject().put("t", "reroute").put("lat", loc.latitude).put("lon", loc.longitude)
-                    .put("bearing", if (loc.hasBearing()) loc.bearing.toDouble() else -1.0)
-            )
-            Diag.log("celular", "fuera del recorrido: se pide otro")
-        }
-    }
-
-    private fun distanceToRoute(p: GeoPoint, pts: List<GeoPoint>): Double {
-        // Aproximación plana local (alcanza para decenas de metros).
-        val k = Math.cos(Math.toRadians(p.latitude))
-        var best = Double.MAX_VALUE
-        for (i in 0 until pts.size - 1) {
-            val ax = (pts[i].longitude - p.longitude) * k; val ay = pts[i].latitude - p.latitude
-            val bx = (pts[i + 1].longitude - p.longitude) * k; val by = pts[i + 1].latitude - p.latitude
-            val dx = bx - ax; val dy = by - ay
-            val len = dx * dx + dy * dy
-            val t = if (len == 0.0) 0.0 else (-(ax * dx + ay * dy) / len).coerceIn(0.0, 1.0)
-            val x = ax + t * dx; val y = ay + t * dy
-            best = minOf(best, Math.sqrt(x * x + y * y))
-        }
-        return best * 111_320.0
+        RouteWatch.onFix(loc, now)
     }
 
     @Deprecated("Deprecated in Java")
