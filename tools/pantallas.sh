@@ -96,7 +96,13 @@ for s in pantalla destinos nav sonido musica viaje celular equipo; do
   adb shell input swipe 700 500 700 100 300; sleep 2
   snap e-$n-ajustes-$s-abajo
   cmp -s "$OUT/e-$n-ajustes-$s.png" "$OUT/e-$n-ajustes-$s-abajo.png" && rm "$OUT/e-$n-ajustes-$s-abajo.png"
-  [ $s = viaje ] && { adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.SettingsActivity --es section viaje; sleep 3; tap "Editar"; snap e-$n-ajustes-viaje-editar; }
+  [ $s = viaje ] && { adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.SettingsActivity --es section viaje; sleep 3; tap "Editar"; snap e-$n-ajustes-viaje-editar
+    # La primera vez baja el mapa; la segunda se abre como en el auto: desde la lista y sin conexión.
+    V=$(python3 -c 'import json; print(json.load(open("/tmp/viajes.json"))[2]["s"])')
+    adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.TripActivity --el start $V --ez demo true; sleep 15
+    adb shell am force-stop $CAR; adb shell svc wifi disable; adb shell svc data disable
+    adb shell am start -W -n $CAR/.SettingsActivity --es section viaje; sleep 3; tap "Casa a Trabajo"; sleep 4; snap e-$n-viaje-mapa
+    adb shell svc wifi enable; adb shell svc data enable; sleep 5; }
   n=$((n+1))
 done
 adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$CAR; sleep 3; snap e-24-icono

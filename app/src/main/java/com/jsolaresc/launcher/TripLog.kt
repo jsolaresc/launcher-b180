@@ -5,6 +5,7 @@ import android.location.Location
 import android.os.SystemClock
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 
 /**
  * Historial de viajes del estéreo: fecha, duración, km, desde y hasta. Se arma solo, con el GPS y
@@ -13,6 +14,9 @@ import org.json.JSONObject
  *
  * El estéreo se apaga de golpe con el auto: el viaje abierto se guarda cada 30 s y se cierra solo
  * cuando pasaron [GAP] sin moverse, aunque sea en el próximo arranque.
+ *
+ * El recorrido de cada viaje va en un archivo ([Track]) con la fecha de salida como nombre; al del
+ * viaje abierto solo se le agrega lo nuevo.
  */
 object TripLog {
     data class Entry(
@@ -32,6 +36,8 @@ object TripLog {
     private const val MIN_KM = 0.3
     private const val MAX = 200
     private const val SEND = 100
+    /** Un punto del recorrido cada tantos metros. */
+    private const val STEP_M = 15f
 
     /** Cambió la lista (en cualquier hilo). */
     var onChange: (() -> Unit)? = null
@@ -40,7 +46,32 @@ object TripLog {
     /** Aparte: se escribe cada 30 s y no hace falta reescribir toda la lista. */
     private fun open(ctx: Context) = ctx.getSharedPreferences("trip_open", Context.MODE_PRIVATE)
 
-    private class Open(var startAt: Long, var endAt: Long, var m: Double, val lat: Double, val lon: Double, var lat2: Double, var lon2: Double)
+    private class Open(var startAt: Long, var endAt: Long, var m: Double, val lat: Double, val lon: Double, var lat2: Double, var lon2: Double) {
+        /** El recorrido hasta ahora ([Track]), su último punto y cuánto ya está en el archivo. */
+        val route = StringBuilder()
+        var rLat = 0
+        var rLon = 0
+        var written = 0
+
+        fun point(la: Double, lo: Double) {
+            Track.append(route, rLat, rLon, Track.e5(la), Track.e5(lo))
+            rLat = Track.e5(la)
+            rLon = Track.e5(lo)
+        }
+
+        fun points() = Track.decode(route.toString()) + doubleArrayOf(lat2, lon2)
+    }
+
+    private fun dir(ctx: Context) = File(ctx.filesDir, "recorridos").apply { mkdirs() }
+    private fun routeFile(ctx: Context, start: Long) = File(dir(ctx), "$start.txt")
+    private fun openRoute(ctx: Context) = File(dir(ctx), "abierto.txt")
+
+    private fun openPoints(ctx: Context) = try { Track.decode(openRoute(ctx).readText()) } catch (e: Exception) { emptyList() }
+
+    private fun writeRoute(ctx: Context, start: Long, pts: List<DoubleArray>) {
+        if (pts.size < 3) return
+        try { routeFile(ctx, start).writeText(Track.encode(Track.simplify(pts))) } catch (e: Exception) { }
+    }
 
     // Los tiempos del viaje abierto son del reloj monótono: la fecha del estéreo se corrige en marcha.
     private var cur: Open? = null
@@ -58,13 +89,22 @@ object TripLog {
         if (idle !in -60_000..GAP) {
             // Quedó del encendido anterior: va con las fechas que se guardaron en marcha.
             open(ctx).edit().clear().apply()
-            if (o.getDouble("m") / 1000 >= MIN_KM) store(
-                ctx, read(ctx) + Entry(o.getLong("s"), o.getLong("e"), o.getDouble("m") / 1000, o.getDouble("lat"), o.getDouble("lon"), o.getDouble("lat2"), o.getDouble("lon2"), null, null)
-            )
+            if (o.getDouble("m") / 1000 >= MIN_KM) {
+                val pts = openPoints(ctx)
+                if (pts.isNotEmpty()) writeRoute(ctx, o.getLong("s"), pts + doubleArrayOf(o.getDouble("lat2"), o.getDouble("lon2")))
+                store(
+                    ctx, read(ctx) + Entry(o.getLong("s"), o.getLong("e"), o.getDouble("m") / 1000, o.getDouble("lat"), o.getDouble("lon"), o.getDouble("lat2"), o.getDouble("lon2"), null, null)
+                )
+            }
+            openRoute(ctx).delete()
             return
         }
         val shift = mono() - RealTime.now()
-        cur = Open(o.getLong("s") + shift, o.getLong("e") + shift, o.getDouble("m"), o.getDouble("lat"), o.getDouble("lon"), o.getDouble("lat2"), o.getDouble("lon2"))
+        cur = Open(o.getLong("s") + shift, o.getLong("e") + shift, o.getDouble("m"), o.getDouble("lat"), o.getDouble("lon"), o.getDouble("lat2"), o.getDouble("lon2")).also { t ->
+            openPoints(ctx).ifEmpty { listOf(doubleArrayOf(t.lat, t.lon)) }.forEach { t.point(it[0], it[1]) }
+            // Se reescribe entero la próxima vez: el final pudo quedar cortado.
+            openRoute(ctx).delete()
+        }
     }
 
     @Synchronized
@@ -79,11 +119,18 @@ object TripLog {
         load(ctx)
         closeIfOld(ctx)
         val now = mono()
-        val t = cur ?: Open(now, now, 0.0, from.latitude, from.longitude, 0.0, 0.0).also { cur = it }
+        val t = cur ?: Open(now, now, 0.0, from.latitude, from.longitude, 0.0, 0.0).also {
+            cur = it
+            openRoute(ctx).delete()
+            it.point(from.latitude, from.longitude)
+        }
         t.m += meters
         t.endAt = now
         t.lat2 = loc.latitude
         t.lon2 = loc.longitude
+        val d = FloatArray(1)
+        Location.distanceBetween(t.rLat / 1e5, t.rLon / 1e5, t.lat2, t.lon2, d)
+        if (d[0] >= STEP_M) t.point(t.lat2, t.lon2)
         if (now - savedAt > 30_000) save(ctx)
     }
 
@@ -96,6 +143,11 @@ object TripLog {
             "t", JSONObject().put("s", t.startAt + shift).put("e", t.endAt + shift).put("m", t.m)
                 .put("lat", t.lat).put("lon", t.lon).put("lat2", t.lat2).put("lon2", t.lon2).toString()
         ).apply()
+        if (t.written < t.route.length) try {
+            openRoute(ctx).appendText(t.route.substring(t.written))
+            t.written = t.route.length
+        } catch (e: Exception) {
+        }
     }
 
     private fun entry(t: Open): Entry {
@@ -110,8 +162,11 @@ object TripLog {
         if (idle <= GAP) return
         cur = null
         open(ctx).edit().clear().apply()
+        openRoute(ctx).delete()
         if (t.m / 1000 < MIN_KM) return
-        store(ctx, read(ctx) + entry(t))
+        val e = entry(t)
+        writeRoute(ctx, e.start, t.points())
+        store(ctx, read(ctx) + e)
     }
 
     /** El que está en curso (si ya se movió algo). */
@@ -152,15 +207,43 @@ object TripLog {
 
     private fun store(ctx: Context, l: List<Entry>) {
         val out = JSONArray()
-        l.sortedByDescending { it.start }.take(MAX).forEach { out.put(it.json()) }
+        val kept = l.sortedByDescending { it.start }.take(MAX)
+        kept.forEach { out.put(it.json()) }
         list(ctx).edit().putString("list", out.toString()).apply()
+        // Los recorridos de los viajes que ya no están.
+        val ids = kept.mapTo(HashSet()) { it.start }
+        dir(ctx).listFiles()?.forEach { f -> f.nameWithoutExtension.toLongOrNull()?.let { if (it !in ids) f.delete() } }
         onChange?.invoke()
+    }
+
+    /** El recorrido para dibujar: al menos salida y llegada. */
+    @Synchronized
+    fun route(ctx: Context, t: Entry): List<DoubleArray> {
+        load(ctx)
+        cur?.let { if (same(t, entry(it).start, entry(it).end)) return it.points() }
+        val pts = try { Track.decode(routeFile(ctx, t.start).readText()) } catch (e: Exception) { emptyList() }
+        return if (pts.size > 2) pts else listOf(doubleArrayOf(t.fromLat, t.fromLon), doubleArrayOf(t.toLat, t.toLon))
     }
 
     // ---------- Con el celular ----------
 
-    fun message(ctx: Context): JSONObject = JSONObject().put("t", "trips")
-        .put("items", JSONArray().also { a -> all(ctx).take(SEND).forEach { a.put(it.json()) } })
+    /** "r": este lado tiene el recorrido; el otro lo pide si le falta. */
+    fun message(ctx: Context): JSONObject = JSONObject().put("t", "trips").put("items", JSONArray().also { a ->
+        all(ctx).take(SEND).forEach { a.put(it.json().put("r", if (routeFile(ctx, it.start).exists()) 1 else 0)) }
+    })
+
+    fun routeMessage(ctx: Context, start: Long): JSONObject? {
+        val t = all(ctx).firstOrNull { it.start == start } ?: return null
+        val p = try { routeFile(ctx, start).readText() } catch (e: Exception) { return null }
+        return t.json().put("t", "trip_route").put("p", p)
+    }
+
+    /** El recorrido que tenía el celular (un viaje que este estéreo no contó). */
+    @Synchronized
+    fun onRoute(ctx: Context, m: JSONObject) {
+        val t = read(ctx).firstOrNull { same(it, m.getLong("s"), m.getLong("e")) } ?: return
+        if (!routeFile(ctx, t.start).exists()) writeRoute(ctx, t.start, Track.decode(m.getString("p")))
+    }
 
     /** Se pisan en el tiempo: es el mismo viaje, visto por las dos apps. */
     private fun same(a: Entry, s: Long, e: Long) = a.start < e && s < a.end
@@ -196,6 +279,15 @@ object TripLog {
             )
         }
         if (mine != before) store(ctx, mine)
+        val ask = JSONArray()
+        val items = m.optJSONArray("items") ?: return
+        for (i in 0 until items.length()) {
+            val o = items.getJSONObject(i)
+            if (o.optInt("r") != 1) continue
+            val t = mine.firstOrNull { same(it, o.getLong("s"), o.getLong("e")) } ?: continue
+            if (!routeFile(ctx, t.start).exists()) ask.put(o.getLong("s"))
+        }
+        if (ask.length() > 0) PhoneLink.background { PhoneLink.send(JSONObject().put("t", "trip_get").put("ids", ask)) }
     }
 
     // ---------- Para mostrar ----------

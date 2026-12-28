@@ -41,5 +41,5 @@ Cada versión nueva se instala encima de la anterior: no hace falta desinstalar.
   deja instalar un número más bajo. La usa "Volver a la versión anterior" (Ajustes → Equipo).
 - `tools/prueba.sh` prueba las dos apps conectadas en el emulador (Actions → Capturas de pantalla).
 - `tools/icono.py` arma el ícono de las dos apps y el QR de Ajustes → Celular.
-- Los viajes se guardan en el estéreo y en el celular, y se igualan por Bluetooth al conectarse.
+- Los viajes se guardan en el estéreo y en el celular, y se igualan por Bluetooth al conectarse. Cada uno guarda su recorrido.
 - GitHub Actions compila cada push a `main` y publica el APK en Releases.

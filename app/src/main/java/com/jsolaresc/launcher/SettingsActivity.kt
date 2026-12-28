@@ -819,7 +819,7 @@ class SettingsActivity : Activity() {
         }
     }
 
-    // ---------- Viajes y service ----------
+    // ---------- Viajes (y service) ----------
 
     private val esAr = Locale("es", "AR")
     private fun fmtKm(km: Double) = String.format(esAr, "%,d", Math.round(km))
@@ -1001,7 +1001,16 @@ class SettingsActivity : Activity() {
                 )
             )
             row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(text(getString(R.string.service_km, String.format(esAr, if (t.km < 100) "%.1f" else "%,.0f", t.km)), 14f, R.color.text).apply { setPadding((10 * d).toInt(), 0, 0, 0) })
+            row.addView(text(getString(R.string.service_km, String.format(esAr, if (t.km < 100) "%.1f" else "%,.0f", t.km)), 14f, R.color.text).apply { setPadding((10 * d).toInt(), 0, (8 * d).toInt(), 0) })
+            row.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_back)
+                rotation = 180f
+                imageTintList = getColorStateList(R.color.muted)
+            }, LinearLayout.LayoutParams((14 * d).toInt(), (14 * d).toInt()))
+            row.isClickable = true
+            row.setOnClickListener {
+                startActivity(Intent(this, TripActivity::class.java).putExtra(TripActivity.START, t.start).putExtra(TripActivity.TITLE, title))
+            }
             list.addView(row)
         }
         if (more) list.addView(text(getString(R.string.trips_more), 12f, R.color.accent).apply {

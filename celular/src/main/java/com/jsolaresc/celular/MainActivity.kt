@@ -86,8 +86,7 @@ class MainActivity : Activity() {
                 sp.edit().putBoolean("mapa_con_clave", true).apply()
             }
         }
-        // Mapa de la ubicación guardada antes de que existiera el mapa chico.
-        if (store.parkAt != 0L && !Parking.mapFile(this).exists()) Parking.parked(this)
+        Parking.fillMap(this)
         render()
     }
 

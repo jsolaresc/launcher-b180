@@ -71,6 +71,41 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         }
         val LIGHT_TILES = CartoTiles("CartoVoyager2", "rastertiles/voyager")
 
+        /** Teselas, contraste y nombres de calles: igual en el mapa del inicio y en el de un viaje. */
+        fun dress(map: MapView, ctx: Context) {
+            val app = ctx.applicationContext
+            val night = Theme.isNight(ctx)
+            // Con calles-amba cargado, los nombres los dibuja el launcher (derechos y grandes):
+            // las teselas van sin nombres. Sin ese archivo, se usan los nombres de CARTO.
+            val ownLabels = Roads.available(ctx)
+            val tiles = when {
+                night -> DARK_TILES
+                ownLabels -> LIGHT_BASE
+                else -> LIGHT_TILES
+            }
+            // Proveedor propio para poder no guardar lo recorrido (opción en Ajustes).
+            map.tileProvider = MapTileProviderBasic(app, tiles, TileCache(app))
+            map.setTileSource(tiles)
+            if (night) {
+                map.overlayManager.tilesOverlay.setColorFilter(contrast(1.8f, -8f, 0.6f))
+                // Mientras carga, fondo oscuro (el gris de osmdroid, con más contraste, quedaba blanco).
+                map.overlayManager.tilesOverlay.loadingBackgroundColor = Color.rgb(12, 12, 12)
+                map.overlayManager.tilesOverlay.loadingLineColor = Color.rgb(12, 12, 12)
+            }
+            if (ownLabels) {
+                map.overlays.add(0, StreetLabels(app, night))
+            } else if (night) {
+                val labels = TilesOverlay(
+                    MapTileProviderBasic(app, DARK_LABELS, TileCache(app)),
+                    app
+                )
+                labels.loadingBackgroundColor = Color.TRANSPARENT
+                labels.loadingLineColor = Color.TRANSPARENT
+                labels.setColorFilter(contrast(1.6f, 0f, 1f))
+                map.overlays.add(0, labels)
+            }
+        }
+
         /** Debe llamarse antes de inflar el layout que contiene el MapView. */
         fun configure(ctx: Context) {
             val base = File(ctx.filesDir, "osmdroid")
@@ -220,36 +255,7 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
     }
 
     init {
-        val night = Theme.isNight(activity)
-        // Con calles-amba cargado, los nombres los dibuja el launcher (derechos y grandes):
-        // las teselas van sin nombres. Sin ese archivo, se usan los nombres de CARTO.
-        val ownLabels = Roads.available(activity)
-        val tiles = when {
-            night -> DARK_TILES
-            ownLabels -> LIGHT_BASE
-            else -> LIGHT_TILES
-        }
-        // Proveedor propio para poder no guardar lo recorrido (opción en Ajustes).
-        map.tileProvider = MapTileProviderBasic(activity.applicationContext, tiles, TileCache(activity.applicationContext))
-        map.setTileSource(tiles)
-        if (night) {
-            map.overlayManager.tilesOverlay.setColorFilter(contrast(1.8f, -8f, 0.6f))
-            // Mientras carga, fondo oscuro (el gris de osmdroid, con más contraste, quedaba blanco).
-            map.overlayManager.tilesOverlay.loadingBackgroundColor = Color.rgb(12, 12, 12)
-            map.overlayManager.tilesOverlay.loadingLineColor = Color.rgb(12, 12, 12)
-        }
-        if (ownLabels) {
-            map.overlays.add(0, StreetLabels(activity.applicationContext, night))
-        } else if (night) {
-            val labels = TilesOverlay(
-                MapTileProviderBasic(activity.applicationContext, DARK_LABELS, TileCache(activity.applicationContext)),
-                activity.applicationContext
-            )
-            labels.loadingBackgroundColor = Color.TRANSPARENT
-            labels.loadingLineColor = Color.TRANSPARENT
-            labels.setColorFilter(contrast(1.6f, 0f, 1f))
-            map.overlays.add(0, labels)
-        }
+        dress(map, activity)
         map.setMultiTouchControls(true)
         map.zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
         map.isTilesScaledToDpi = true

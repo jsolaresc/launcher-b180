@@ -296,7 +296,7 @@
     <string name="dest_weather">%1$s %2$s · %3$d°%4$s</string>
     <string name="dest_rain">· lluvia %1$d%%</string>
     <string name="service_due_title">Te toca el service</string>
-    <string name="service_due_text">Hiciste %1$s km desde el último (es cada %2$s km). Cuando lo hagas, marcalo en Ajustes → Viajes y service.</string>
+    <string name="service_due_text">Hiciste %1$s km desde el último (es cada %2$s km). Cuando lo hagas, marcalo en Ajustes → Viajes.</string>
     <string name="ok">OK</string>
     <string name="dest_generic">Destino</string>
     <string name="service_done_button">Hice el service</string>
@@ -323,7 +323,7 @@
     <string name="menu_sound">Sonido</string>
     <string name="menu_map">Mapa</string>
     <string name="menu_music">Portadas</string>
-    <string name="menu_trip">Viajes y service</string>
+    <string name="menu_trip">Viajes</string>
     <string name="menu_phone">Celular</string>
     <string name="menu_device">Equipo</string>
     <string name="style_sport">Deportivo</string>
@@ -373,6 +373,12 @@
     <string name="trip_unnamed">Viaje</string>
     <string name="trip_from_to">%1$s a %2$s</string>
     <string name="trip_now_title">En curso</string>
+    <string name="trip_start">Salida</string>
+    <string name="trip_end">Llegada</string>
+    <string name="trip_time">Duración</string>
+    <string name="trip_speed">Promedio</string>
+    <string name="trip_kmh">%1$d km/h</string>
+    <string name="trip_no_route">Sin recorrido guardado</string>
     <string name="trip_detail">%1$s · %2$s a %3$s · %4$s</string>
     <string name="service_label">Faltan para el service</string>
     <string name="service_label_over">Service pasado por</string>

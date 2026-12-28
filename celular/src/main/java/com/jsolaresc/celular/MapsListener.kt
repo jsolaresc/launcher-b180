@@ -218,6 +218,8 @@ object CarMessages {
                 Link.refresh()
             }
             "trips" -> m.optJSONArray("items")?.let { Trips.onStereo(ctx, it) }
+            "trip_get" -> Trips.sendRoutes(ctx, m.getJSONArray("ids"))
+            "trip_route" -> Trips.onRoute(ctx, m)
             "space" -> { store.space = m.toString(); Link.refresh() }
             "gps_ok" -> GpsShare.stop(ctx)
             // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;

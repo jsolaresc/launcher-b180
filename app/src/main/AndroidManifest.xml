@@ -74,6 +74,12 @@
             android:screenOrientation="sensorLandscape" />
 
         <activity
+            android:name=".TripActivity"
+            android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape" />
+
+        <activity
             android:name=".SettingsActivity"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation"
             android:exported="false"

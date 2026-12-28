@@ -157,29 +157,78 @@ object Trips {
     /** Los borrados acá (desde, hasta): el estéreo los saca y no vuelven. */
     private fun deleted(ctx: Context) = try { JSONArray(p(ctx).getString("borrados", null) ?: "[]") } catch (e: Exception) { JSONArray() }
 
-    /** Los viajes que contó el estéreo: se suman los que se hicieron sin este celular. */
+    /**
+     * Los viajes que contó el estéreo: se suman los que se hicieron sin este celular. El recorrido se
+     * pide aparte: el de esos, y el de los que acá quedaron a medias (el celular se conectó más tarde).
+     */
     fun onStereo(ctx: Context, items: JSONArray) = run(ctx) { app ->
         load(app)
-        val known = ArrayList(all(app).map { it.id to it.end })
-        cur?.let { known.add(it.getLong("start") to it.getLong("end")) }
-        val del = deleted(app)
-        for (i in 0 until del.length()) del.getJSONArray(i).let { known.add(it.getLong(0) to it.getLong(1)) }
+        val mine = all(app)
+        val skip = busy(app)
+        val ask = JSONArray()
         var n = 0
         for (i in 0 until items.length()) {
             val o = items.getJSONObject(i)
             val s = o.getLong("s")
             val e = o.getLong("e")
-            if (known.any { s < it.second && it.first < e }) continue
-            val t = JSONObject().put("start", s).put("end", e).put("km", o.getDouble("km"))
-                .put("pts", JSONArray().put(o.getJSONArray("a")).put(o.getJSONArray("b")))
-            File(dir(app), "$s.json").writeText(t.toString())
-            n++
+            if (skip.any { s < it.second && it.first < e }) continue
+            val same = mine.filter { s < it.end && it.id < e }
+            if (same.isEmpty()) {
+                val t = JSONObject().put("start", s).put("end", e).put("km", o.getDouble("km"))
+                    .put("pts", JSONArray().put(o.getJSONArray("a")).put(o.getJSONArray("b")))
+                File(dir(app), "$s.json").writeText(t.toString())
+                n++
+            }
+            if (o.optInt("r") == 1 && (same.all { it.pts.size < 3 } || o.getDouble("km") > same.sumOf { it.km } * 1.1 + 0.3)) ask.put(s)
         }
         send(app)
+        if (ask.length() > 0) Link.send(JSONObject().put("t", "trip_get").put("ids", ask))
         if (n > 0) {
             Link.refresh()
             fillNames(app)
         }
+    }
+
+    /** Lo que no se toca con lo que manda el estéreo: el viaje en curso y los borrados. */
+    private fun busy(ctx: Context): List<Pair<Long, Long>> {
+        val del = deleted(ctx)
+        return listOfNotNull(cur?.let { it.getLong("start") to it.getLong("end") }) +
+            (0 until del.length()).map { i -> del.getJSONArray(i).let { it.getLong(0) to it.getLong(1) } }
+    }
+
+    /** Un viaje del estéreo con su recorrido: reemplaza a lo que había acá de ese rato. */
+    fun onRoute(ctx: Context, m: JSONObject) = run(ctx) { app ->
+        load(app)
+        val s = m.getLong("s")
+        val e = m.getLong("e")
+        val pts = Track.decode(m.getString("p"))
+        if (pts.size < 3 || busy(app).any { s < it.second && it.first < e }) return@run
+        val o = JSONObject().put("start", s).put("end", e).put("km", m.getDouble("km"))
+            .put("pts", JSONArray().also { a -> pts.forEach { a.put(pt(it[0], it[1])) } })
+        val old = all(app).filter { s < it.end && it.id < e }.sortedBy { it.id }
+        fun near(a: DoubleArray, b: DoubleArray) = FloatArray(1).also { Location.distanceBetween(a[0], a[1], b[0], b[1], it) }[0] < 300
+        old.firstOrNull()?.let { t -> if (t.from != null && near(t.pts.first(), pts.first())) o.put("from", t.from) }
+        old.lastOrNull()?.let { t -> if (t.to != null && near(t.pts.last(), pts.last())) o.put("to", t.to) }
+        File(dir(app), "$s.json").writeText(o.toString())
+        old.forEach { if (it.id != s) File(dir(app), "${it.id}.json").delete() }
+        Link.refresh()
+        fillNames(app)
+    }
+
+    /** Los recorridos que le faltan al estéreo. */
+    fun sendRoutes(ctx: Context, ids: JSONArray) = run(ctx) { app ->
+        for (i in 0 until ids.length()) {
+            val t = one(app, ids.getLong(i)) ?: continue
+            Link.send(
+                JSONObject().put("t", "trip_route").put("s", t.id).put("e", t.end).put("km", t.km)
+                    .put("p", Track.encode(Track.simplify(t.pts)))
+            )
+        }
+    }
+
+    /** Con Wi-Fi: deja bajado el mapa de los últimos viajes, para verlos después sin gastar datos. */
+    fun prepareMaps(ctx: Context) = run(ctx) { app ->
+        for (t in all(app).take(20)) if (Fetcher.onWifi(app)) StaticMap.track(app, t.pts)
     }
 
     private fun send(ctx: Context) {
@@ -188,7 +237,7 @@ object Trips {
         for (t in all(ctx).take(100)) a.put(
             JSONObject().put("s", t.id).put("e", t.end).put("km", Math.round(t.km * 100) / 100.0)
                 .put("a", pt(t.pts.first()[0], t.pts.first()[1])).put("b", pt(t.pts.last()[0], t.pts.last()[1]))
-                .put("from", t.from.orEmpty()).put("to", t.to.orEmpty())
+                .put("from", t.from.orEmpty()).put("to", t.to.orEmpty()).put("r", if (t.pts.size > 2) 1 else 0)
         )
         Link.send(JSONObject().put("t", "trips_set").put("items", a).put("del", deleted(ctx)))
     }
@@ -257,14 +306,14 @@ class TripsActivity : Page() {
 
 class TripActivity : Page() {
     private val work = Executors.newSingleThreadExecutor()
-    private var map: android.graphics.Bitmap? = null
+    private var map: StaticMap.Image? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setup("Viaje")
         val t = Trips.one(this, intent.getLongExtra("id", 0)) ?: return finish()
         work.execute {
-            val b = try { StaticMap.track(t.pts) } catch (e: Exception) { null }
+            val b = try { StaticMap.track(this, t.pts) } catch (e: Exception) { null }
             runOnUiThread { map = b; if (!isFinishing) render() }
         }
     }
@@ -273,11 +322,12 @@ class TripActivity : Page() {
         val t = Trips.one(this, intent.getLongExtra("id", 0)) ?: return
         body.removeAllViews()
         body.addView(ImageView(this).apply {
-            setImageBitmap(map)
+            setImageBitmap(map?.bitmap)
             setBackgroundColor(getColor(R.color.card))
             scaleType = ImageView.ScaleType.CENTER_CROP
             contentDescription = "Recorrido del viaje"
         }, LinearLayout.LayoutParams(-1, px(320)))
+        if (map?.complete == false) note("El mapa se baja con Wi-Fi.")
         val f = DateUtils.FORMAT_SHOW_TIME
         row("Salida", t.from, DateUtils.formatDateTime(this, t.id, f))
         row("Llegada", t.to, DateUtils.formatDateTime(this, t.end, f))

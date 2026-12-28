@@ -12,8 +12,8 @@ PORT = 18180
 what = sys.argv[1]
 
 
-def send(s, **m):
-    s.sendall((json.dumps(m) + "\n").encode())
+def send(sock, **m):
+    sock.sendall((json.dumps(m) + "\n").encode())
 
 
 def wait(s, seconds, on=lambda m: None):
@@ -54,7 +54,14 @@ else:
         send(s, t="time", ms=int(time.time() * 1000))
         send(s, t="trips_set", items=json.load(open("/tmp/viajes.json")), **{"del": []})
         send(s, t="service_set", id=1, every=10000, at=-6380.0)
-        wait(s, 5)
+        rec = json.load(open("/tmp/recorridos.json"))
+
+        def pedido(m):
+            for v in json.load(open("/tmp/viajes.json")):
+                if m.get("t") == "trip_get" and v["s"] in m["ids"]:
+                    send(s, t="trip_route", s=v["s"], e=v["e"], km=v["km"], p=rec[str(v["s"])])
+
+        wait(s, 8, pedido)
     elif what == "version":
         data = open(sys.argv[2], "rb").read()
         send(s, t="apk_offer", v=106, name="0.1.106",
