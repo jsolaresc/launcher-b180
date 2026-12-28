@@ -58,7 +58,7 @@ class GpsShare : Service(), LocationListener {
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "GPS para el auto", NotificationManager.IMPORTANCE_MIN))
         val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_pin)
+            .setSmallIcon(R.drawable.ic_estrella)
             .setContentTitle("Pasándole el GPS al auto")
             .setOngoing(true)
             .build()

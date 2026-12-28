@@ -310,7 +310,7 @@ class StartReceiver : BroadcastReceiver() {
         nm.createNotificationChannel(NotificationChannel("version", "Actualizaciones", NotificationManager.IMPORTANCE_LOW))
         val open = PendingIntent.getActivity(context, 9, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(
-            9, Notification.Builder(context, "version").setSmallIcon(R.drawable.ic_pin)
+            9, Notification.Builder(context, "version").setSmallIcon(R.drawable.ic_estrella)
                 .setContentTitle("Mercedes se actualizó a la ${BuildConfig.VERSION_NAME}")
                 .setContentIntent(open).setAutoCancel(true).build()
         )

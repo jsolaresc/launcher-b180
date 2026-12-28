@@ -70,7 +70,7 @@ object Parking {
         val walk = PendingIntent.getActivity(ctx, 5, walkIntent(s.parkLat, s.parkLon), flags)
         val time = java.text.SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date(s.parkAt))
         val b = Notification.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_pin)
+            .setSmallIcon(R.drawable.ic_estrella)
             .setContentTitle("Ubicación del auto")
             .setContentText(listOfNotNull(s.parkAddress, ParkExtras.note(ctx), "Estacionado a las $time").joinToString(" · "))
             .setContentIntent(map)

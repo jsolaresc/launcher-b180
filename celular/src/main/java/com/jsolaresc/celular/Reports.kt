@@ -74,7 +74,7 @@ object Reports {
         nm.createNotificationChannel(NotificationChannel("reportes", "Reportes del estéreo", NotificationManager.IMPORTANCE_DEFAULT))
         val pi = PendingIntent.getActivity(ctx, 10, Intent(ctx, ReportsActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         nm.notify(
-            10, Notification.Builder(ctx, "reportes").setSmallIcon(R.drawable.ic_pin)
+            10, Notification.Builder(ctx, "reportes").setSmallIcon(R.drawable.ic_estrella)
                 .setContentTitle("Se cortó la música en el auto")
                 .setContentText("El estéreo guardó un reporte. Tocá para compartirlo.")
                 .setContentIntent(pi).setAutoCancel(true).build()

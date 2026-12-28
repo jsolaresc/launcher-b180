@@ -96,7 +96,7 @@ object Service {
         val open = PendingIntent.getActivity(ctx, 12, Intent(ctx, ServiceActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         try {
             nm.notify(
-                12, Notification.Builder(ctx, "service").setSmallIcon(R.drawable.ic_pin)
+                12, Notification.Builder(ctx, "service").setSmallIcon(R.drawable.ic_estrella)
                     .setContentTitle(if (s.left > 0) "Faltan ${km(s.left)} para el service" else "Toca hacer el service")
                     .setContentText("${km(s.since)} desde el último")
                     .setContentIntent(open).setAutoCancel(true).build()
