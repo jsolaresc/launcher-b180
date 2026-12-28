@@ -33,7 +33,7 @@ object Navigate {
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Navegar desde el auto", NotificationManager.IMPORTANCE_HIGH))
         val pi = PendingIntent.getActivity(ctx, 3, intent(lat, lon), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_pin)
+            .setSmallIcon(R.drawable.ic_estrella)
             .setContentTitle("Navegar a $name")
             .setContentText("Tocá para abrir Google Maps")
             .setContentIntent(pi)

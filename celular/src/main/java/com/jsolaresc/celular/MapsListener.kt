@@ -178,6 +178,7 @@ object CarMessages {
                 if (store.destName != null && !fresh) store.clearDest()
                 RouteSender.pending = store.destName != null && fresh
                 Fetcher.flush(ctx)
+                Service.push(ctx)
                 Link.send(JSONObject().put("t", "space_get"))
             }
             "missing" -> m.optJSONArray("items")?.let { Fetcher.enqueue(ctx, it) }
@@ -212,9 +213,13 @@ object CarMessages {
             "car" -> {
                 store.carStats = m.toString()
                 Trips.onTotal(ctx, m.optDouble("total", 0.0))
+                Service.onCar(ctx, m)
                 CarWidget.update(ctx)
                 Link.refresh()
             }
+            "trips" -> m.optJSONArray("items")?.let { Trips.onStereo(ctx, it) }
+            "trip_get" -> Trips.sendRoutes(ctx, m.getJSONArray("ids"))
+            "trip_route" -> Trips.onRoute(ctx, m)
             "space" -> { store.space = m.toString(); Link.refresh() }
             "gps_ok" -> GpsShare.stop(ctx)
             // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;

@@ -42,6 +42,20 @@ object Parking {
         }
     }
 
+    /** Lo que faltó al estacionar: la dirección (sin señal, en una cochera) y el mapa chico (sin Wi-Fi). */
+    fun fillMap(ctx: Context) {
+        val app = ctx.applicationContext
+        val s = Store(app)
+        if (s.parkAt == 0L) return
+        val map = !mapFile(app).exists() && Fetcher.onWifi(app)
+        if (!map && s.parkAddress != null) return
+        work.execute {
+            if (s.parkAddress == null) address(app, s.parkLat, s.parkLon)?.let { s.parkAddress = it }
+            if (map) renderMap(app, s.parkLat, s.parkLon)
+            Link.refresh()
+        }
+    }
+
     @Suppress("DEPRECATION")
     fun address(ctx: Context, lat: Double, lon: Double): String? = try {
         Geocoder(ctx, Locale("es", "AR")).getFromLocation(lat, lon, 1)?.firstOrNull()?.let { a ->
@@ -54,8 +68,10 @@ object Parking {
 
     private fun renderMap(ctx: Context, lat: Double, lon: Double) {
         try {
-            val map = StaticMap.point(lat, lon)
-            mapFile(ctx).outputStream().use { map.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val map = StaticMap.point(ctx, lat, lon)
+            // Sin Wi-Fi puede faltar el mapa: mejor nada que el de antes o uno a medias.
+            if (!map.complete) mapFile(ctx).delete()
+            else mapFile(ctx).outputStream().use { map.bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } catch (e: Exception) {
         }
     }
@@ -70,7 +86,7 @@ object Parking {
         val walk = PendingIntent.getActivity(ctx, 5, walkIntent(s.parkLat, s.parkLon), flags)
         val time = java.text.SimpleDateFormat("HH:mm", Locale.US).format(java.util.Date(s.parkAt))
         val b = Notification.Builder(ctx, CHANNEL)
-            .setSmallIcon(R.drawable.ic_pin)
+            .setSmallIcon(R.drawable.ic_estrella)
             .setContentTitle("Ubicación del auto")
             .setContentText(listOfNotNull(s.parkAddress, ParkExtras.note(ctx), "Estacionado a las $time").joinToString(" · "))
             .setContentIntent(map)

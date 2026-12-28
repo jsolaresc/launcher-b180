@@ -10,4 +10,5 @@
     <color name="muted">#8E959F</color>
     <color name="accent">#00ADEF</color>
     <color name="accent_dim">#0B2633</color>
+    <color name="warn">#F2A33A</color>
 </resources>

@@ -96,8 +96,16 @@ for s in pantalla destinos nav sonido musica viaje celular equipo; do
   adb shell input swipe 700 500 700 100 300; sleep 2
   snap e-$n-ajustes-$s-abajo
   cmp -s "$OUT/e-$n-ajustes-$s.png" "$OUT/e-$n-ajustes-$s-abajo.png" && rm "$OUT/e-$n-ajustes-$s-abajo.png"
+  [ $s = viaje ] && { adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.SettingsActivity --es section viaje; sleep 3; tap "Editar"; snap e-$n-ajustes-viaje-editar
+    # La primera vez baja el mapa; la segunda se abre como en el auto: desde la lista y sin conexión.
+    V=$(python3 -c 'import json; print(json.load(open("/tmp/viajes.json"))[2]["s"])')
+    adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.TripActivity --el start $V --ez demo true; sleep 15
+    adb shell am force-stop $CAR; adb shell svc wifi disable; adb shell svc data disable
+    adb shell am start -W -n $CAR/.SettingsActivity --es section viaje; sleep 3; tap "Casa a Trabajo"; sleep 4; snap e-$n-viaje-mapa
+    adb shell svc wifi enable; adb shell svc data enable; sleep 5; }
   n=$((n+1))
 done
+adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$CAR; sleep 3; snap e-24-icono
 adb shell am force-stop $CAR
 adb shell am start -W -n $CAR/.SpaceActivity; sleep 5; snap e-22-espacio
 # Pantalla de rescate: tres cierres seguidos y la versión anterior guardada.
@@ -130,6 +138,8 @@ adb shell input swipe 540 400 540 2200 200; sleep 1; adb shell input swipe 540 4
 tap "Nota"; snap c-03-nota; adb shell input keyevent BACK; adb shell input keyevent BACK; sleep 1
 adb shell am start -W -n $TEL/.MainActivity; sleep 2
 tap "Alarma"; snap c-04-alarma; adb shell input keyevent BACK; sleep 1
+ver ServiceActivity c-04b-service
+adb shell am start -W -n $TEL/.MainActivity
 ver TripsActivity c-05-viajes
 ID=$(ls /tmp/datos/files/viajes | sort | tail -1 | tr -dc 0-9)
 ver TripActivity c-06-viaje --el id "$ID"; sleep 8; snap c-06-viaje
@@ -148,6 +158,9 @@ adb reverse tcp:18180 tcp:18180
 (timeout 90 python3 "$AQUI/enlace.py" estereo &)
 adb shell am force-stop $TEL; adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
 adb shell am start -W -n $TEL/.MainActivity; sleep 20; snap c-15-conectado
+adb shell input swipe 540 1900 540 700 500; sleep 2; snap c-15-conectado-abajo
+adb shell cmd statusbar expand-notifications; sleep 3; snap c-16-aviso-service; adb shell cmd statusbar collapse
+adb shell am start -W -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$TEL; sleep 3; snap c-17-icono
 fi
 
 adb logcat -d -b crash > "$OUT/crash.txt"

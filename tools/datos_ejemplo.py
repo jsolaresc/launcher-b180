@@ -44,7 +44,24 @@ def route(a, b):
         return [list(a), list(b)], 5.0, 18
 
 
+def polyline(pts):
+    """Igual que Track.kt de las dos apps."""
+    out, last = "", (0, 0)
+    for p in pts:
+        p = (round(p[0] * 1e5), round(p[1] * 1e5))
+        for d in (p[0] - last[0], p[1] - last[1]):
+            v = ~(d << 1) if d < 0 else d << 1
+            while v >= 0x20:
+                out += chr((0x20 | (v & 0x1F)) + 63)
+                v >>= 5
+            out += chr(v + 63)
+        last = p
+    return out
+
+
 casa, trabajo, gym, mama = [(p["lat"], p["lon"]) for p in places[:4]]
+viajes = []
+recorridos = {}
 for a, b, f, t, ago in [
     (casa, mama, "Av. Directorio 1240, Caballito", "Av. Rivadavia 6900, Flores", 95 * MIN),
     (trabajo, casa, "Av. Corrientes 1100, San Nicolás", "Av. Directorio 1240, Caballito", DAY + 3 * 60 * MIN),
@@ -55,6 +72,8 @@ for a, b, f, t, ago in [
     start = now - ago
     json.dump({"start": start, "end": start + int(mins * 1.5 * MIN), "km": round(km, 2), "pts": pts, "from": f, "to": t},
               open(f"{OUT}/files/viajes/{start}.json", "w"))
+    viajes.append({"s": start, "e": start + int(mins * 1.5 * MIN), "km": round(km, 2), "a": pts[0], "b": pts[-1], "from": f, "to": t, "r": 1})
+    recorridos[start] = polyline(pts)
 
 for name, ago in (("reporte-corte-2026-12-24-1932.txt", 2 * DAY), ("reporte-2026-12-26-0905.txt", 60 * MIN)):
     p = f"{OUT}/files/reportes/{name}"
@@ -85,3 +104,5 @@ prefs("destinos", base=json.dumps(places))
 prefs("estacionado", note="Piso -2, cochera 14", until=now + 80 * MIN, lat=mama[0], lon=mama[1])
 json.dump(car, open("/tmp/auto.json", "w"))
 json.dump(places, open("/tmp/destinos.json", "w"))
+json.dump(viajes, open("/tmp/viajes.json", "w"))
+json.dump(recorridos, open("/tmp/recorridos.json", "w"))

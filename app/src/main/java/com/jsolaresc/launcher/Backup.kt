@@ -7,11 +7,11 @@ import java.io.File
 
 /**
  * Copia de seguridad de los ajustes en el pendrive (b180-ajustes.json): tema, estilo, barra,
- * destinos, radios, alertas, zonas guardadas y km del service. No guarda portadas, letras ni mapas.
+ * destinos, radios, alertas, zonas guardadas, km del service y viajes. No guarda portadas, letras ni mapas.
  */
 object Backup {
     const val FILE = "b180-ajustes.json"
-    private val PREFS = listOf("settings", "alerts", "stations", "offline_areas", "trip", "places")
+    private val PREFS = listOf("settings", "alerts", "stations", "offline_areas", "trip", "trips", "places")
 
     fun export(ctx: Context): String {
         Trip.save(ctx)
@@ -71,5 +71,6 @@ object Backup {
             ed.commit()
         }
         Trip.reload()
+        TripLog.reload()
     }
 }

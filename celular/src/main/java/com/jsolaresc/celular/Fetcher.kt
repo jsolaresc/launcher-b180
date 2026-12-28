@@ -69,6 +69,8 @@ object Fetcher {
             if (!onWifi(app)) return@execute
             // Solo cuenta como "ya corrió" si de verdad había Wi-Fi.
             lastRun = System.currentTimeMillis()
+            Parking.fillMap(app)
+            Trips.prepareMaps(app)
             running = true
             Link.refresh()
             try {

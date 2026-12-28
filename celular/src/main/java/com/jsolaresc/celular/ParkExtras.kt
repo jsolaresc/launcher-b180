@@ -100,7 +100,7 @@ class ParkAlarm : BroadcastReceiver() {
         val s = Store(ctx)
         val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open = PendingIntent.getActivity(ctx, 23, Intent(ctx, MainActivity::class.java), flags)
-        val b = Notification.Builder(ctx, "medido").setSmallIcon(R.drawable.ic_pin)
+        val b = Notification.Builder(ctx, "medido").setSmallIcon(R.drawable.ic_estrella)
             .setContentTitle(if (intent.getIntExtra("n", 2) == 1) "El estacionamiento vence a las ${ParkExtras.clock(at)}" else "Venció el estacionamiento")
             .setContentText(listOfNotNull(s.parkAddress, ParkExtras.note(ctx)).joinToString(" · "))
             .setCategory(Notification.CATEGORY_ALARM)

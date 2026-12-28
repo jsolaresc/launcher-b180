@@ -72,6 +72,30 @@ adb shell appops set $TEL REQUEST_INSTALL_PACKAGES allow
 adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
 car
 adb shell am force-stop $CAR
+# Le faltan 980 km para el service, y un viaje de ayer hecho sin el celular que quedó abierto al apagar.
+AYER=$(( ($(date +%s) - 86400) * 1000 ))
+U=$(adb shell stat -c %U /data/data/$CAR | tr -d '\r')
+pref() { # pref <nombre>: deja /tmp/p.xml como ajuste del estéreo
+  adb push /tmp/p.xml /data/local/tmp/p.xml
+  adb shell "mkdir -p /data/data/$CAR/shared_prefs && cat /data/local/tmp/p.xml > /data/data/$CAR/shared_prefs/$1.xml && chown -R $U:$U /data/data/$CAR/shared_prefs && chmod 771 /data/data/$CAR/shared_prefs && restorecon -R /data/data/$CAR/shared_prefs"
+}
+echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><float name="total_m" value="9020000.0" /></map>' > /tmp/p.xml; pref trip
+echo "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><string name=\"t\">{&quot;s&quot;:$AYER,&quot;e&quot;:$((AYER + 1200000)),&quot;m&quot;:7300,&quot;lat&quot;:-34.6201,&quot;lon&quot;:-58.4401,&quot;lat2&quot;:-34.6037,&quot;lon2&quot;:-58.3816}</string></map>" > /tmp/p.xml; pref trip_open
+# Su recorrido, con el final cortado (se apagó escribiendo), y otro que hizo solo el celular.
+sub() { # sub <paquete> <carpeta> <nombre>: deja /tmp/f ahí
+  local u; u=$(adb shell stat -c %U /data/data/$1 | tr -d '\r')
+  adb push /tmp/f /data/local/tmp/f
+  adb shell "mkdir -p /data/data/$1/files/$2 && cat /data/local/tmp/f > /data/data/$1/files/$2/$3 && chown -R $u:$u /data/data/$1/files && restorecon -R /data/data/$1/files"
+}
+python3 - > /tmp/f <<'P'
+import re
+exec(re.search(r"def polyline.*?return out\n", open("tools/datos_ejemplo.py").read(), re.S).group(0))
+print(polyline([(-34.6201, -58.4401), (-34.6150, -58.4300), (-34.6160, -58.4100), (-34.6080, -58.3950), (-34.6040, -58.3900)]) + "~", end="")
+P
+sub $CAR recorridos abierto.txt
+ANTES=$((AYER - 86400000))
+echo "{\"start\":$ANTES,\"end\":$((ANTES + 900000)),\"km\":4.4,\"pts\":[[-34.6201,-58.4401],[-34.6250,-58.4450],[-34.6240,-58.4550],[-34.6290,-58.4636]]}" > /tmp/f
+sub $TEL viajes $ANTES.json
 adb shell am start -W -n $CAR/.MainActivity
 sleep 6
 adb emu geo fix -58.4373 -34.6118 10 8 0
@@ -82,6 +106,31 @@ check "km del auto en el celular" has "$TEL/shared_prefs/celular.xml" car_stats
 check "lista de destinos del estéreo" has "$TEL/shared_prefs/destinos.xml" base
 sleep 4
 shot celular-1
+# --- Service y viajes entre las dos apps.
+check "el viaje sin celular queda en el estéreo" has "$CAR/shared_prefs/trips.xml" 7.3
+check "y llega al celular" has "$TEL/files/viajes/$AYER.json" 7.3
+recorrido() { [ "$(adb shell "cat /data/data/$TEL/files/viajes/$AYER.json" | grep -o '\],\[' | wc -l)" -ge 4 ]; }
+check "con el recorrido completo" recorrido
+check "el recorrido del celular llega al estéreo" has "$CAR/files/recorridos/$ANTES.txt" .
+adb shell am start -W -n $CAR/.TripActivity --el start $AYER; sleep 4; shot viaje-estereo
+avisa() { adb shell dumpsys notification --noredact | grep -q "Faltan 980 km para el service"; }
+check "aviso de service a los 1.000 km" avisa
+adb shell am start -W -n $TEL/.ServiceActivity; sleep 2; shot service
+tap "10000"; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5; do adb shell input keyevent KEYCODE_DEL; done
+adb shell input text 12000; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; shot service-editado
+tap "Guardar"
+check "service editado en el celular llega al estéreo" has "$CAR/shared_prefs/trip.xml" 'service_every_km" value="12000"'
+check "sin cambiar los km hechos" has "$CAR/shared_prefs/trip.xml" 'service_at_km" value="0.0"'
+confirmado() { ! has "$TEL/shared_prefs/service.xml" 'name="id"'; }
+check "service: el estéreo confirma" confirmado
+# Borrado en el celular: se va también del estéreo y no vuelve.
+adb shell am start -W -n $TEL/.TripActivity --el id $AYER; sleep 3; tap "Borrar viaje"; sleep 2; tap "Borrar"
+borrado() { ! has "$CAR/shared_prefs/trips.xml" 7.3; }
+check "viaje borrado en el celular se borra en el estéreo" borrado
+sinarchivo() { ! has "$CAR/files/recorridos/$AYER.txt" .; }
+check "y su recorrido también" sinarchivo
+adb shell am start -W -n $TEL/.MainActivity; sleep 2
 adb shell input swipe 300 1000 300 200 400; sleep 2
 shot celular-2
 
@@ -147,6 +196,8 @@ check "reporte del corte llega solo" rep corte || {
 adb shell am force-stop $CAR
 trip() { adb shell "ls /data/data/$TEL/files/viajes" | grep -q json; }
 check "viaje guardado al apagar" trip
+check "viaje abierto en el estéreo" has "$CAR/shared_prefs/trip_open.xml" lat2
+check "y su recorrido" has "$CAR/files/recorridos/abierto.txt" .
 check "ubicación del auto al apagar" has "$TEL/shared_prefs/celular.xml" park_lat
 phone
 adb shell am start -W -n $TEL/.TripsActivity; sleep 3; shot viajes

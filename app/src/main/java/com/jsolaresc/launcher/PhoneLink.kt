@@ -24,7 +24,8 @@ import java.util.concurrent.Executors
  * mismo cartel verde que la navegación del estéreo),
  * "nav_end", "route" (línea del recorrido, destino y duración) y "route_clear".
  * Al celular: "pos" (dónde está el auto, para "dónde lo dejé") y "reroute" (te saliste de la línea).
- * En los dos sentidos: "places" / "places_set" (destinos rápidos). Además el celular manda la hora
+ * En los dos sentidos: "places" / "places_set" (destinos rápidos) y "trips" / "trips_set" (historial
+ * de viajes; ver [TripLog]), más "trip_get" / "trip_route" (el recorrido de uno). El celular también edita el service ("service_set"). Además el celular manda la hora
  * ("time"), la versión nueva del launcher en pedazos ("apk_offer", "apk"; ver [PhoneApk]) y las
  * llamadas ("call"); el estéreo le manda los reportes ("report").
  */
@@ -142,6 +143,7 @@ object PhoneLink {
         appContext?.let { ctx ->
             send(Trip.carStats(ctx))
             send(Places.message(Places.load(ctx)))
+            send(TripLog.message(ctx))
             background { Report.sendPending(ctx) }
         }
         // Temas sin portada: el celular los baja con su Wi-Fi y los trae la próxima vez.
@@ -211,6 +213,19 @@ object PhoneLink {
                 Diag.log("viaje", "service marcado desde el celular")
                 send(Trip.carStats(ctx))
             }
+            "service_set" -> appContext?.let { ctx ->
+                Trip.setServiceFromPhone(ctx, m.getInt("every"), m.getDouble("at"), m.getLong("id"))
+                Diag.log("viaje", "service editado desde el celular")
+                send(Trip.carStats(ctx))
+                changed()
+            }
+            "trips_set" -> appContext?.let { TripLog.fromPhone(it, m) }
+            // El recorrido va aparte y solo si la otra punta no lo tiene: la lista queda corta.
+            "trip_get" -> appContext?.let { ctx ->
+                val ids = m.getJSONArray("ids")
+                background { for (i in 0 until ids.length()) TripLog.routeMessage(ctx, ids.getLong(i))?.let { send(it) } }
+            }
+            "trip_route" -> appContext?.let { TripLog.onRoute(it, m) }
             "time" -> {
                 val before = RealTime.now()
                 RealTime.setFromPhone(m.getLong("ms"))
@@ -290,26 +305,5 @@ object PhoneLink {
     }
 
     /** Polyline de Google/OSRM (precisión 5). */
-    fun decodePolyline(s: String): List<GeoPoint> {
-        val out = ArrayList<GeoPoint>()
-        var i = 0
-        var lat = 0
-        var lon = 0
-        while (i < s.length) {
-            for (k in 0..1) {
-                var shift = 0
-                var result = 0
-                var b: Int
-                do {
-                    b = s[i++].code - 63
-                    result = result or ((b and 0x1f) shl shift)
-                    shift += 5
-                } while (b >= 0x20 && i < s.length)
-                val delta = if (result and 1 != 0) (result shr 1).inv() else result shr 1
-                if (k == 0) lat += delta else lon += delta
-            }
-            out.add(GeoPoint(lat / 1e5, lon / 1e5))
-        }
-        return out
-    }
+    fun decodePolyline(s: String): List<GeoPoint> = Track.decode(s).map { GeoPoint(it[0], it[1]) }
 }
