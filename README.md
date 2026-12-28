@@ -40,4 +40,6 @@ Cada versión nueva se instala encima de la anterior: no hace falta desinstalar.
 - Cada versión trae `launcher-b180-anterior.apk`: la anterior compilada con el número de la nueva, porque Android no
   deja instalar un número más bajo. La usa "Volver a la versión anterior" (Ajustes → Equipo).
 - `tools/prueba.sh` prueba las dos apps conectadas en el emulador (Actions → Capturas de pantalla).
+- `tools/icono.py` arma el ícono de las dos apps y el QR de Ajustes → Celular.
+- Los viajes se guardan en el estéreo y en el celular, y se igualan por Bluetooth al conectarse.
 - GitHub Actions compila cada push a `main` y publica el APK en Releases.
