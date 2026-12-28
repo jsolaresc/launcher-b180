@@ -24,7 +24,8 @@ import java.util.concurrent.Executors
  * mismo cartel verde que la navegación del estéreo),
  * "nav_end", "route" (línea del recorrido, destino y duración) y "route_clear".
  * Al celular: "pos" (dónde está el auto, para "dónde lo dejé") y "reroute" (te saliste de la línea).
- * En los dos sentidos: "places" / "places_set" (destinos rápidos). Además el celular manda la hora
+ * En los dos sentidos: "places" / "places_set" (destinos rápidos) y "trips" / "trips_set" (historial
+ * de viajes; ver [TripLog]). El celular también edita el service ("service_set"). Además el celular manda la hora
  * ("time"), la versión nueva del launcher en pedazos ("apk_offer", "apk"; ver [PhoneApk]) y las
  * llamadas ("call"); el estéreo le manda los reportes ("report").
  */
@@ -142,6 +143,7 @@ object PhoneLink {
         appContext?.let { ctx ->
             send(Trip.carStats(ctx))
             send(Places.message(Places.load(ctx)))
+            send(TripLog.message(ctx))
             background { Report.sendPending(ctx) }
         }
         // Temas sin portada: el celular los baja con su Wi-Fi y los trae la próxima vez.
@@ -211,6 +213,13 @@ object PhoneLink {
                 Diag.log("viaje", "service marcado desde el celular")
                 send(Trip.carStats(ctx))
             }
+            "service_set" -> appContext?.let { ctx ->
+                Trip.setServiceFromPhone(ctx, m.getInt("every"), m.getDouble("at"), m.getLong("id"))
+                Diag.log("viaje", "service editado desde el celular")
+                send(Trip.carStats(ctx))
+                changed()
+            }
+            "trips_set" -> appContext?.let { TripLog.fromPhone(it, m) }
             "time" -> {
                 val before = RealTime.now()
                 RealTime.setFromPhone(m.getLong("ms"))

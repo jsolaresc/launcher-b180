@@ -9,7 +9,6 @@ import android.content.Intent
 import android.text.format.DateUtils
 import android.view.View
 import android.widget.RemoteViews
-import org.json.JSONObject
 
 /** Widget: dónde está el auto y cuánto falta para el service. */
 class CarWidget : AppWidgetProvider() {
@@ -40,10 +39,10 @@ class CarWidget : AppWidgetProvider() {
                     listOfNotNull("Estacionado " + DateUtils.formatDateTime(ctx, s.parkAt, DateUtils.FORMAT_SHOW_TIME or day), ParkExtras.note(ctx)).joinToString(" · ")
             )
             v.setViewVisibility(R.id.w_when, if (parked) View.VISIBLE else View.GONE)
-            val j = s.carStats?.let { try { JSONObject(it) } catch (e: Exception) { null } }
+            val j = Service.read(ctx)
             v.setViewVisibility(R.id.w_service, if (j == null) View.GONE else View.VISIBLE)
             if (j != null) {
-                val left = j.optDouble("every", 10000.0) - j.optDouble("since", 0.0)
+                val left = j.left
                 v.setTextViewText(R.id.w_service, if (left > 0) String.format(java.util.Locale("es", "AR"), "Service en %,.0f km", left) else "Toca service")
             }
             val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

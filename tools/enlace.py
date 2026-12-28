@@ -3,7 +3,7 @@
 
 enlace.py estereo          Hace de estéreo: el celular se conecta (adb reverse).
 enlace.py llamada|atendida Hace de celular con una llamada (adb forward).
-enlace.py destinos         Hace de celular que manda los destinos rápidos.
+enlace.py destinos         Hace de celular que manda los destinos rápidos, los viajes y el service.
 enlace.py version <apk>    Hace de celular que trae una versión nueva.
 """
 import base64, hashlib, json, socket, sys, time
@@ -41,13 +41,19 @@ if what == "estereo":
     srv.listen(1)
     s, _ = srv.accept()
     send(s, t="hello", v="0.1.106", vc=106)
-    send(s, t="car", **json.load(open("/tmp/auto.json")))
+    # Le quedan 980 km: el celular avisa. Y un viaje que el celular no tenía.
+    send(s, t="car", **{**json.load(open("/tmp/auto.json")), "since": 9020.0, "ack": 0})
+    now = int(time.time() * 1000)
+    send(s, t="trips", items=[{"s": now - 6 * 86400000, "e": now - 6 * 86400000 + 1500000, "km": 11.4, "a": [-34.6201, -58.4401], "b": [-34.6415, -58.4720]}])
     send(s, t="pos", lat=-34.6290, lon=-58.4636, acc=5, at=int(time.time() * 1000))
     wait(s, 60)
 else:
     s = socket.create_connection(("127.0.0.1", PORT))
     if what == "destinos":
         send(s, t="places_set", items=json.load(open("/tmp/destinos.json")))
+        send(s, t="time", ms=int(time.time() * 1000))
+        send(s, t="trips_set", items=json.load(open("/tmp/viajes.json")), **{"del": []})
+        send(s, t="service_set", id=1, every=10000, at=-6380.0)
         wait(s, 5)
     elif what == "version":
         data = open(sys.argv[2], "rb").read()

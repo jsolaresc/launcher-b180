@@ -46,8 +46,11 @@ object StaticMap {
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE; strokeJoin = Paint.Join.ROUND; strokeCap = Paint.Cap.ROUND
         }
-        line.color = Color.argb(90, 0, 173, 239); line.strokeWidth = 13f; c.drawPath(path, line)
-        line.color = Color.rgb(0, 173, 239); line.strokeWidth = 6f; c.drawPath(path, line)
+        // Solo salida y llegada (viaje hecho sin el celular): no se inventa un recorrido.
+        if (pts.size > 2) {
+            line.color = Color.argb(90, 0, 173, 239); line.strokeWidth = 13f; c.drawPath(path, line)
+            line.color = Color.rgb(0, 173, 239); line.strokeWidth = 6f; c.drawPath(path, line)
+        }
         for ((p, color) in listOf(pts.first() to Color.rgb(142, 149, 159), pts.last() to Color.rgb(0, 173, 239))) {
             dot(c, (x(p[1], z) - left).toFloat(), (y(p[0], z) - top).toFloat(), color)
         }

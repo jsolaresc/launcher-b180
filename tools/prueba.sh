@@ -72,6 +72,15 @@ adb shell appops set $TEL REQUEST_INSTALL_PACKAGES allow
 adb shell cmd notification allow_listener $TEL/$TEL.MapsListener
 car
 adb shell am force-stop $CAR
+# Le faltan 980 km para el service, y un viaje de ayer hecho sin el celular que quedó abierto al apagar.
+AYER=$(( ($(date +%s) - 86400) * 1000 ))
+U=$(adb shell stat -c %U /data/data/$CAR | tr -d '\r')
+pref() { # pref <nombre>: deja /tmp/p.xml como ajuste del estéreo
+  adb push /tmp/p.xml /data/local/tmp/p.xml
+  adb shell "mkdir -p /data/data/$CAR/shared_prefs && cat /data/local/tmp/p.xml > /data/data/$CAR/shared_prefs/$1.xml && chown -R $U:$U /data/data/$CAR/shared_prefs && chmod 771 /data/data/$CAR/shared_prefs && restorecon -R /data/data/$CAR/shared_prefs"
+}
+echo '<?xml version="1.0" encoding="utf-8" standalone="yes" ?><map><float name="total_m" value="9020000.0" /></map>' > /tmp/p.xml; pref trip
+echo "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\" ?><map><string name=\"t\">{&quot;s&quot;:$AYER,&quot;e&quot;:$((AYER + 1200000)),&quot;m&quot;:7300,&quot;lat&quot;:-34.6201,&quot;lon&quot;:-58.4401,&quot;lat2&quot;:-34.6037,&quot;lon2&quot;:-58.3816}</string></map>" > /tmp/p.xml; pref trip_open
 adb shell am start -W -n $CAR/.MainActivity
 sleep 6
 adb emu geo fix -58.4373 -34.6118 10 8 0
@@ -82,6 +91,25 @@ check "km del auto en el celular" has "$TEL/shared_prefs/celular.xml" car_stats
 check "lista de destinos del estéreo" has "$TEL/shared_prefs/destinos.xml" base
 sleep 4
 shot celular-1
+# --- Service y viajes entre las dos apps.
+check "el viaje sin celular queda en el estéreo" has "$CAR/shared_prefs/trips.xml" 7.3
+check "y llega al celular" has "$TEL/files/viajes/$AYER.json" 7.3
+avisa() { adb shell dumpsys notification --noredact | grep -q "Faltan 980 km para el service"; }
+check "aviso de service a los 1.000 km" avisa
+adb shell am start -W -n $TEL/.ServiceActivity; sleep 2; shot service
+tap "10000"; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END; for i in 1 2 3 4 5; do adb shell input keyevent KEYCODE_DEL; done
+adb shell input text 12000; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 1; shot service-editado
+tap "Guardar"
+check "service editado en el celular llega al estéreo" has "$CAR/shared_prefs/trip.xml" 'service_every_km" value="12000"'
+check "sin cambiar los km hechos" has "$CAR/shared_prefs/trip.xml" 'service_at_km" value="0.0"'
+confirmado() { ! has "$TEL/shared_prefs/service.xml" 'name="id"'; }
+check "service: el estéreo confirma" confirmado
+# Borrado en el celular: se va también del estéreo y no vuelve.
+adb shell am start -W -n $TEL/.TripActivity --el id $AYER; sleep 3; tap "Borrar viaje"; sleep 2; tap "Borrar"
+borrado() { ! has "$CAR/shared_prefs/trips.xml" 7.3; }
+check "viaje borrado en el celular se borra en el estéreo" borrado
+adb shell am start -W -n $TEL/.MainActivity; sleep 2
 adb shell input swipe 300 1000 300 200 400; sleep 2
 shot celular-2
 
@@ -147,6 +175,7 @@ check "reporte del corte llega solo" rep corte || {
 adb shell am force-stop $CAR
 trip() { adb shell "ls /data/data/$TEL/files/viajes" | grep -q json; }
 check "viaje guardado al apagar" trip
+check "viaje abierto en el estéreo" has "$CAR/shared_prefs/trip_open.xml" lat2
 check "ubicación del auto al apagar" has "$TEL/shared_prefs/celular.xml" park_lat
 phone
 adb shell am start -W -n $TEL/.TripsActivity; sleep 3; shot viajes

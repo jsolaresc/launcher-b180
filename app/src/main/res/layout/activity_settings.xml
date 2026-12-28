@@ -42,126 +42,218 @@
                 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="barra" android:layout_marginBottom="8dp">
                     <TextView style="@style/SettingsTitle" android:text="@string/dock_card" />
                     <LinearLayout android:id="@+id/dock_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="6dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/dock_add" android:layout_width="wrap_content" android:layout_height="match_parent" android:background="@drawable/bg_button_accent_round" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="@string/dock_add" android:textColor="@color/on_accent" android:textSize="10sp" android:textStyle="bold" />
-                        <TextView android:id="@+id/dock_reset" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="@string/dock_reset" android:textColor="@color/text" android:textSize="10sp" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:layout_marginTop="6dp" android:orientation="horizontal">
+                        <TextView android:id="@+id/dock_add" style="@style/SettingsPrimary" android:text="@string/dock_add" />
+                        <TextView android:id="@+id/dock_reset" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="6dp" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="@string/dock_reset" android:textColor="@color/muted" android:textSize="10sp" />
                     </LinearLayout>
                 </LinearLayout>
                 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="destinos" android:layout_marginBottom="8dp">
                     <TextView style="@style/SettingsTitle" android:text="@string/places_card" />
                     <LinearLayout android:id="@+id/places_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical" />
-                    <TextView android:id="@+id/places_add" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="6dp" android:background="@drawable/bg_button_accent_round" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="@string/places_add" android:textColor="@color/on_accent" android:textSize="10sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/places_add" style="@style/SettingsPrimary" android:text="@string/places_add" android:layout_marginTop="6dp" />
                 </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="nav" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/nav_card" />
-                    <TextView style="@style/SettingsTitle" android:layout_marginTop="10dp" android:text="@string/dest_mode" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="34dp" android:layout_marginTop="8dp" android:orientation="horizontal">
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="nav">
+                    <TextView style="@style/SettingsTitle" android:text="@string/dest_mode" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:layout_marginTop="8dp" android:orientation="horizontal">
                         <TextView android:id="@+id/dest_phone" style="@style/SettingsOption" android:text="@string/dest_mode_phone" />
                         <TextView android:id="@+id/dest_osmand" style="@style/SettingsOption" android:layout_marginStart="5dp" android:text="@string/dest_mode_osmand" />
                     </LinearLayout>
-                    <LinearLayout android:id="@+id/pause_voice_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/pause_voice" android:textColor="@color/text" android:textSize="10sp" />
-                        </LinearLayout>
+                    <LinearLayout android:id="@+id/pause_voice_row" style="@style/SettingsRow">
+                        <TextView style="@style/SettingsRowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/pause_voice" />
                         <Switch android:id="@+id/pause_voice" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:thumbTint="@color/text" android:trackTint="@color/accent" />
                     </LinearLayout>
-                    <TextView android:id="@+id/gps_reset" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/gps_reset" android:textColor="@color/text" android:textSize="10sp" />
-                </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="nav" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/gmaps_card" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/gmaps_notifications" android:layout_width="wrap_content" android:layout_height="32dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/gmaps_notifications" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/gmaps_pip" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginStart="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/gmaps_pip" android:textColor="@color/text" android:textSize="10sp" />
-                    </LinearLayout>
+
                 </LinearLayout>
                 <LinearLayout android:id="@+id/volumes" style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="11dp" android:paddingTop="11dp" android:paddingEnd="11dp" android:paddingBottom="6dp" android:tag="sonido" android:layout_marginTop="0dp" android:layout_marginBottom="8dp">
                     <TextView style="@style/SettingsTitle" android:text="@string/volume_title" />
                 </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="mapa" android:layout_marginBottom="8dp">
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="mapa">
                     <TextView style="@style/SettingsTitle" android:text="@string/offline_map" />
-                    <!-- Guardar lo que recorro -->
-                    <LinearLayout android:id="@+id/save_visited_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/save_visited" android:textColor="@color/text" android:textSize="10sp" />
+                    <TextView android:id="@+id/offline_status" style="@style/SettingsDetail" />
+                    <ProgressBar android:id="@+id/offline_progress" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="4dp" android:progressBackgroundTint="@color/track" android:progressTint="@color/accent" android:visibility="gone" />
+                    <LinearLayout style="@style/SettingsRow" android:background="@null" android:clickable="false">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView style="@style/SettingsRowTitle" android:text="@string/offline_amba" />
+                            <TextView android:id="@+id/amba_estimate" style="@style/SettingsDetail" />
                         </LinearLayout>
+                        <TextView android:id="@+id/amba_button" style="@style/SettingsPrimary" android:text="@string/offline_download" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout style="@style/SettingsRow" android:background="@null" android:clickable="false">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView style="@style/SettingsRowTitle" android:text="@string/offline_around" />
+                            <TextView android:id="@+id/radius_estimate" style="@style/SettingsDetail" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/radius_less" android:layout_width="34dp" android:layout_height="34dp" android:background="@drawable/bg_option" android:contentDescription="@string/offline_less" android:gravity="center" android:text="−" android:textColor="@color/text" android:textSize="15sp" />
+                        <TextView android:id="@+id/radius_value" android:layout_width="48dp" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/text" android:textSize="12sp" />
+                        <TextView android:id="@+id/radius_more" android:layout_width="34dp" android:layout_height="34dp" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:contentDescription="@string/offline_more" android:gravity="center" android:text="+" android:textColor="@color/text" android:textSize="15sp" />
+                        <TextView android:id="@+id/offline_button" style="@style/SettingsSecondary" android:text="@string/offline_download" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/save_visited_row" style="@style/SettingsRow">
+                        <TextView style="@style/SettingsRowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/save_visited" />
                         <Switch android:id="@+id/save_visited" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:thumbTint="@color/text" android:trackTint="@color/accent" />
                     </LinearLayout>
-                    <!-- Alrededor tuyo: - 20 km + -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/offline_around" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/radius_less" android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/bg_option" android:contentDescription="@string/offline_less" android:gravity="center" android:text="−" android:textColor="@color/text" android:textSize="15sp" />
-                        <TextView android:id="@+id/radius_value" android:layout_width="44dp" android:layout_height="wrap_content" android:gravity="center" android:textColor="@color/text" android:textSize="11sp" />
-                        <TextView android:id="@+id/radius_more" android:layout_width="30dp" android:layout_height="30dp" android:background="@drawable/bg_option" android:contentDescription="@string/offline_more" android:gravity="center" android:text="+" android:textColor="@color/text" android:textSize="15sp" />
-                        <TextView android:id="@+id/offline_button" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:background="@drawable/bg_button_accent_round" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/offline_download" android:textColor="@color/on_accent" android:textSize="10sp" android:textStyle="bold" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/radius_estimate" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textColor="@color/muted" android:textSize="8sp" />
-                    <!-- AMBA -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/offline_amba" android:textColor="@color/text" android:textSize="10sp" />
-                            <TextView android:id="@+id/amba_estimate" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/muted" android:textSize="8sp" />
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/offline_import" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/offline_import_title" style="@style/SettingsRowTitle" android:text="@string/offline_import_row" />
                         </LinearLayout>
-                        <TextView android:id="@+id/amba_button" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:background="@drawable/bg_button_accent_round" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/offline_download_amba" android:textColor="@color/on_accent" android:textSize="10sp" android:textStyle="bold" />
+                        <ImageView style="@style/SettingsChevron" />
                     </LinearLayout>
-                    <TextView android:id="@+id/offline_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="9sp" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <View android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
-                        <TextView android:id="@+id/offline_import" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/offline_import" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/offline_manage" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/offline_manage" android:textColor="@color/text" android:textSize="10sp" />
-                    </LinearLayout>
-                    <ProgressBar android:id="@+id/offline_progress" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="4dp" android:progressBackgroundTint="@color/track" android:progressTint="@color/accent" android:visibility="gone" />
-                </LinearLayout>
-                <LinearLayout style="@style/Card" android:tag="musica" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:padding="11dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/covers_title" />
-                    <TextView android:id="@+id/covers_counts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/text" android:textSize="13sp" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:layout_marginTop="10dp" android:orientation="horizontal">
-                        <TextView style="@style/SettingsOption" android:id="@+id/covers_usb" android:text="@string/offline_import" />
-                        <TextView android:id="@+id/preload_covers" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="5dp" android:text="@string/covers_preload" style="@style/SettingsOption" android:layout_weight="1" />
-                    </LinearLayout>
-                    <TextView android:id="@+id/covers_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="10sp" android:visibility="gone" />
-                </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="viaje" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/trip_title" />
-                    <TextView android:id="@+id/trip_now" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/text" android:textSize="10sp" />
-                    <TextView android:id="@+id/trip_day" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/text" android:textSize="10sp" />
-                    <TextView android:id="@+id/service_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/muted" android:textSize="9sp" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/service_less" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/service_less" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/service_more" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/service_more" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/service_done" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/service_done_button" android:textColor="@color/text" android:textSize="10sp" />
-                    </LinearLayout>
-                </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="celular" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/phone_title" />
-                    <TextView android:id="@+id/phone_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/text" android:textSize="10sp" />
-                    <TextView android:id="@+id/phone_hint" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="@color/muted" android:textSize="9sp" />
-                </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="equipo" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:text="@string/stereo_card" />
-                    <TextView android:id="@+id/stereo_settings" android:layout_width="wrap_content" android:layout_height="32dp" android:layout_marginTop="8dp" android:background="@drawable/bg_button_accent_round" android:gravity="center" android:paddingStart="14dp" android:paddingEnd="14dp" android:text="@string/stereo_settings" android:textColor="@color/on_accent" android:textSize="10sp" android:textStyle="bold" />
-                    <LinearLayout android:id="@+id/auto_usb_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
-                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auto_usb" android:textColor="@color/text" android:textSize="10sp" />
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/offline_manage" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/offline_manage_title" style="@style/SettingsRowTitle" android:text="@string/manage_title" />
                         </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="mapa">
+                    <TextView style="@style/SettingsTitle" android:text="@string/nav_fix" />
+                    <LinearLayout android:id="@+id/gps_reset" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/gps_reset_title" style="@style/SettingsRowTitle" android:text="@string/gps_reset" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/gps_reset_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/gmaps_notifications" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/gmaps_notifications_title" style="@style/SettingsRowTitle" android:text="@string/gmaps_notifications" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/gmaps_notifications_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/gmaps_pip" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/gmaps_pip_title" style="@style/SettingsRowTitle" android:text="@string/gmaps_pip" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/gmaps_pip_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="musica">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/covers_counts" style="@style/SettingsBig" />
+                            <TextView android:id="@+id/lyrics_counts" style="@style/SettingsDetail" android:textSize="12sp" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/covers_usb" style="@style/SettingsPrimary" android:text="@string/covers_usb" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/covers_status" style="@style/SettingsDetail" android:visibility="gone" />
+                    <View style="@style/SettingsLine" android:layout_marginTop="10dp" />
+                    <LinearLayout android:id="@+id/preload_covers" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/preload_covers_title" style="@style/SettingsRowTitle" android:text="@string/covers_preload" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/covers_preload_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="11dp" android:tag="viaje">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/service_label" style="@style/SettingsDetail" android:layout_marginTop="0dp" android:textSize="11sp" />
+                            <TextView android:id="@+id/service_left" style="@style/SettingsBig" android:textSize="34sp" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/service_edit" style="@style/SettingsSecondary" android:text="@string/service_edit" />
+                        <TextView android:id="@+id/service_done" style="@style/SettingsPrimary" android:text="@string/service_done_button" android:layout_marginStart="8dp" android:visibility="gone" />
+                    </LinearLayout>
+                    <ProgressBar android:id="@+id/service_bar" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="6dp" android:max="1000" android:progressBackgroundTint="@color/track" android:progressDrawable="@drawable/bar_service" android:progressTint="@color/accent" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:orientation="horizontal">
+                        <TextView android:id="@+id/service_since" style="@style/SettingsDetail" android:layout_width="0dp" android:layout_weight="1" />
+                        <TextView android:id="@+id/service_every" style="@style/SettingsDetail" android:layout_width="wrap_content" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="viaje">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <TextView style="@style/SettingsTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/trips_title" />
+                        <TextView android:id="@+id/trips_day" style="@style/SettingsDetail" android:layout_width="wrap_content" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/trips_list" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical" />
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="horizontal" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="11dp" android:tag="celular">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="14dp" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:id="@+id/phone_status" style="@style/SettingsBig" />
+                        <TextView android:id="@+id/phone_detail" style="@style/SettingsDetail" android:textSize="11sp" />
+                        <TextView android:id="@+id/phone_hint" style="@style/SettingsDetail" android:layout_marginTop="16dp" android:text="@string/phone_hint" android:textSize="11sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="150dp" android:layout_height="wrap_content" android:gravity="center_horizontal" android:orientation="vertical">
+                        <ImageView android:layout_width="150dp" android:layout_height="150dp" android:contentDescription="@string/phone_qr" android:src="@drawable/qr_celular" />
+                        <TextView style="@style/SettingsDetail" android:layout_marginTop="5dp" android:gravity="center" android:text="@string/phone_qr" android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="11dp" android:tag="equipo">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView style="@style/SettingsDetail" android:layout_marginTop="0dp" android:text="@string/version_label" android:textSize="11sp" />
+                            <TextView android:id="@+id/version_big" style="@style/SettingsBig" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/check_update" style="@style/SettingsPrimary" android:text="@string/update_check" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="3dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="equipo">
+                    <LinearLayout android:id="@+id/auto_usb_row" style="@style/SettingsRow">
+                        <TextView style="@style/SettingsRowTitle" android:layout_width="0dp" android:layout_weight="1" android:text="@string/auto_usb" />
                         <Switch android:id="@+id/auto_usb" android:layout_width="wrap_content" android:layout_height="30dp" android:layout_marginStart="8dp" android:thumbTint="@color/text" android:trackTint="@color/accent" />
                     </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/check_update" android:layout_width="wrap_content" android:layout_height="match_parent" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/update_check" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/make_report" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/report_make" android:textColor="@color/text" android:textSize="10sp" />
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/stereo_settings" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/stereo_settings_title" style="@style/SettingsRowTitle" android:text="@string/stereo_settings" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/stereo_settings_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
                     </LinearLayout>
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/manage_space" android:layout_width="wrap_content" android:layout_height="match_parent" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/space_title" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/rollback" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginStart="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/rollback" android:textColor="@color/text" android:textSize="10sp" />
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/manage_space" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/manage_space_title" style="@style/SettingsRowTitle" android:text="@string/space_title" />
+                            <TextView android:id="@+id/space_detail" style="@style/SettingsDetail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
                     </LinearLayout>
-                    <TextView android:id="@+id/equipo_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="9sp" android:visibility="gone" />
+
                 </LinearLayout>
-                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="vertical" android:padding="11dp" android:tag="equipo" android:layout_marginBottom="8dp">
-                    <TextView style="@style/SettingsTitle" android:layout_marginTop="0dp" android:text="@string/backup_title" />
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="8dp" android:orientation="horizontal">
-                        <TextView android:id="@+id/backup_save" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/backup_save" android:textColor="@color/text" android:textSize="10sp" />
-                        <TextView android:id="@+id/backup_restore" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="8dp" android:background="@drawable/bg_option" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp" android:text="@string/backup_restore" android:textColor="@color/text" android:textSize="10sp" />
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="equipo">
+                    <TextView style="@style/SettingsTitle" android:text="@string/equipo_care" />
+                    <TextView android:id="@+id/equipo_status" style="@style/SettingsDetail" android:textColor="@color/text" android:visibility="gone" />
+                    <LinearLayout android:id="@+id/backup_save" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/backup_save_title" style="@style/SettingsRowTitle" android:text="@string/backup_save" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/backup_save_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
                     </LinearLayout>
-                    <TextView android:id="@+id/backup_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="@color/muted" android:textSize="9sp" />
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/backup_restore" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/backup_restore_title" style="@style/SettingsRowTitle" android:text="@string/backup_restore" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/make_report" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/make_report_title" style="@style/SettingsRowTitle" android:text="@string/report_make" />
+                            <TextView style="@style/SettingsDetail" android:text="@string/report_detail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+                    <View style="@style/SettingsLine" />
+                    <LinearLayout android:id="@+id/rollback" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView android:id="@+id/rollback_title" style="@style/SettingsRowTitle" android:text="@string/rollback" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+
                 </LinearLayout>
             </LinearLayout>
         </ScrollView>

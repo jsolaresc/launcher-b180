@@ -62,6 +62,7 @@ object Trip {
 
     fun save(ctx: Context) {
         if (!loaded) return
+        TripLog.save(ctx)
         p(ctx).edit()
             .putFloat("total_m", totalM.toFloat())
             .putInt("boot", bootCount(ctx))
@@ -92,6 +93,7 @@ object Trip {
         tripM += d; dayM += d; totalM += d
         tripS += dt; dayS += dt
         tripMax = maxOf(tripMax, (speed * 3.6).toInt())
+        TripLog.onMove(ctx, last, loc, d)
         val t = android.os.SystemClock.elapsedRealtime()
         if (t - lastSave > 30_000) {
             lastSave = t
@@ -113,15 +115,32 @@ object Trip {
 
     // ---------- Service ----------
 
+    const val EVERY_MIN = 5_000
+    const val EVERY_MAX = 30_000
+
     fun serviceEveryKm(ctx: Context) = p(ctx).getInt("service_every_km", 10_000)
-    fun setServiceEveryKm(ctx: Context, km: Int) = p(ctx).edit().putInt("service_every_km", km).apply()
 
     /** Km recorridos desde el último service (contados por el launcher). */
     fun kmSinceService(ctx: Context) = totalKm(ctx) - p(ctx).getFloat("service_at_km", 0f)
 
-    fun serviceDone(ctx: Context) {
-        p(ctx).edit().putFloat("service_at_km", totalKm(ctx).toFloat()).putInt("service_warned_boot", -1).apply()
+    /** Lo que falta; negativo si ya se pasó. */
+    fun kmToService(ctx: Context) = serviceEveryKm(ctx) - kmSinceService(ctx)
+
+    /** Cada cuánto y cuánto falta (lo que dice el tablero o el taller). */
+    fun setService(ctx: Context, every: Int, left: Double) = setServiceAt(ctx, every, totalKm(ctx) - (every - left))
+
+    /** [at]: en qué km del total contado se hizo el último. */
+    private fun setServiceAt(ctx: Context, every: Int, at: Double) = p(ctx).edit()
+        .putInt("service_every_km", every.coerceIn(1_000, 50_000)).putFloat("service_at_km", at.toFloat())
+        .putInt("service_warned_boot", -1).apply()
+
+    /** Editado en el celular; se le confirma con el mismo número en [carStats]. */
+    fun setServiceFromPhone(ctx: Context, every: Int, at: Double, id: Long) {
+        setServiceAt(ctx, every, at)
+        p(ctx).edit().putLong("service_ack", id).apply()
     }
+
+    fun serviceDone(ctx: Context) = setServiceAt(ctx, serviceEveryKm(ctx), totalKm(ctx))
 
     /** Hay que avisar del service (una vez por encendido). */
     fun shouldWarnService(ctx: Context): Boolean {
@@ -136,6 +155,7 @@ object Trip {
     fun carStats(ctx: Context): org.json.JSONObject = org.json.JSONObject().put("t", "car")
         .put("total", totalKm(ctx)).put("since", kmSinceService(ctx)).put("every", serviceEveryKm(ctx))
         .put("day", day(ctx).km).put("trip", trip(ctx).km).put("at", RealTime.now())
+        .put("ack", p(ctx).getLong("service_ack", 0L))
 
     fun format(t: Totals): String {
         val min = t.movingSec / 60

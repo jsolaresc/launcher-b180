@@ -17,7 +17,9 @@ import java.util.concurrent.Executors
 
 /**
  * Historial de viajes: se arma con las posiciones que manda el auto mientras está conectado (y las
- * del celular mientras el GPS del estéreo engancha). Un archivo por viaje, solo en este celular.
+ * del celular mientras el GPS del estéreo engancha). Un archivo por viaje. El estéreo lleva el suyo:
+ * al conectar se completan entre los dos (acá se suman los que se hicieron sin el celular, y allá van
+ * las direcciones y lo que se borró).
  */
 object Trips {
     data class Trip(val id: Long, val end: Long, val km: Double, val pts: List<DoubleArray>, val from: String?, val to: String?) {
@@ -137,7 +139,59 @@ object Trips {
     }
 
     fun one(ctx: Context, id: Long) = read(File(dir(ctx), "$id.json"))
-    fun delete(ctx: Context, id: Long) = File(dir(ctx), "$id.json").delete()
+
+    fun delete(ctx: Context, id: Long) {
+        one(ctx, id)?.let { t ->
+            val d = JSONArray().put(JSONArray().put(t.id).put(t.end))
+            deleted(ctx).let { old -> for (i in 0 until minOf(old.length(), 99)) d.put(old.getJSONArray(i)) }
+            p(ctx).edit().putString("borrados", d.toString()).apply()
+        }
+        File(dir(ctx), "$id.json").delete()
+        run(ctx) { send(it) }
+    }
+
+    // ---------- Con el estéreo ----------
+
+    private fun p(ctx: Context) = ctx.getSharedPreferences("viajes", Context.MODE_PRIVATE)
+
+    /** Los borrados acá (desde, hasta): el estéreo los saca y no vuelven. */
+    private fun deleted(ctx: Context) = try { JSONArray(p(ctx).getString("borrados", null) ?: "[]") } catch (e: Exception) { JSONArray() }
+
+    /** Los viajes que contó el estéreo: se suman los que se hicieron sin este celular. */
+    fun onStereo(ctx: Context, items: JSONArray) = run(ctx) { app ->
+        load(app)
+        val known = ArrayList(all(app).map { it.id to it.end })
+        cur?.let { known.add(it.getLong("start") to it.getLong("end")) }
+        val del = deleted(app)
+        for (i in 0 until del.length()) del.getJSONArray(i).let { known.add(it.getLong(0) to it.getLong(1)) }
+        var n = 0
+        for (i in 0 until items.length()) {
+            val o = items.getJSONObject(i)
+            val s = o.getLong("s")
+            val e = o.getLong("e")
+            if (known.any { s < it.second && it.first < e }) continue
+            val t = JSONObject().put("start", s).put("end", e).put("km", o.getDouble("km"))
+                .put("pts", JSONArray().put(o.getJSONArray("a")).put(o.getJSONArray("b")))
+            File(dir(app), "$s.json").writeText(t.toString())
+            n++
+        }
+        send(app)
+        if (n > 0) {
+            Link.refresh()
+            fillNames(app)
+        }
+    }
+
+    private fun send(ctx: Context) {
+        if (!Link.connected) return
+        val a = JSONArray()
+        for (t in all(ctx).take(100)) a.put(
+            JSONObject().put("s", t.id).put("e", t.end).put("km", Math.round(t.km * 100) / 100.0)
+                .put("a", pt(t.pts.first()[0], t.pts.first()[1])).put("b", pt(t.pts.last()[0], t.pts.last()[1]))
+                .put("from", t.from.orEmpty()).put("to", t.to.orEmpty())
+        )
+        Link.send(JSONObject().put("t", "trips_set").put("items", a).put("del", deleted(ctx)))
+    }
 
     /** Los viajes que terminaron sin internet: se completa la dirección. */
     fun fillNames(ctx: Context) = run(ctx) { app ->
@@ -150,13 +204,28 @@ object Trips {
             f.writeText(o.toString())
             n++
         }
-        if (n > 0) Link.refresh()
+        if (n > 0) {
+            Link.refresh()
+            send(app)
+        }
     }
 
     fun km(v: Double) = String.format(Locale("es", "AR"), if (v < 100) "%.1f km" else "%,.0f km", v)
     fun time(min: Long) = if (min >= 60) "${min / 60} h ${min % 60} min" else "$min min"
-    fun title(t: Trip) = if (t.from == null && t.to == null) "Viaje" else "${short(t.from)} a ${short(t.to)}"
-    private fun short(s: String?) = s?.substringBefore(",") ?: "?"
+    /** El destino rápido si queda ahí («Casa»); si no, la dirección. */
+    fun title(ctx: Context, t: Trip): String {
+        val places = QuickPlaces.list(ctx).orEmpty()
+        fun name(p: DoubleArray, address: String?): String? {
+            val d = FloatArray(1)
+            return places.firstOrNull { Location.distanceBetween(it.lat, it.lon, p[0], p[1], d); d[0] < 300 }?.name ?: address?.substringBefore(",")
+        }
+        val a = name(t.pts.first(), t.from)
+        val b = name(t.pts.last(), t.to)
+        return if (a == null && b == null) "Viaje" else "${a ?: "?"} a ${b ?: "?"}"
+    }
+
+    fun whenText(ctx: Context, t: Trip): String =
+        DateUtils.formatDateTime(ctx, t.id, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_NO_YEAR) + " · ${time(t.minutes)}"
 }
 
 class TripsActivity : Page() {
@@ -171,15 +240,15 @@ class TripsActivity : Page() {
         body.removeAllViews()
         val all = Trips.all(this)
         if (all.isEmpty()) {
-            note("Los viajes se guardan solos mientras el celular está conectado al auto. El primero aparece al apagarlo.")
+            note("Los viajes se guardan solos. Aparecen al conectar el celular con el auto.")
             return
         }
         val month = SimpleDateFormat("MMMM yyyy", Locale("es", "AR"))
         for ((name, trips) in all.groupBy { month.format(Date(it.id)) }) {
             note("${name.replaceFirstChar { it.uppercase() }} · ${if (trips.size == 1) "1 viaje" else "${trips.size} viajes"} · ${Trips.km(trips.sumOf { it.km })} · ${Trips.time(trips.sumOf { it.minutes })}")
             for (t in trips) row(
-                Trips.title(t),
-                DateUtils.formatDateTime(this, t.id, DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_NO_YEAR) + " · ${Trips.time(t.minutes)}",
+                Trips.title(this, t),
+                Trips.whenText(this, t),
                 Trips.km(t.km)
             ) { startActivity(Intent(this, TripActivity::class.java).putExtra("id", t.id)) }
         }

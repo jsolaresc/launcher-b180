@@ -64,6 +64,7 @@ class SettingsActivity : Activity() {
             ""
         }
         findViewById<TextView>(R.id.settings_version).text = getString(R.string.version, version)
+        findViewById<TextView>(R.id.version_big).text = version
         findViewById<View>(R.id.stereo_settings).setOnClickListener { openStereoSettings() }
         setupOsmandHome()
         setupDockCard()
@@ -433,10 +434,8 @@ class SettingsActivity : Activity() {
             }
         }
 
-        findViewById<TextView>(R.id.rollback).apply {
-            Rollback.available(this@SettingsActivity)?.let { text = getString(R.string.rollback_to, it) }
-            setOnClickListener { askRollback() }
-        }
+        Rollback.available(this)?.let { findViewById<TextView>(R.id.rollback_title).text = getString(R.string.rollback_to, it) }
+        findViewById<View>(R.id.rollback).setOnClickListener { askRollback() }
 
         findViewById<View>(R.id.preload_covers).setOnClickListener { askCovers() }
         findViewById<View>(R.id.manage_space).setOnClickListener {
@@ -752,7 +751,7 @@ class SettingsActivity : Activity() {
         showSection(intent?.getStringExtra("section") ?: section)
     }
 
-    private fun showSection(cat: String) {
+    private fun showSection(cat: String, keepScroll: Boolean = false) {
         section = cat
         val list = findViewById<LinearLayout>(R.id.settings_menu)
         for (i in 0 until list.childCount) {
@@ -768,17 +767,28 @@ class SettingsActivity : Activity() {
             val v = content.getChildAt(i)
             v.visibility = if (v.tag in (sectionCards[cat] ?: setOf(cat))) View.VISIBLE else View.GONE
         }
-        findViewById<android.widget.ScrollView>(R.id.settings_scroll).scrollTo(0, 0)
+        if (!keepScroll) findViewById<android.widget.ScrollView>(R.id.settings_scroll).scrollTo(0, 0)
         if (cat == "musica") renderCoverCounts()
-        if (cat == "viaje") renderTrip()
+        if (cat == "viaje") {
+            renderService()
+            renderTrips()
+        }
+        if (cat == "equipo") renderSpace()
         if (cat == "celular") setupPhoneAndBackup()
+    }
+
+    private fun renderSpace() {
+        val fs = StatFs(filesDir.path)
+        findViewById<TextView>(R.id.space_detail).text = getString(
+            R.string.space_detail, Formatter.formatShortFileSize(this, fs.availableBytes), Formatter.formatShortFileSize(this, fs.totalBytes)
+        )
     }
 
     private fun renderCoverCounts() {
         val lyr = Lyrics.dir(this).list()?.count { it.endsWith(".lrc") } ?: 0
         val loc = java.util.Locale("es", "AR")
-        findViewById<TextView>(R.id.covers_counts).text =
-            getString(R.string.covers_counts, String.format(loc, "%,d", Covers.count(this)), String.format(loc, "%,d", lyr))
+        findViewById<TextView>(R.id.covers_counts).text = getString(R.string.covers_counts, String.format(loc, "%,d", Covers.count(this)))
+        findViewById<TextView>(R.id.lyrics_counts).text = getString(R.string.lyrics_counts, String.format(loc, "%,d", lyr))
     }
 
     private fun setupDestMode() {
@@ -809,44 +819,227 @@ class SettingsActivity : Activity() {
         }
     }
 
-    // ---------- Viaje y service ----------
+    // ---------- Viajes y service ----------
+
+    private val esAr = Locale("es", "AR")
+    private fun fmtKm(km: Double) = String.format(esAr, "%,d", Math.round(km))
+    private var tripsShown = TRIPS_PAGE
 
     private fun setupTrip() {
-        val step = 1000
-        findViewById<View>(R.id.service_less).setOnClickListener {
-            Trip.setServiceEveryKm(this, (Trip.serviceEveryKm(this) - step).coerceAtLeast(1000)); renderTrip()
-        }
-        findViewById<View>(R.id.service_more).setOnClickListener {
-            Trip.setServiceEveryKm(this, (Trip.serviceEveryKm(this) + step).coerceAtMost(50_000)); renderTrip()
-        }
-        findViewById<View>(R.id.service_done).setOnClickListener {
-            Trip.serviceDone(this)
-            Toast.makeText(this, getString(R.string.service_done, fmtKm(Trip.serviceEveryKm(this).toDouble())), Toast.LENGTH_LONG).show()
-            renderTrip()
-        }
-        renderTrip()
+        findViewById<View>(R.id.service_edit).setOnClickListener { editService() }
+        findViewById<View>(R.id.service_done).setOnClickListener { confirmService() }
+        renderService()
     }
 
-    private fun fmtKm(km: Double) = String.format(java.util.Locale("es", "AR"), "%,d", km.toInt())
+    private fun renderService() {
+        val left = Trip.kmToService(this)
+        val every = Trip.serviceEveryKm(this)
+        val since = Trip.kmSinceService(this)
+        findViewById<TextView>(R.id.service_label).setText(if (left > 0) R.string.service_label else R.string.service_label_over)
+        findViewById<TextView>(R.id.service_left).text = getString(R.string.service_km, fmtKm(Math.abs(left)))
+        findViewById<ProgressBar>(R.id.service_bar).apply {
+            progress = (since / every * 1000).toInt().coerceIn(0, 1000)
+            progressTintList = if (left > SERVICE_SOON) getColorStateList(R.color.accent)
+            else android.content.res.ColorStateList.valueOf(0xFFF2A33A.toInt())
+        }
+        findViewById<TextView>(R.id.service_since).text = getString(R.string.service_since, fmtKm(since.coerceAtLeast(0.0)))
+        findViewById<TextView>(R.id.service_every).text = getString(R.string.service_every, fmtKm(every.toDouble()))
+        // Recién cuando se acerca pasa a ser lo principal; antes está adentro de Editar.
+        findViewById<View>(R.id.service_done).visibility = if (left <= SERVICE_SOON) View.VISIBLE else View.GONE
+    }
 
-    private fun renderTrip() {
-        findViewById<TextView>(R.id.trip_now).text = getString(R.string.trip_now, Trip.format(Trip.trip(this)))
-        findViewById<TextView>(R.id.trip_day).text = getString(R.string.trip_day, Trip.format(Trip.day(this)))
-        findViewById<TextView>(R.id.service_status).text = getString(
-            R.string.service_status, fmtKm(Trip.serviceEveryKm(this).toDouble()), fmtKm(Trip.kmSinceService(this)), fmtKm(Trip.totalKm(this))
-        )
+    private fun saveService(change: () -> Unit) {
+        change()
+        renderService()
+        PhoneLink.sendAsync(Trip.carStats(this))
+    }
+
+    private fun confirmService() {
+        AlertDialog.Builder(this, Theme.dialogTheme(this))
+            .setTitle(R.string.service_confirm)
+            .setMessage(getString(R.string.service_confirm_text, fmtKm(Trip.serviceEveryKm(this).toDouble())))
+            .setPositiveButton(R.string.service_yes) { _, _ -> saveService { Trip.serviceDone(this) } }
+            .setNegativeButton(R.string.offline_cancel, null)
+            .show()
+    }
+
+    /** Dos barras: cuánto falta (lo que dice el tablero) y cada cuánto es. */
+    private fun editService() {
+        val d = resources.displayMetrics.density
+        var every = Trip.serviceEveryKm(this).coerceIn(Trip.EVERY_MIN, Trip.EVERY_MAX)
+        var left = Trip.kmToService(this)
+        var touched = false
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding((20 * d).toInt(), (6 * d).toInt(), (20 * d).toInt(), 0)
+
+        class Slider(label: Int, val step: Int, val min: Int, var max: Int, val onValue: (Int) -> Unit) {
+            val number = TextView(this@SettingsActivity).apply {
+                setTextColor(getColor(R.color.text))
+                textSize = 22f
+                typeface = android.graphics.Typeface.create(getString(R.string.font_ui), android.graphics.Typeface.NORMAL)
+            }
+            val bar = SeekBar(this@SettingsActivity)
+
+            init {
+                val head = LinearLayout(this@SettingsActivity)
+                head.gravity = Gravity.BOTTOM
+                head.addView(TextView(this@SettingsActivity).apply {
+                    setText(label)
+                    setTextColor(getColor(R.color.muted))
+                    textSize = 12f
+                }, LinearLayout.LayoutParams(0, -2, 1f))
+                head.addView(number)
+                box.addView(head)
+                val line = LinearLayout(this@SettingsActivity)
+                line.gravity = Gravity.CENTER_VERTICAL
+                line.addView(stepButton(R.drawable.ic_minus, R.string.offline_less) { move(-1) }, LinearLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt()))
+                bar.progressTintList = getColorStateList(R.color.accent)
+                bar.progressBackgroundTintList = getColorStateList(R.color.track)
+                bar.thumbTintList = getColorStateList(R.color.text)
+                bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                        if (fromUser) onValue(min + progress * step)
+                    }
+
+                    override fun onStartTrackingTouch(seekBar: SeekBar) {}
+                    override fun onStopTrackingTouch(seekBar: SeekBar) {}
+                })
+                line.addView(bar, LinearLayout.LayoutParams(0, (40 * d).toInt(), 1f))
+                line.addView(stepButton(R.drawable.ic_plus, R.string.offline_more) { move(1) }, LinearLayout.LayoutParams((40 * d).toInt(), (40 * d).toInt()))
+                box.addView(line, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = (8 * d).toInt() })
+            }
+
+            private fun move(n: Int) = onValue((min + (bar.progress + n) * step).coerceIn(min, max))
+
+            fun show(v: Double) {
+                bar.max = (max - min) / step
+                bar.progress = Math.round((v - min) / step).toInt().coerceIn(0, bar.max)
+                number.text = getString(R.string.service_km, fmtKm(v))
+            }
+        }
+
+        lateinit var leftBar: Slider
+        lateinit var everyBar: Slider
+        fun render() {
+            leftBar.max = every
+            leftBar.show(left)
+            everyBar.show(every.toDouble())
+        }
+        leftBar = Slider(R.string.service_edit_left, 100, 0, every) { touched = true; left = it.toDouble(); render() }
+        everyBar = Slider(R.string.service_edit_every, 1000, Trip.EVERY_MIN, Trip.EVERY_MAX) {
+            // Los km hechos son los mismos: cambia lo que falta.
+            touched = true
+            left += it - every
+            every = it
+            render()
+        }
+        render()
+        AlertDialog.Builder(this, Theme.dialogTheme(this))
+            .setTitle(R.string.service_edit_title)
+            .setView(box)
+            .setPositiveButton(R.string.dock_ok) { _, _ -> if (touched) saveService { Trip.setService(this, every, left) } }
+            .setNegativeButton(R.string.offline_cancel, null)
+            .setNeutralButton(R.string.service_done_button) { _, _ -> confirmService() }
+            .show()
+    }
+
+    private fun stepButton(icon: Int, desc: Int, onTap: () -> Unit) = android.widget.ImageButton(this).apply {
+        val pad = (10 * resources.displayMetrics.density).toInt()
+        setImageResource(icon)
+        imageTintList = getColorStateList(R.color.text)
+        contentDescription = getString(desc)
+        setBackgroundResource(R.drawable.bg_round_button)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        setPadding(pad, pad, pad, pad)
+        setOnClickListener { onTap() }
+    }
+
+    /** Las calles del mapa sin conexión se buscan en el disco: la lista se arma aparte. */
+    private fun renderTrips() {
+        findViewById<TextView>(R.id.trips_day).text =
+            getString(R.string.trips_day, String.format(esAr, "%.1f", Trip.day(this).km))
+        worker.execute {
+            val places = Places.load(this)
+            val now = TripLog.current(this)
+            val all = TripLog.all(this)
+            val shown = (listOfNotNull(now) + all.take(tripsShown)).map { it to TripLog.title(this, places, it) }
+            main.post { if (!isFinishing) fillTrips(shown, now, all.size > tripsShown) }
+        }
+    }
+
+    private fun fillTrips(trips: List<Pair<TripLog.Entry, String>>, now: TripLog.Entry?, more: Boolean) {
+        val list = findViewById<LinearLayout>(R.id.trips_list)
+        list.removeAllViews()
+        val d = resources.displayMetrics.density
+        fun text(s: String, size: Float, color: Int) = TextView(this).apply {
+            text = s
+            textSize = size
+            setTextColor(getColor(color))
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        if (trips.isEmpty()) list.addView(text(getString(R.string.trips_empty), 11f, R.color.muted).apply { setPadding(0, (6 * d).toInt(), 0, (10 * d).toInt()) })
+        val day = SimpleDateFormat("EEE d MMM", esAr)
+        val hour = SimpleDateFormat("HH:mm", esAr)
+        trips.forEachIndexed { i, (t, title) ->
+            if (i > 0) list.addView(View(this).apply { setBackgroundColor(getColor(R.color.track)) }, LinearLayout.LayoutParams(-1, 1))
+            val row = LinearLayout(this)
+            row.gravity = Gravity.CENTER_VERTICAL
+            row.minimumHeight = (44 * d).toInt()
+            val texts = LinearLayout(this)
+            texts.orientation = LinearLayout.VERTICAL
+            val live = t === now
+            texts.addView(text(if (live) getString(R.string.trip_now_title) else title, 12f, if (live) R.color.accent else R.color.text))
+            val time = if (t.minutes >= 60) "${t.minutes / 60} h ${t.minutes % 60} min" else "${t.minutes} min"
+            texts.addView(
+                text(
+                    getString(
+                        R.string.trip_detail, day.format(Date(t.start)).replace(".", "").replaceFirstChar { it.uppercase() },
+                        hour.format(Date(t.start)), hour.format(Date(t.end)), time
+                    ), 10f, R.color.muted
+                )
+            )
+            row.addView(texts, LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(getString(R.string.service_km, String.format(esAr, if (t.km < 100) "%.1f" else "%,.0f", t.km)), 14f, R.color.text).apply { setPadding((10 * d).toInt(), 0, 0, 0) })
+            list.addView(row)
+        }
+        if (more) list.addView(text(getString(R.string.trips_more), 12f, R.color.accent).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener {
+                tripsShown += TRIPS_PAGE
+                renderTrips()
+            }
+        }, LinearLayout.LayoutParams(-1, (44 * d).toInt()))
+    }
+
+    /** Cambió algo con el celular mientras se mira la pantalla. */
+    private val phoneListener: () -> Unit = { showSection(section, keepScroll = true) }
+
+    override fun onStart() {
+        super.onStart()
+        PhoneLink.listeners.add(phoneListener)
+        TripLog.onChange = { main.post { if (section == "viaje" && !isFinishing) renderTrips() } }
+    }
+
+    override fun onStop() {
+        PhoneLink.listeners.remove(phoneListener)
+        TripLog.onChange = null
+        super.onStop()
     }
 
     // ---------- App del celular y copia de seguridad ----------
 
     private fun setupPhoneAndBackup() {
-        findViewById<TextView>(R.id.phone_status).text =
-            if (PhoneLink.connected) getString(R.string.phone_connected, PhoneLink.phoneName ?: "?") else getString(R.string.phone_waiting)
-        findViewById<TextView>(R.id.phone_hint).text = getString(R.string.phone_hint)
-        val status = findViewById<TextView>(R.id.backup_status)
+        val on = PhoneLink.connected
+        findViewById<TextView>(R.id.phone_status).apply {
+            setText(if (on) R.string.phone_connected else R.string.phone_waiting)
+            setTextColor(getColor(if (on) R.color.accent else R.color.text))
+        }
+        findViewById<TextView>(R.id.phone_detail).text = if (on) PhoneLink.phoneName.orEmpty() else getString(R.string.phone_waiting_detail)
         fun show(msg: String) {
-            status.text = msg
-            status.visibility = View.VISIBLE
+            equipoStatus.text = msg
+            equipoStatus.visibility = View.VISIBLE
         }
         findViewById<View>(R.id.backup_save).setOnClickListener {
             findOnUsb { false }
@@ -902,6 +1095,13 @@ class SettingsActivity : Activity() {
     private fun setupVolumes() {
         val container = findViewById<LinearLayout>(R.id.volumes)
         addStreamRow(container, R.string.vol_music, AudioManager.STREAM_MUSIC)
+        container.addView(TextView(this).apply {
+            setText(R.string.volume_alerts_title)
+            setTextColor(getColor(R.color.muted))
+            textSize = 11f
+            val d = resources.displayMetrics.density
+            setPadding(0, (12 * d).toInt(), 0, (2 * d).toInt())
+        })
         // A cuánto baja la música mientras habla OsmAnd (la voz va por "Notificaciones").
         addRow(container, R.string.vol_duck, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC), Prefs.duckVolume(this)) { value, _ ->
             Prefs.setDuckVolume(this, value)
@@ -1001,6 +1201,10 @@ class SettingsActivity : Activity() {
     private var activeButton: TextView? = null
 
     companion object {
+        /** Desde acá «Hice el service» pasa a la vista (y avisa el celular). */
+        private const val SERVICE_SOON = 1000
+        private const val TRIPS_PAGE = 15
+
         private const val ZOOM_MIN = OfflineAreas.ZOOM_MIN
         private const val ZOOM_MAX = OfflineAreas.ZOOM_MAX
         private const val AMBA_ID = "amba"
@@ -1192,7 +1396,7 @@ class SettingsActivity : Activity() {
         downloads.clear()
         offlineProgress.visibility = View.GONE
         offlineButton.setText(R.string.offline_download)
-        ambaButton.setText(R.string.offline_download_amba)
+        ambaButton.setText(R.string.offline_download)
         activeButton = null
     }
 

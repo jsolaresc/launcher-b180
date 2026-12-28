@@ -59,15 +59,10 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.park_walk).setOnClickListener {
             if (store.parkAt != 0L) try { startActivity(Parking.walkIntent(store.parkLat, store.parkLon)) } catch (e: Exception) {}
         }
-        findViewById<View>(R.id.space_open).setOnClickListener { startActivity(Intent(this, SpaceActivity::class.java)) }
-        findViewById<View>(R.id.service_done).setOnClickListener {
-            AlertDialog.Builder(this, R.style.Dialogo)
-                .setTitle("¿Hiciste el service?")
-                .setMessage("El contador vuelve a cero en el estéreo.")
-                .setPositiveButton("Sí") { _, _ -> Link.send(JSONObject().put("t", "service_done")) }
-                .setNegativeButton("Cancelar", null)
-                .show()
-        }
+        findViewById<View>(R.id.service_card).setOnClickListener { startActivity(Intent(this, ServiceActivity::class.java)) }
+        findViewById<View>(R.id.service_done).setOnClickListener { Service.confirm(this) }
+        findViewById<View>(R.id.trip_card).setOnClickListener { startActivity(Intent(this, TripsActivity::class.java)) }
+        findViewById<View>(R.id.checks_alert).setOnClickListener { startActivity(Intent(this, ChecksActivity::class.java)) }
         setupParkExtras()
     }
 
@@ -145,48 +140,49 @@ class MainActivity : Activity() {
         findViewById<TextView>(R.id.dest_name).text = store.destName.orEmpty()
 
         renderService()
-        renderSpace()
+        renderTrip()
         renderParkExtras()
         renderMore()
         renderMedia()
     }
 
-    private fun km(v: Double) = String.format(java.util.Locale("es", "AR"), "%,.0f km", v)
     private fun ago(t: Long) = DateUtils.getRelativeTimeSpanString(t, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString().lowercase()
 
     private fun renderService() {
-        val j = store.carStats?.let { try { JSONObject(it) } catch (e: Exception) { null } }
-        findViewById<View>(R.id.service_card).visibility = if (j == null) View.GONE else View.VISIBLE
-        if (j == null) return
-        val every = j.optDouble("every", 10000.0)
-        val since = j.optDouble("since", 0.0)
-        val left = every - since
-        findViewById<TextView>(R.id.service_left).text = if (left > 0) "Faltan ${km(left)}" else "Toca service (pasado por ${km(-left)})"
-        findViewById<android.widget.ProgressBar>(R.id.service_bar).progress = (since / every * 1000).toInt().coerceIn(0, 1000)
-        val day = j.optDouble("day", 0.0)
-        val parts = listOfNotNull(
-            "Total ${km(j.optDouble("total", 0.0))}",
-            if (day >= 0.5) "hoy ${km(day)}" else null,
-            if (Link.connected) "en vivo" else "dato de ${ago(store.carStatsAt)}"
-        )
-        findViewById<TextView>(R.id.service_detail).text = parts.joinToString(" · ")
-        findViewById<View>(R.id.service_done).visibility = if (Link.connected) View.VISIBLE else View.GONE
+        val s = Service.read(this)
+        findViewById<View>(R.id.service_card).visibility = if (s == null) View.GONE else View.VISIBLE
+        if (s == null) return
+        val soon = s.left <= Service.SOON
+        findViewById<TextView>(R.id.service_label).text = if (s.left > 0) "Faltan para el service" else "Service pasado por"
+        findViewById<TextView>(R.id.service_left).text = Service.km(Math.abs(s.left))
+        findViewById<android.widget.ProgressBar>(R.id.service_bar).apply {
+            progress = s.progress
+            progressTintList = android.content.res.ColorStateList.valueOf(getColor(if (soon) R.color.warn else R.color.accent))
+        }
+        findViewById<TextView>(R.id.service_detail).text = listOfNotNull(
+            "Cada ${Service.km(s.every)}",
+            when {
+                s.pending -> "el cambio pasa al conectar"
+                Link.connected -> if (s.day >= 0.5) "hoy ${Service.km(s.day)}" else null
+                else -> "dato de ${ago(store.carStatsAt)}"
+            }
+        ).joinToString(" · ")
+        // Recién cuando se acerca pasa a la vista; antes está adentro.
+        findViewById<View>(R.id.service_done).visibility = if (soon) View.VISIBLE else View.GONE
     }
 
-    private fun renderSpace() {
-        val j = store.space?.let { try { JSONObject(it) } catch (e: Exception) { null } }
-        val bar = findViewById<android.widget.ProgressBar>(R.id.space_bar)
-        val line = findViewById<TextView>(R.id.space_line)
-        if (j == null) {
-            bar.visibility = View.GONE
-            line.text = if (Link.connected) "Tocá Administrar" else "Se lee al conectar con el auto"
-            return
-        }
-        val total = j.optLong("total", 1L).coerceAtLeast(1L)
-        val free = j.optLong("free", 0L)
-        bar.visibility = View.VISIBLE
-        bar.progress = ((total - free) * 1000 / total).toInt()
-        line.text = "${SpaceActivity.fmt(free)} libres de ${SpaceActivity.fmt(total)}"
+    private fun renderTrip() {
+        val t = Trips.all(this).firstOrNull()
+        findViewById<View>(R.id.trip_card).visibility = if (t == null) View.GONE else View.VISIBLE
+        if (t == null) return
+        findViewById<TextView>(R.id.trip_title).text = Trips.title(this, t)
+        findViewById<TextView>(R.id.trip_when).text = Trips.whenText(this, t)
+        findViewById<TextView>(R.id.trip_km).text = Trips.km(t.km)
+    }
+
+    private fun spaceText(): String {
+        val j = store.space?.let { try { JSONObject(it) } catch (e: Exception) { null } } ?: return if (Link.connected) "Leyendo…" else "Se lee al conectar con el auto"
+        return "${SpaceActivity.fmt(j.optLong("free", 0L))} libres de ${SpaceActivity.fmt(j.optLong("total", 1L))}"
     }
 
     private fun renderParking() {
@@ -209,8 +205,8 @@ class MainActivity : Activity() {
     private fun renderMedia() {
         val q = Fetcher.queued(this)
         val r = Fetcher.ready(this)
+        findViewById<View>(R.id.media_status).visibility = if (q == 0 && r == 0) View.GONE else View.VISIBLE
         findViewById<TextView>(R.id.media_status).text = when {
-            q == 0 && r == 0 -> "Portadas: no falta nada"
             Fetcher.isRunning -> "Portadas: bajando… $q por bajar · $r listas"
             q > 0 && !Fetcher.onWifi(this) -> "Portadas: $q esperan Wi-Fi · $r listas para el auto"
             else -> "Portadas: $q por bajar · $r listas para el auto"
@@ -299,34 +295,40 @@ class MainActivity : Activity() {
     // ---------- Más: las otras pantallas ----------
 
     private fun renderMore() {
-        val rows = findViewById<LinearLayout>(R.id.more_rows)
-        rows.removeAllViews()
+        lateinit var rows: LinearLayout
+        fun group(id: Int) { rows = findViewById<LinearLayout>(id).apply { removeAllViews() } }
         fun row(title: String, detail: String, end: String = "›", color: Int = R.color.muted, action: () -> Unit) {
             if (rows.childCount > 0) rows.addView(View(this).apply { setBackgroundColor(getColor(R.color.line)) }, LinearLayout.LayoutParams(-1, 1))
             rows.addView(Ui.row(this, title, detail, end, color, action))
         }
         fun open(c: Class<*>) = startActivity(Intent(this, c))
 
-        val last = Trips.all(this).firstOrNull()
-        row("Viajes", if (last == null) "Todavía no hay ninguno" else "Último: ${Trips.title(last)} · ${Trips.km(last.km)}") { open(TripsActivity::class.java) }
+        // Lo que falta activar va arriba de todo; si está todo bien, es un renglón más.
+        val missing = Checks.missing(this)
+        findViewById<View>(R.id.checks_alert).visibility = if (missing == 0) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.checks_text).text = if (missing == 1) "Falta activar 1 permiso" else "Faltan activar $missing permisos"
+
+        group(R.id.stereo_rows)
         val places = QuickPlaces.list(this)
         row(
             "Destinos rápidos", when {
                 places == null -> "Se traen al conectar con el auto"
                 QuickPlaces.pending(this) -> "${places.size} · cambios para mandar al auto"
-                else -> "${places.size} en el estéreo"
+                else -> "${places.size} guardados"
             }
         ) { open(PlacesActivity::class.java) }
+        row("Almacenamiento", spaceText()) { open(SpaceActivity::class.java) }
         val reports = Reports.all(this)
-        row("Reportes del estéreo", if (reports.isEmpty()) "Sin pendrive, por Bluetooth" else "${reports.size} guardados") { open(ReportsActivity::class.java) }
-        val missing = Checks.missing(this)
-        row("Permisos", if (missing == 0) "Todo activado" else if (missing == 1) "Falta 1" else "Faltan $missing", if (missing == 0) "✓" else "›", if (missing == 0) R.color.accent else R.color.chrome) { open(ChecksActivity::class.java) }
+        row("Reportes", if (reports.isEmpty()) "Para revisar una falla" else "${reports.size} guardados") { open(ReportsActivity::class.java) }
+
+        group(R.id.more_rows)
         val staged = Updates.staged(this)
         val detail = Updates.status ?: Updates.toStereo ?: listOfNotNull(
             if (Updates.available(this)) "Hay una nueva: 0.1.${Updates.latest(this)}" else "Instalada: ${BuildConfig.VERSION_NAME}",
             if (staged != null) "la 0.1.$staged del estéreo se pasa al conectar" else null
         ).joinToString(" · ")
         row("Buscar actualización", detail, if (Updates.busy) "…" else "›", if (Updates.available(this)) R.color.accent else R.color.muted) { updateApp() }
+        if (missing == 0) row("Permisos", "Todo activado", "✓", R.color.accent) { open(ChecksActivity::class.java) }
     }
 
     private fun updateApp() {
