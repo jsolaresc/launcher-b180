@@ -186,21 +186,49 @@ index 86e3635..f65a418 100644
          component.suExecutor.register()
          if (Build.VERSION.SDK_INT >= 26)
 diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
-index cb69464..f82b76c 100644
+index cb69464..043ea3d 100644
 --- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
 +++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
-@@ -27,8 +27,10 @@ object HandsFreeWakeEscalationPolicy {
-      * How long the stand-down runs before the first escalation. Longer than the ~45 s the phone
-      * takes to re-trigger on its own where anything is going to, so an ordinary reconnect is never
-      * disturbed.
-+     *
-+     * B180: 12 s (90 s en el original). Acá siempre hay alguien esperando frente al botón.
+@@ -30,6 +30,9 @@ object HandsFreeWakeEscalationPolicy {
       */
--    const val ESCALATE_AFTER_MS = 90_000L
-+    const val ESCALATE_AFTER_MS = 12_000L
+     const val ESCALATE_AFTER_MS = 90_000L
  
++    /** B180: la espera cuando alguien acaba de elegir el celular y está mirando la pantalla. */
++    const val ESCALATE_AFTER_PICK_MS = 12_000L
++
      /**
       * Whether to wake [device] despite the hands-free link.
+      *
+@@ -52,13 +55,14 @@ object HandsFreeWakeEscalationPolicy {
+         lastEscalationMs: Long,
+         escalationsUsed: Int,
+         now: Long,
++        waitMs: Long = ESCALATE_AFTER_MS,
+     ): Boolean {
+         if (!unitAllowsWake) return false
+         if (reason != BluetoothWakePolicy.WakeReason.TARGET_CONNECTED) return false
+         if (!phoneEverOpenedAaChannel) return false
+         if (sessionInProgress) return false
+         if (escalationsUsed >= MAX_ESCALATED_WAKES) return false
+-        if (standDownSinceMs <= 0L || now - standDownSinceMs < ESCALATE_AFTER_MS) return false
++        if (standDownSinceMs <= 0L || now - standDownSinceMs < waitMs) return false
+         if (lastEscalationMs > 0L && now - lastEscalationMs < ESCALATION_COOLDOWN_MS) return false
+         return true
+     }
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
+index 9b55ee5..61766ce 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
+@@ -2284,6 +2284,9 @@ class NativeAaHandshakeManager(
+             lastEscalationMs = lastEscalatedWakeAt,
+             escalationsUsed = escalatedWakes,
+             now = now,
++            waitMs = if (chosenExplicit && device.address.equals(pendingSelectionTargetMac, ignoreCase = true))
++                HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_PICK_MS
++            else HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_MS,
+         )
+         if (!escalate) return false
+         escalatedWakes++
 diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 index 036d09b..a584cc8 100644
 --- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
