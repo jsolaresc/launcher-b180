@@ -101,6 +101,7 @@ sh(f"mkdir -p /data/data/{CAR}/files; cat /data/local/tmp/calles.db > /data/data
 adb("forward", "tcp:18180", "tcp:18180")
 sh(f"am start -W -n {CAR}/.MainActivity --ez demo true --es demo_style mercedes")
 time.sleep(10)
+lost = False
 s = socket.create_connection(("127.0.0.1", 18180))
 got = []
 
@@ -113,7 +114,13 @@ def reader():
     for line in s.makefile(encoding="utf-8"):
         m = json.loads(line)
         got.append(m)
-        if m.get("t") == "reroute":
+        if m.get("t") == "dest":
+            # El recorrido entero, desde el auto hasta después del segundo giro.
+            k = next(i for i in range(len(cum)) if cum[i] > pos)
+            pts = [at(pos)[0]] + C[k:] + [ahead(C[-2], C[-1], 600)]
+            send(t="route", name=m["name"], pts=polyline(pts), dur=600, dest=pts[-1])
+        # Sin destino, el celular no contesta.
+        if m.get("t") == "reroute" and not lost:
             answer(m)
 
 
@@ -131,6 +138,7 @@ def answer(m):
 
 threading.Thread(target=reader, daemon=True).start()
 send(t="time", ms=int(time.time() * 1000))
+send(t="places_set", rutas=True, items=[dict(name=n, lat=C[-1][0], lon=C[-1][1]) for n in ("Casa", "Trabajo", "Gimnasio", "Club", "Taller")])
 
 # ---------- Manejar ----------
 cum = [0.0]
@@ -160,6 +168,9 @@ def drive():
             if title != last:
                 last = title
                 m = dict(t="nav", title=title, text=f"Gira a la {side} en {street.replace('Avenida', 'Av.')}", sub="12 min · 4,2 km · Llegada: 18:40")
+                # Llegando al giro, Maps deja de mandar los metros.
+                if left <= 100:
+                    m.update(title=f" · Gira a la {side} con dirección a {street.replace('Avenida', 'Av.')}", text="")
                 # La primera indicación trae la flecha una sola vez; la segunda, nunca.
                 if first and not icon_sent:
                     m["icon"] = png(); icon_sent = True
@@ -271,7 +282,9 @@ if "btn_recenter" in v:
 v = ui()
 ok("«centrar» vuelve a seguir", bool(v) and "btn_recenter" not in v)
 
-# ---------- Segunda indicación: sin flecha, y la línea también está mal ----------
+# ---------- Segunda indicación: sin flecha, y el estéreo se quedó sin recorrido ----------
+lost = True
+send(t="route_clear", why="prueba")
 before = len(reroutes())
 pos = max(pos, cum[E1] - 60)
 until(cum[E1] + 60)
@@ -281,15 +294,49 @@ shot("5-flecha-del-texto")
 time.sleep(3)
 r = reroutes()
 want = at(cum[E2] + 60)[0]
-ok("con la indicación nueva se rehace la línea", len(r) == before + 1 and dist([r[-1]["lat"], r[-1]["lon"]], want) < 40, f"{len(r) - before} pedidos")
+ok("sin recorrido, pide el entero con la indicación nueva", len(r) > before and dist([r[-1]["lat"], r[-1]["lon"]], want) < 40, f"{len(r) - before} pedidos")
+v = ui()
+ids = [i for i in ("nav_banner", "btn_ask_dest", "map_status", "route_end", "map_buttons", "speed_group", "dest_weather") if i in v]
+over = [f"{a}/{b}" for n, a in enumerate(ids) for b in ids[n + 1:] if crosses(v[a], v[b])]
+ok("sin destino, pregunta adónde vas", "btn_ask_dest" in v and not over, ", ".join(over))
+
+
+def report():
+    """Texto del reporte del estéreo."""
+    n = len(got)
+    send(t="report_get")
+    for _ in range(40):
+        time.sleep(0.5)
+        parts = [g for g in got[n:] if g.get("t") == "report"]
+        if parts and len(parts) >= parts[0]["n"]:
+            return zlib.decompress(base64.b64decode("".join(g["d"] for g in sorted(parts, key=lambda g: g["i"]))), 31).decode(errors="replace")
+    return ""
+
+
 until(cum[E2] - 60)
+moving = False
+time.sleep(3)
 shot("6-antes-del-giro")
+txt = report()
+ok("la línea sigue hasta que doblás", "tramo hasta el giro: sí" in txt, (re.search(r"recorrido: .*", txt) or [""])[0])
+if "btn_ask_dest" in v:
+    b = v["btn_ask_dest"]
+    sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
+    shot("6b-adonde-vas")
+    sh("uiautomator dump /sdcard/d.xml")
+    m = re.search(r'text="Trabajo"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', sh("cat /sdcard/d.xml"))
+    if m:
+        x0, y0, x1, y1 = map(int, m.groups())
+        sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(3)
+    shot("6c-recorrido-entero")
+    txt = report()
+    ok("eligiendo el destino aparece el recorrido entero", "recorrido: Trabajo" in txt and "btn_ask_dest" not in ui(), (re.search(r"recorrido: .*", txt) or [""])[0])
 until(cum[E2] + 80)
 nav_on = False
 send(t="nav_end")
 time.sleep(3)
 shot("7-sin-indicacion")
-ok("sin pedidos de más", len(reroutes()) == before + 1, f"{len(reroutes())} en total")
+ok("sin pedidos de más", len(reroutes()) <= before + 2, f"{len(reroutes())} en total")
 
 # Lo que queda en el reporte.
 send(t="report_get")

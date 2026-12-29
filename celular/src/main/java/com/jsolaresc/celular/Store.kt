@@ -33,8 +33,14 @@ class Store(ctx: Context) {
 
     fun setDest(name: String, lat: Double, lon: Double, via: List<SavedRoute.Pt> = emptyList()) =
         p.edit().putLong("dest_at", System.currentTimeMillis()).putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat())
-            .putString("dest_via", SavedRoute.points(via).toString()).apply()
+            .putString("dest_via", SavedRoute.points(via).toString()).putBoolean("dest_saved", via.isNotEmpty()).apply()
     fun clearDest() = p.edit().remove("dest_name").remove("dest_lat").remove("dest_lon").remove("dest_via").apply()
+    /** El viaje va por una ruta guardada, con paradas intermedias. */
+    val destSaved get() = p.getBoolean("dest_saved", false)
+    /** Última indicación de Maps; 0 si terminó la navegación. */
+    var navAt: Long
+        get() = p.getLong("nav_at", 0L)
+        set(v) = p.edit().putLong("nav_at", v).apply()
     val destName get() = p.getString("dest_name", null)
     val destAt get() = p.getLong("dest_at", 0L)
     val destLat get() = p.getFloat("dest_lat", 0f).toDouble()

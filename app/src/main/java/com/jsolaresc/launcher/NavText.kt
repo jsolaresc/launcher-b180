@@ -30,7 +30,8 @@ data class NavText(val distance: String, val street: String, val maneuver: Strin
          * derecha" + la calle.
          */
         fun parse(rawTitle: String?, rawText: String?): NavText {
-            val title = rawTitle.orEmpty().trim()
+            // Llegando al giro, Maps deja de mandar los metros: " · Gira a la derecha con dirección a Av. X".
+            val title = rawTitle.orEmpty().trim().trimStart('·', '•', ' ')
             val text = rawText.orEmpty().trim()
             // "700 m · Gira a la derecha con dirección a Av. X" (Maps) o "120 m • Girar…" (OsmAnd).
             val sep = listOf(" · ", " • ", "•").firstOrNull { title.contains(it) }
@@ -49,6 +50,11 @@ data class NavText(val distance: String, val street: String, val maneuver: Strin
             // Título con la calle (otra versión de Maps): la distancia puede venir al principio del texto.
             val d2 = distanceRe.find(text)?.value?.trim()
             if (d2 != null) return NavText(d2, title, text.removePrefix(d2).trimStart(' ', '·', '-', '•'))
+            if (title.isBlank() || text.isBlank()) {
+                val (street, man) = splitStreet(title.ifBlank { text })
+                // Solo si es una maniobra: el nombre de una calle también puede tener " en " o " de ".
+                if (man.isNotBlank() && turnOf(man) != null) return NavText("", street, man)
+            }
             return NavText("", title.ifBlank { text }, if (title.isBlank()) "" else text)
         }
 
@@ -56,7 +62,7 @@ data class NavText(val distance: String, val street: String, val maneuver: Strin
         private fun splitStreet(s: String): Pair<String, String> {
             for (w in listOf(" con dirección a ", " en dirección a ", " hacia ", " en ", " por ", " sobre ", " onto ", " toward ", " on ")) {
                 val i = s.lastIndexOf(w, ignoreCase = true)
-                if (i > 0) return s.substring(i + w.length).trim() to s.substring(0, i).trim()
+                if (i > 0) return s.substring(i + w.length).trim().trimEnd('.') to s.substring(0, i).trim()
             }
             return s to ""
         }

@@ -35,6 +35,19 @@ class MapsListener : NotificationListenerService() {
             private set
     }
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Maps terminó de verdad (no volvió a navegar en un rato): se va también la línea del estéreo. */
+    private val finish = Runnable {
+        val s = Store(this)
+        if (navigating) return@Runnable
+        s.navAt = 0
+        if (s.destName == null) return@Runnable
+        s.clearDest()
+        RouteSender.pending = false
+        Link.send(JSONObject().put("t", "route_clear").put("why", "terminó la navegación en Maps"))
+        Link.refresh()
+    }
+
     private var lastSent = ""
     private var lastIconHash = 0
     private var navKey: String? = null
@@ -76,12 +89,12 @@ class MapsListener : NotificationListenerService() {
             navigating = false
             lastSent = ""
             Link.send(JSONObject().put("t", "nav_end"))
-            // Terminaste la navegación en Maps: se va también la línea del estéreo.
-            if (Store(this).destName != null) {
-                Store(this).clearDest()
-                RouteSender.pending = false
-                Link.send(JSONObject().put("t", "route_clear"))
-            }
+            // Maps también saca su notificación al cambiar de destino, al recalcular con otra ruta o en
+            // una parada: se espera a ver si sigue. Al salir o en una ruta con paradas, un rato más.
+            val s = Store(this)
+            val slow = s.destSaved || System.currentTimeMillis() - s.destAt < 2 * 60_000L
+            main.removeCallbacks(finish)
+            main.postDelayed(finish, if (slow) 180_000L else 20_000L)
         }
     }
 
@@ -100,6 +113,7 @@ class MapsListener : NotificationListenerService() {
         if (title.isBlank() && text.isBlank()) return
         navKey = sbn.key
         navigating = true
+        main.removeCallbacks(finish)
         // La flecha de Maps puede venir como imagen "de hardware", que no se puede leer: se copia.
         val icon = try {
             icon(n)?.let { if (it.config == Bitmap.Config.HARDWARE) it.copy(Bitmap.Config.ARGB_8888, false) else it }
@@ -113,6 +127,7 @@ class MapsListener : NotificationListenerService() {
         val sig = "$title|$text|$sub|$iconHash"
         if (sig == lastSent) return
         lastSent = sig
+        Store(this).navAt = System.currentTimeMillis()
         val m = JSONObject().put("t", "nav").put("title", title).put("text", text).put("sub", sub)
         if (icon != null && iconHash != lastIconHash) {
             lastIconHash = iconHash
@@ -179,7 +194,7 @@ object CarMessages {
                 MapsListener.resend()
                 // Un recorrido viejo no se vuelve a mandar: solo si Maps está navegando o es de hace
                 // menos de media hora. Si no, se borra.
-                val fresh = MapsListener.navigating || System.currentTimeMillis() - store.destAt < 30 * 60_000L
+                val fresh = MapsListener.navigating || System.currentTimeMillis() - maxOf(store.destAt, store.navAt) < 30 * 60_000L
                 if (store.destName != null && !fresh) store.clearDest()
                 RouteSender.pending = store.destName != null && fresh
                 Fetcher.flush(ctx)
@@ -194,8 +209,14 @@ object CarMessages {
                 val lon = m.getDouble("lon")
                 val via = SavedRoute.points(m.optJSONArray("via"))
                 store.setDest(name, lat, lon, via)
-                if (!RouteSender.sendFromBest(ctx)) RouteSender.pending = true
+                RouteSender.newDestination(ctx)
                 Navigate.open(ctx, name, lat, lon, via)
+                Link.refresh()
+            }
+            // Navegación empezada en Maps: en el estéreo eligieron adónde va. Maps ya está andando.
+            "dest" -> {
+                store.setDest(m.optString("name", "Destino"), m.getDouble("lat"), m.getDouble("lon"))
+                RouteSender.newDestination(ctx)
                 Link.refresh()
             }
             "pos" -> {
@@ -232,13 +253,15 @@ object CarMessages {
             // Botón de actualizar del estéreo: si Maps navega, recorrido e indicación de nuevo;
             // si no, se borra lo que haya quedado.
             "sync" -> {
-                if (MapsListener.navigating && store.destName != null) {
+                // Recién actualizada la app, el lector de notificaciones puede no haber enganchado todavía.
+                val navigating = MapsListener.navigating || (!MapsListener.active && System.currentTimeMillis() - store.navAt < 5 * 60_000L)
+                if (navigating && store.destName != null) {
                     if (!RouteSender.sendFromBest(ctx)) RouteSender.pending = true
                 } else {
                     store.clearDest()
                     RouteSender.pending = false
-                    Link.send(JSONObject().put("t", "route_clear"))
-                    if (!MapsListener.navigating) Link.send(JSONObject().put("t", "nav_end"))
+                    Link.send(JSONObject().put("t", "route_clear").put("why", "botón de actualizar, sin navegación con destino"))
+                    if (!navigating) Link.send(JSONObject().put("t", "nav_end"))
                 }
                 MapsListener.resend()
                 Link.refresh()
@@ -261,8 +284,13 @@ object RouteSender {
     /** Hay un destino que todavía no se mandó (se manda con la próxima posición del auto). */
     @Volatile var pending = false
 
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    @Volatile private var request = 0
+    @Volatile private var failed = 0
+
     /** Destino nuevo: si el auto está conectado y se sabe dónde está, ya; si no, cuando se conecte. */
     fun newDestination(ctx: android.content.Context) {
+        failed = 0
         if (!sendFromBest(ctx)) pending = true
     }
 
@@ -312,8 +340,17 @@ object RouteSender {
         if (fromLat == 0.0 && fromLon == 0.0) return
         val toLat = store.destLat
         val toLon = store.destLon
+        val n = ++request
         work.execute {
-            val p = Route.drive(fromLat, fromLon, toLat, toLon, bearing, via) ?: return@execute
+            // Un pedido más nuevo reemplaza a este.
+            if (n != request) return@execute
+            val p = Route.drive(fromLat, fromLon, toLat, toLon, bearing, via)
+            if (p == null) {
+                // Sin señal o el servidor no contestó: se vuelve a pedir desde donde esté el auto.
+                if (failed++ < 6) main.postDelayed({ if (n == request && Store(ctx).destName != null && !sendFromBest(ctx)) pending = true }, 10_000L * failed)
+                return@execute
+            }
+            failed = 0
             Link.send(
                 JSONObject().put("t", "route").put("name", name).put("pts", p.polyline).put("dur", p.durationSec)
                     .put("dest", org.json.JSONArray().put(toLat).put(toLon))
