@@ -623,8 +623,9 @@ class MainActivity : Activity() {
         box.getLocationInWindow(origin)
         area.getLocationInWindow(at)
         val w = minOf((430 * d).toInt(), area.width - (20 * d).toInt())
-        val banner = findViewById<View>(R.id.nav_banner)
-        val below = if (area === map && banner != null && banner.isShown) banner.bottom else 0
+        // Debajo de la indicación y del aviso de radar.
+        val stack = findViewById<ViewGroup>(R.id.map_stack)
+        val below = if (area === map && stack != null && (0 until stack.childCount).any { stack.getChildAt(it).isShown }) stack.bottom else 0
         val left = at[0] - origin[0] + (area.width - w) / 2
         val top = at[1] - origin[1] + below + (10 * d).toInt()
         val lp = card.layoutParams as FrameLayout.LayoutParams
@@ -636,6 +637,7 @@ class MainActivity : Activity() {
     }
 
     private var routeShown: PhoneLink.Route? = null
+    private var lineShown: List<org.osmdroid.util.GeoPoint>? = null
 
     private fun renderPhone() {
         renderCall()
@@ -653,9 +655,13 @@ class MainActivity : Activity() {
                 }
             }
         }
+        val line = r?.points ?: PhoneLink.step
+        if (line !== lineShown) {
+            lineShown = line
+            navMap.setRoute(line)
+        }
         if (r !== routeShown) {
             routeShown = r
-            navMap.setRoute(r?.points)
             if (r != null && r.durationSec >= 3600) DestWeather.fetch(r.name.ifBlank { getString(R.string.dest_generic) }, r.dest.latitude, r.dest.longitude, RealTime.now() + r.durationSec * 1000L)
             else DestWeather.clear()
         }
@@ -775,7 +781,8 @@ class MainActivity : Activity() {
             return
         }
         navBanner.visibility = View.VISIBLE
-        val (distance, street, maneuver) = splitNav(info)
+        val step = NavText.parse(info.title, info.text)
+        val (distance, street, maneuver) = step
         navTitle.text = street
         navText.text = maneuver
         navText.visibility = if (maneuver.isBlank()) View.GONE else View.VISIBLE
@@ -786,49 +793,29 @@ class MainActivity : Activity() {
         if (info.icon != null) {
             navIcon.setImageBitmap(info.icon)
             if (info.tintIcon) navIcon.setColorFilter(Color.WHITE) else navIcon.clearColorFilter()
+            navIcon.scaleX = 1f
             navIcon.visibility = View.VISIBLE
         } else {
-            navIcon.visibility = View.GONE
+            // Maps no mandó la flecha: sale del texto ("Gira a la izquierda").
+            val turn = step.turn
+            val res = turnIcon(turn)
+            if (res != 0) navIcon.setImageResource(res)
+            navIcon.clearColorFilter()
+            navIcon.scaleX = if (turn?.left == true || turn == Turn.UTURN) -1f else 1f
+            navIcon.visibility = if (res != 0) View.VISIBLE else View.GONE
         }
     }
 
-    private val distanceRe = Regex("^\\s*\\d+([.,]\\d+)?\\s?(m|km|mi|ft)\\b", RegexOption.IGNORE_CASE)
-
-    /**
-     * Como Google Maps: la calle grande; la distancia debajo de la flecha; la maniobra chica.
-     * Maps manda "300 m" + "Doblá a la derecha en Av. Directorio"; OsmAnd "120 m • Girar a la
-     * derecha" + la calle.
-     */
-    private fun splitNav(info: Nav.Info): Triple<String, String, String> {
-        val title = info.title.orEmpty().trim()
-        val text = info.text.orEmpty().trim()
-        // "700 m · Gira a la derecha con dirección a Av. X" (Maps) o "120 m • Girar…" (OsmAnd).
-        val sep = listOf(" · ", " • ", "•").firstOrNull { title.contains(it) }
-        if (sep != null && distanceRe.containsMatchIn(title.substringBefore(sep))) {
-            val d = title.substringBefore(sep).trim()
-            val m = title.substringAfter(sep).trim()
-            if (text.isNotBlank() && distanceRe.find(text) == null && sep != " · ") return Triple(d, text, m)
-            val (street, man) = splitStreet(m)
-            return Triple(d, street, man)
-        }
-        val distance = distanceRe.find(title)?.value?.trim()
-        if (distance != null && title.length <= distance.length + 2) {
-            val (street, man) = splitStreet(text)
-            return Triple(distance, street.ifBlank { title }, man)
-        }
-        // Título con la calle (otra versión de Maps): la distancia puede venir al principio del texto.
-        val d2 = distanceRe.find(text)?.value?.trim()
-        if (d2 != null) return Triple(d2, title, text.removePrefix(d2).trimStart(' ', '·', '-', '•'))
-        return Triple("", title.ifBlank { text }, if (title.isBlank()) "" else text)
-    }
-
-    /** "Gira a la derecha con dirección a Av. X" → calle "Av. X", maniobra "Gira a la derecha". */
-    private fun splitStreet(s: String): Pair<String, String> {
-        for (w in listOf(" con dirección a ", " en dirección a ", " hacia ", " en ", " por ", " sobre ", " onto ", " toward ", " on ")) {
-            val i = s.lastIndexOf(w, ignoreCase = true)
-            if (i > 0) return s.substring(i + w.length).trim() to s.substring(0, i).trim()
-        }
-        return s to ""
+    /** Dibujadas hacia la derecha: las de la izquierda (y la vuelta en U) van espejadas. */
+    private fun turnIcon(turn: Turn?): Int = when (turn) {
+        Turn.LEFT, Turn.RIGHT -> R.drawable.ic_turn
+        Turn.SLIGHT_LEFT, Turn.SLIGHT_RIGHT -> R.drawable.ic_turn_slight
+        Turn.SHARP_LEFT, Turn.SHARP_RIGHT -> R.drawable.ic_turn_sharp
+        Turn.UTURN -> R.drawable.ic_turn_u
+        Turn.ROUNDABOUT -> R.drawable.ic_turn_round
+        Turn.STRAIGHT -> R.drawable.ic_turn_straight
+        Turn.ARRIVE -> R.drawable.ic_map_pin
+        null -> 0
     }
 
     /** Hora de llegada, minutos y km que faltan (lo de abajo de la notificación de Maps). */

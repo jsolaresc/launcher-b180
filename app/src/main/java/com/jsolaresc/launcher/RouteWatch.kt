@@ -6,7 +6,8 @@ import org.osmdroid.util.GeoPoint
 
 /**
  * Sigue el recorrido con la posición del estéreo o la del celular: al llegar lo borra, y si te
- * saliste (por ejemplo, porque Maps te mandó por otro lado) le pide al celular uno nuevo.
+ * saliste (por ejemplo, porque Maps te mandó por otro lado) le pide al celular uno nuevo, siguiendo
+ * la indicación de Maps si se puede ubicar (ver [RouteGuide]).
  */
 object RouteWatch {
     private var offRouteCount = 0
@@ -14,6 +15,7 @@ object RouteWatch {
 
     /** Llegaste: se borra la línea. Te saliste de la línea: se le pide al celular otro recorrido. */
     fun onFix(loc: Location, now: Long) {
+        RouteGuide.onFix(loc)
         val route = PhoneLink.route ?: return
         val here = GeoPoint(loc.latitude, loc.longitude)
         if (here.distanceToAsDouble(route.dest) < 40) {
@@ -26,11 +28,13 @@ object RouteWatch {
         if (offRouteCount >= 3 && now - lastReroute > 30_000 && PhoneLink.connected) {
             lastReroute = now
             offRouteCount = 0
-            PhoneLink.sendAsync(
-                JSONObject().put("t", "reroute").put("lat", loc.latitude).put("lon", loc.longitude)
-                    .put("bearing", if (loc.hasBearing()) loc.bearing.toDouble() else -1.0)
-            )
             Diag.log("celular", "fuera del recorrido: se pide otro")
+            RouteGuide.onOffRoute {
+                PhoneLink.sendAsync(
+                    JSONObject().put("t", "reroute").put("lat", loc.latitude).put("lon", loc.longitude)
+                        .put("bearing", if (loc.hasBearing()) loc.bearing.toDouble() else -1.0)
+                )
+            }
         }
     }
 

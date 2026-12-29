@@ -35,6 +35,9 @@ object PhoneLink {
 
     data class Route(val points: List<GeoPoint>, val dest: GeoPoint, val name: String, val durationSec: Int)
 
+    /** Última flecha que mandó Maps. */
+    private var mapsArrow: android.graphics.Bitmap? = null
+
     @Volatile var connected = false
         private set
     var route: Route? = null
@@ -83,6 +86,7 @@ object PhoneLink {
 
     fun start(ctx: android.content.Context) {
         appContext = ctx.applicationContext
+        RouteGuide.start(ctx)
         if (running) return
         running = true
         thread = Thread({ loop() }, "phone-link").apply { isDaemon = true; start() }
@@ -170,8 +174,9 @@ object PhoneLink {
         socket = null
         out = null
         connected = false
+        mapsArrow = null
         // Sin celular no hay indicaciones; la línea queda hasta llegar (puede ser solo un corte).
-        main.post { Nav.remove(NAV_KEY); call = null }
+        main.post { Nav.remove(NAV_KEY); RouteGuide.onNavEnd(); call = null }
         Diag.log("celular", "desconectado")
         changed()
     }
@@ -187,14 +192,19 @@ object PhoneLink {
                         null
                     }
                 }
+                // Si la flecha es la misma de antes, el celular no la repite.
+                val arrow = icon ?: if (m.optBoolean("same_icon")) mapsArrow else null
+                mapsArrow = arrow
                 // Mismo cartel que la navegación del estéreo (Nav), con la flecha de Maps.
                 main.post {
-                    Nav.update(Nav.Info(NAV_KEY, m.optString("title").ifBlank { null }, m.optString("text").ifBlank { null }, m.optString("sub").ifBlank { null }, icon, tintIcon = true))
+                    val info = Nav.Info(NAV_KEY, m.optString("title").ifBlank { null }, m.optString("text").ifBlank { null }, m.optString("sub").ifBlank { null }, arrow, tintIcon = true)
+                    Nav.update(info)
+                    RouteGuide.onNav(info, arrow != null)
                 }
             }
-            "nav_end" -> main.post { Nav.remove(NAV_KEY) }
+            "nav_end" -> main.post { Nav.remove(NAV_KEY); RouteGuide.onNavEnd() }
             "route" -> {
-                val pts = decodePolyline(m.optString("pts"))
+                val pts = RouteGuide.join(decodePolyline(m.optString("pts")))
                 val d = m.optJSONArray("dest")
                 if (pts.size >= 2 && d != null) {
                     route = Route(pts, GeoPoint(d.getDouble(0), d.getDouble(1)), m.optString("name"), m.optInt("dur"))
@@ -282,6 +292,16 @@ object PhoneLink {
     /** Solo para las capturas (modo demo). */
     fun demoRoute(points: List<GeoPoint>) {
         route = Route(points, points.last(), "Destino", 720)
+        changed()
+    }
+
+    /** Navegando sin destino conocido: el tramo hasta el próximo giro. */
+    var step: List<GeoPoint>? = null
+        private set
+
+    fun showStep(points: List<GeoPoint>?) {
+        if (points == null && step == null) return
+        step = points
         changed()
     }
 

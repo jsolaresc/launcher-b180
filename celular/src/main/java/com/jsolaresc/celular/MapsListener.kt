@@ -106,7 +106,10 @@ class MapsListener : NotificationListenerService() {
         } catch (e: Exception) {
             null
         }
-        val iconHash = try { icon?.let { it.width * 31 + it.height + it.getPixel(it.width / 2, it.height / 2) * 17 + it.getPixel(it.width / 3, it.height / 3) } ?: 0 } catch (e: Exception) { 0 }
+        // Con la imagen entera: mirando pocos puntos, dos flechas distintas parecían la misma.
+        val iconHash = try {
+            icon?.let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }.contentHashCode() } ?: 0
+        } catch (e: Exception) { 0 }
         val sig = "$title|$text|$sub|$iconHash"
         if (sig == lastSent) return
         lastSent = sig
@@ -172,6 +175,8 @@ object CarMessages {
                 Updates.sendOffer(ctx)
                 Updates.checkOnWifi(ctx)
                 Calls.resend()
+                // El estéreo recién prendido no tiene la indicación ni la flecha.
+                MapsListener.resend()
                 // Un recorrido viejo no se vuelve a mandar: solo si Maps está navegando o es de hace
                 // menos de media hora. Si no, se borra.
                 val fresh = MapsListener.navigating || System.currentTimeMillis() - store.destAt < 30 * 60_000L

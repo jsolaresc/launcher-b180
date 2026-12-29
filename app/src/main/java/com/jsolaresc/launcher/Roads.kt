@@ -26,6 +26,7 @@ object Roads {
         val maxspeed: Int?,
         /** 1 autopista … 8 servicio: menor = más importante. */
         val kind: Int,
+        val oneway: Boolean,
         /** lat, lon intercalados. */
         val pts: DoubleArray
     )
@@ -63,7 +64,7 @@ object Roads {
         opened = false
     }
 
-    private fun cell(lat: Double, lon: Double): Long =
+    fun cell(lat: Double, lon: Double): Long =
         floor((lat + 90) / CELL).toLong() * 100000 + floor((lon + 180) / CELL).toLong()
 
     private val cache = object : LinkedHashMap<Long, Way>(512, 0.75f, true) {
@@ -90,7 +91,7 @@ object Roads {
         val missing = ids.filter { cache[it] == null }
         for (chunk in missing.chunked(400)) {
             d.rawQuery(
-                "SELECT id, name, maxspeed, kind, pts FROM ways WHERE id IN (${chunk.joinToString(",")})",
+                "SELECT id, name, maxspeed, kind, pts, oneway FROM ways WHERE id IN (${chunk.joinToString(",")})",
                 null
             ).use { c ->
                 while (c.moveToNext()) {
@@ -103,6 +104,7 @@ object Roads {
                         if (c.isNull(1)) null else c.getString(1),
                         if (c.isNull(2)) null else c.getInt(2),
                         c.getInt(3),
+                        c.getInt(5) == 1,
                         pts
                     )
                     cache[w.id] = w
@@ -112,6 +114,9 @@ object Roads {
         for (id in ids) cache[id]?.let { out.add(it) }
         return out
     }
+
+    /** Las calles que pasan por la celda (~500 m) de esa posición. */
+    fun waysAt(ctx: Context, lat: Double, lon: Double): List<Way> = waysIn(ctx, lat, lon, lat, lon)
 
     /**
      * La calle más probable para esa posición y rumbo (null si no hay ninguna a menos de 30 m).
