@@ -216,7 +216,7 @@ index cb69464..043ea3d 100644
          return true
      }
 diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
-index 9b55ee5..61766ce 100644
+index 9b55ee5..5fcf13c 100644
 --- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
 +++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
 @@ -2284,6 +2284,9 @@ class NativeAaHandshakeManager(
@@ -229,6 +229,14 @@ index 9b55ee5..61766ce 100644
          )
          if (!escalate) return false
          escalatedWakes++
+@@ -4951,6 +4954,7 @@ class NativeAaHandshakeManager(
+                     // The hint is the phone's own words for a refusal, and the only one it sends.
+                     val hint = if (s.hasErrorMessageHint()) " hint=\"${s.errorMessageHint}\"" else ""
+                     AppLog.i("NativeAA: [RX] WifiConnectStatus status=${WppStatus.describe(if (s.hasStatus()) s.status else null)}$hint (SUCCESS = the phone got onto our network)")
++                    com.jsolaresc.auto.PhoneAnswer.note(if (s.hasStatus()) s.status else null)
+                     ConnectionStageTracker.report(ConnectionStage.PHONE_JOINING)
+                 }
+                 // Ours to send and never to receive: the phone's own dispatcher answers one of
 diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 index 036d09b..a584cc8 100644
 --- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml

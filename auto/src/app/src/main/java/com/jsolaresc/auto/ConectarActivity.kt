@@ -58,6 +58,7 @@ class ConectarActivity : Activity() {
     private var night = true
     private var screen: Screen? = null
     private var title: TextView? = null
+    private var note: TextView? = null
     private var steps: Steps? = null
 
     private var target: String? = null
@@ -227,6 +228,7 @@ class ConectarActivity : Activity() {
     private fun start() {
         running = true
         best = 0
+        PhoneAnswer.clear()
         startedAt = SystemClock.elapsedRealtime()
         showWorking()
         ui.removeCallbacks(tick)
@@ -257,6 +259,7 @@ class ConectarActivity : Activity() {
                 else -> "Preparando"
             }
             steps?.at = step
+            note?.text = if (step == 3 || byCable) "" else PhoneAnswer.problem().orEmpty()
             if (SystemClock.elapsedRealtime() - startedAt > LIMIT_MS) return timeout()
             ui.postDelayed(this, 300)
         }
@@ -275,6 +278,7 @@ class ConectarActivity : Activity() {
         AppLog.w("Conectar: sin conexión después de ${LIMIT_MS / 1000} s, llegó al paso $best, cable=$byCable")
         val hint = when {
             byCable -> "Desenchufá el cable, desbloqueá el celular y volvé a enchufarlo."
+            best < 3 && PhoneAnswer.problem() != null -> PhoneAnswer.problem()!!
             best == 0 -> "El estéreo no pudo crear su Wi-Fi. Apagá y prendé el Wi-Fi del estéreo."
             best == 1 -> "El celular no respondió. Apagá y prendé su Bluetooth."
             best == 2 -> "El celular no entró al Wi-Fi del estéreo. Prendé su Wi-Fi y apagá compartir internet."
@@ -291,7 +295,7 @@ class ConectarActivity : Activity() {
         when (intent.getStringExtra("demo")) {
             "falla" -> fail("No se pudo conectar", "El celular no respondió. Apagá y prendé su Bluetooth.")
             "elegir" -> pick(listOf("Celular A" to "00:00:00:00:00:01", "Celular B" to "00:00:00:00:00:02"))
-            else -> { showWorking(); title?.text = "Conectando el Wi-Fi"; steps?.at = 2 }
+            else -> { showWorking(); title?.text = "Conectando el Wi-Fi"; note?.text = PhoneAnswer.explain(-11); steps?.at = 2 }
         }
     }
 
@@ -299,6 +303,7 @@ class ConectarActivity : Activity() {
         val col = page(Screen.WORKING)
         steps = Steps(this).also { col.addView(it, LinearLayout.LayoutParams(dp(300), dp(6)).apply { bottomMargin = dp(28) }) }
         title = label("Preparando", 32f, TEXT, true).also(col::addView)
+        note = label("", 19f, MUTED, false).apply { setPadding(0, dp(10), 0, 0) }.also(col::addView)
         row(col, button("Cancelar", false) { cancel() }, button("Otro celular", false) {
             running = false
             pick()
@@ -340,6 +345,7 @@ class ConectarActivity : Activity() {
     private fun page(which: Screen): LinearLayout {
         screen = which
         title = null
+        note = null
         steps = null
         body.removeAllViews()
         val col = LinearLayout(this).apply {
