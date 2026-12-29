@@ -93,18 +93,31 @@ class RouteActivity : Activity(), StreetMap.Listener {
     // ---- Mapa de calles
 
     private var status: String? = null
+    private var waiting = false
 
     private fun load() {
         if (Streets.ready(this)) return open()
         if (!Fetcher.onWifi(this)) {
+            waiting = true
             status = "Falta bajar el mapa de calles. Son 21 MB, una sola vez y solo con Wi-Fi."
             return
         }
+        waiting = false
         status = "Bajando el mapa de calles…"
         work.execute {
             val ok = Streets.download(applicationContext) { p -> ui { status = "Bajando el mapa de calles… $p %"; render() } }
             ui { if (ok) open() else { status = "No se pudo bajar el mapa de calles. Hace falta Wi-Fi."; render() } }
         }
+    }
+
+    private var paused = false
+    override fun onPause() { paused = true; super.onPause() }
+
+    /** Vuelve de conectar el Wi-Fi: sigue solo. */
+    override fun onResume() {
+        super.onResume()
+        if (paused && waiting && Fetcher.onWifi(this)) { load(); render() }
+        paused = false
     }
 
     private fun open() {

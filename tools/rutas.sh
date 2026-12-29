@@ -78,7 +78,8 @@ adb shell "mkdir -p /data/data/$TEL/shared_prefs; cp /data/local/tmp/d.xml /data
 adb shell am start -W -n $TEL/.PlacesActivity; sleep 2
 tap "Parque Centenario"; snap r-01-opciones
 tap "Armar ruta en el mapa"; snap r-02-bajando
-for i in $(seq 40); do sees "Tocá las calles" && break; sleep 3; done
+# El emulador arranca con datos móviles: ahí no tiene que bajar nada.
+for i in $(seq 40); do sees "Tocá las calles" && break; grep -q -i 'text="Reintentar"' /tmp/ui.xml && tap "Reintentar"; sleep 3; done
 check "baja y abre el mapa de calles" sees "Tocá las calles"
 sleep 2; snap r-03-vacia
 
