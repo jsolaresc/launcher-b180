@@ -43,6 +43,8 @@ class CallBox : AccessibilityService() {
     companion object {
         private const val TS = "com.ts.MainUI"
         private const val GIVE_UP_MS = 60_000L
+        /** Grande mide 660 px de ancho; achicado, 93. */
+        private const val SMALL_PX = 200
 
         @Volatile
         private var live: CallBox? = null
@@ -111,17 +113,18 @@ class CallBox : AccessibilityService() {
         private fun decide(box: Box?) {
             running = false
             if (!allowed || done) return
-            if (box != null && box.shrink == null) {
+            // Android tarda un momento en informar la medida nueva de la ventana.
+            if (box != null && box.shrink == null && box.bounds.width() < SMALL_PX) {
                 done = true
                 small = box.bounds
                 Diag.log("llamada", "cartel del estéreo achicado en ${box.bounds.toShortString()}")
                 onSmall?.invoke()
                 return
             }
-            if (box != null) {
+            if (box?.shrink != null) {
                 if (!clicked) Diag.log("llamada", "cartel del estéreo en ${box.bounds.toShortString()}")
                 clicked = true
-                worker.post { try { box.shrink?.performAction(AccessibilityNodeInfo.ACTION_CLICK) } catch (e: Exception) { } }
+                worker.post { try { box.shrink.performAction(AccessibilityNodeInfo.ACTION_CLICK) } catch (e: Exception) { } }
             }
             val waited = android.os.SystemClock.uptimeMillis() - since
             if (waited > GIVE_UP_MS) {

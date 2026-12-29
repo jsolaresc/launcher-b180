@@ -561,6 +561,18 @@ class MainActivity : Activity() {
     private fun updateCallBox() {
         val c = PhoneLink.call
         CallBox.update(c != null, c != null && resumedFully && c.canEnd && (!c.ringing || c.canAnswer))
+        fitBanner()
+    }
+
+    /** La indicación de Maps se angosta un poco para que el cuadradito del estéreo no la pise. */
+    private fun fitBanner() {
+        val d = resources.displayMetrics.density
+        val at = IntArray(2)
+        navBanner.getLocationOnScreen(at)
+        val full = (310 * d).toInt()
+        val free = CallBox.small?.let { it.left - at[0] - (6 * d).toInt() } ?: full
+        val w = if (free >= full * 2 / 3) minOf(full, free) else full
+        if (navBanner.layoutParams.width != w) navBanner.layoutParams = navBanner.layoutParams.apply { width = w }
     }
 
     private fun renderCall() {
@@ -2163,7 +2175,7 @@ class MainActivity : Activity() {
         if (navMap.hasPermission()) CarService.start(this)
         renderPhone()
         resumedFully = true
-        CallBox.onSmall = { callCard?.let { placeCall(it) } }
+        CallBox.onSmall = { fitBanner(); callCard?.let { placeCall(it) } }
         updateCallBox()
         // Los destinos pudieron cambiar desde Ajustes (destinos.txt).
         places = Places.load(this)
