@@ -50,7 +50,7 @@ if what == "estereo":
 else:
     s = socket.create_connection(("127.0.0.1", PORT))
     if what == "destinos":
-        send(s, t="places_set", items=json.load(open("/tmp/destinos.json")))
+        send(s, t="places_set", rutas=True, items=json.load(open("/tmp/destinos.json")))
         send(s, t="time", ms=int(time.time() * 1000))
         send(s, t="trips_set", items=json.load(open("/tmp/viajes.json")), **{"del": []})
         send(s, t="service_set", id=1, every=10000, at=-6380.0)

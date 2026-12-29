@@ -235,7 +235,7 @@ object PhoneLink {
             "places_set" -> appContext?.let { ctx ->
                 val items = m.optJSONArray("items") ?: return@let
                 main.post {
-                    Places.fromPhone(ctx, items)
+                    Places.fromPhone(ctx, items, m.optBoolean("rutas"))
                     placesListeners.toList().forEach { it() }
                 }
             }

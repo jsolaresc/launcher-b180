@@ -31,13 +31,19 @@ class Store(ctx: Context) {
         get() = p.getString("park_addr", null)
         set(v) = p.edit().putString("park_addr", v).apply()
 
-    fun setDest(name: String, lat: Double, lon: Double) =
-        p.edit().putLong("dest_at", System.currentTimeMillis()).putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat()).apply()
-    fun clearDest() = p.edit().remove("dest_name").remove("dest_lat").remove("dest_lon").apply()
+    fun setDest(name: String, lat: Double, lon: Double, via: List<SavedRoute.Pt> = emptyList()) =
+        p.edit().putLong("dest_at", System.currentTimeMillis()).putString("dest_name", name).putFloat("dest_lat", lat.toFloat()).putFloat("dest_lon", lon.toFloat())
+            .putString("dest_via", SavedRoute.points(via).toString()).apply()
+    fun clearDest() = p.edit().remove("dest_name").remove("dest_lat").remove("dest_lon").remove("dest_via").apply()
     val destName get() = p.getString("dest_name", null)
     val destAt get() = p.getLong("dest_at", 0L)
     val destLat get() = p.getFloat("dest_lat", 0f).toDouble()
     val destLon get() = p.getFloat("dest_lon", 0f).toDouble()
+
+    /** Ruta guardada en curso: los puntos por los que todavía no pasó. */
+    var destVia: List<SavedRoute.Pt>
+        get() = try { SavedRoute.points(org.json.JSONArray(p.getString("dest_via", "[]"))) } catch (e: Exception) { emptyList() }
+        set(v) = p.edit().putString("dest_via", SavedRoute.points(v).toString()).apply()
 
     var openMapsOnShare: Boolean
         get() = p.getBoolean("open_maps", true)

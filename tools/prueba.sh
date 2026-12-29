@@ -140,7 +140,7 @@ if [ "$4" != viaje ]; then
 adb shell am force-stop $TEL
 cat > /tmp/destinos.xml <<'X'
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><string name="base">[]</string><string name="mine">[{"name":"Casa","lat":-34.6201,"lon":-58.4401},{"name":"Trabajo","lat":-34.6037,"lon":-58.3816}]</string></map>
+<map><string name="base">[]</string><string name="mine">[{"name":"Casa","lat":-34.6201,"lon":-58.4401},{"name":"Trabajo","lat":-34.6037,"lon":-58.3816,"routes":[{"name":"Ruta guardada","via":[[-34.6150,-58.4200],[-34.6090,-58.4000]]},{"name":"Desde Lejos","via":[[-34.7,-58.4]],"from":[-34.8,-58.3]}]}]</string></map>
 X
 adb push /tmp/destinos.xml /data/local/tmp/d.xml
 adb shell "cat /data/local/tmp/d.xml > /data/data/$TEL/shared_prefs/destinos.xml"
@@ -151,6 +151,25 @@ check "destinos del celular al estéreo" has "$CAR/shared_prefs/places.xml" Trab
 nopending() { ! has "$TEL/shared_prefs/destinos.xml" 'name="mine"'; }
 check "destinos: el estéreo confirma" nopending
 adb shell am start -W -n $TEL/.PlacesActivity; sleep 2; shot destinos
+tap "Trabajo"; sleep 1; shot destino-opciones; adb shell input keyevent BACK
+# --- Ruta guardada: se elige en el estéreo, el celular navega por sus puntos y descarta los que ya pasó.
+check "ruta guardada llega al estéreo" has "$CAR/shared_prefs/places.xml" "Ruta guardada"
+car
+adb shell am start -W -n $CAR/.MainActivity; sleep 4
+tap "Trabajo"; sleep 2; shot ruta-elegir
+dump; grep -q "Mejor ruta" /tmp/ui.xml && ok "ofrece mejor ruta" || bad "ofrece mejor ruta"
+grep -q "Desde Lejos" /tmp/ui.xml && bad "ofrece una ruta de otro lugar" || ok "no ofrece la ruta de otro lugar"
+tap "Ruta guardada"
+via() { [ "$(adb shell "cat /data/data/$TEL/shared_prefs/celular.xml" | grep dest_via | grep -o -- '-34\.6' | wc -l)" = "$1" ]; }
+check "el celular navega por los 2 puntos" via 2
+avisa_nav() { adb shell dumpsys notification --noredact | grep -q "Navegar a Trabajo"; }
+check "y abre Google Maps (aviso)" avisa_nav
+sleep 8; adb shell am start -W -n $CAR/.MainActivity; sleep 3; shot ruta-linea
+for i in 0 1 2 3 4; do adb emu geo fix $(python3 -c "print(-58.4203+0.0001*$i, -34.6150)") 10 8 10; sleep 3; done
+check "descarta el punto que ya pasó" via 1
+tap "Trabajo"; sleep 2; tap "Mejor ruta"
+check "mejor ruta va sin puntos" via 0
+phone
 adb shell am start -W -n $TEL/.ChecksActivity; sleep 2; shot permisos
 
 # --- Reporte pedido y reporte de corte.

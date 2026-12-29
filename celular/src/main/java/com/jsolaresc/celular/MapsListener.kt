@@ -187,9 +187,10 @@ object CarMessages {
                 val name = m.optString("name", "Destino")
                 val lat = m.getDouble("lat")
                 val lon = m.getDouble("lon")
-                store.setDest(name, lat, lon)
+                val via = SavedRoute.points(m.optJSONArray("via"))
+                store.setDest(name, lat, lon, via)
                 if (!RouteSender.sendFromBest(ctx)) RouteSender.pending = true
-                Navigate.open(ctx, name, lat, lon)
+                Navigate.open(ctx, name, lat, lon, via)
                 Link.refresh()
             }
             "pos" -> {
@@ -197,12 +198,13 @@ object CarMessages {
                 val lon = m.getDouble("lon")
                 Trips.onPoint(ctx, lat, lon)
                 ParkExtras.onCarAt(ctx, lat, lon)
+                RouteSender.passed(store, lat, lon)
                 if (RouteSender.pending) {
                     RouteSender.pending = false
                     RouteSender.send(ctx, lat, lon, -1.0)
                 }
             }
-            "places" -> QuickPlaces.onStereo(ctx, m.getJSONArray("items"))
+            "places" -> QuickPlaces.onStereo(ctx, m.getJSONArray("items"), m.optBoolean("rutas"))
             "report" -> Reports.onPart(ctx, m)
             "apk_want" -> Updates.onWant(ctx, m)
             "apk_done" -> Updates.onDone(ctx, m.getInt("v"))
@@ -242,7 +244,7 @@ object CarMessages {
                 RouteSender.pending = false
                 Link.refresh()
             }
-            "reroute" -> RouteSender.send(ctx, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
+            "reroute" -> RouteSender.reroute(ctx, m.getDouble("lat"), m.getDouble("lon"), m.optDouble("bearing", -1.0))
         }
     }
 }
@@ -273,14 +275,40 @@ object RouteSender {
         return true
     }
 
-    fun send(ctx: android.content.Context, fromLat: Double, fromLon: Double, bearing: Double) {
+    private fun meters(aLat: Double, aLon: Double, bLat: Double, bLon: Double) =
+        FloatArray(1).also { android.location.Location.distanceBetween(aLat, aLon, bLat, bLon, it) }[0]
+
+    /** Ruta guardada: el auto pasó por un punto (a menos de 150 m), así que ese y los anteriores ya no van. */
+    fun passed(s: Store, lat: Double, lon: Double) {
+        val via = s.destVia
+        val i = via.indexOfLast { meters(lat, lon, it.lat, it.lon) < 150 }
+        if (i >= 0) s.destVia = via.drop(i + 1)
+    }
+
+    /**
+     * Otro recorrido desde un punto que puede estar adelante del auto (después del próximo giro):
+     * los puntos de la ruta guardada que quedan entre el auto y ahí no se repiten.
+     */
+    fun reroute(ctx: android.content.Context, lat: Double, lon: Double, bearing: Double) {
+        val s = Store(ctx)
+        var via = s.destVia
+        while (via.isNotEmpty() && System.currentTimeMillis() - s.carAt < 60_000L) {
+            val v = via[0]
+            val around = meters(s.carLat, s.carLon, v.lat, v.lon) + meters(v.lat, v.lon, lat, lon)
+            if (around > meters(s.carLat, s.carLon, lat, lon) * 1.1f + 50) break
+            via = via.drop(1)
+        }
+        send(ctx, lat, lon, bearing, via)
+    }
+
+    fun send(ctx: android.content.Context, fromLat: Double, fromLon: Double, bearing: Double, via: List<SavedRoute.Pt> = Store(ctx).destVia) {
         val store = Store(ctx)
         val name = store.destName ?: return
         if (fromLat == 0.0 && fromLon == 0.0) return
         val toLat = store.destLat
         val toLon = store.destLon
         work.execute {
-            val p = Route.drive(fromLat, fromLon, toLat, toLon, bearing) ?: return@execute
+            val p = Route.drive(fromLat, fromLon, toLat, toLon, bearing, via) ?: return@execute
             Link.send(
                 JSONObject().put("t", "route").put("name", name).put("pts", p.polyline).put("dur", p.durationSec)
                     .put("dest", org.json.JSONArray().put(toLat).put(toLon))

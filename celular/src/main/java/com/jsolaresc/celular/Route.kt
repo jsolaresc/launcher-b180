@@ -55,6 +55,9 @@ object Route {
         return if (lat in -90.0..90.0 && lon in -180.0..180.0) lat to lon else null
     }
 
+    /** Coordenadas de una dirección, con el geocodificador del celular. */
+    fun find(ctx: Context, q: String) = geocode(ctx, q)?.let { SavedRoute.Pt(it.first, it.second) }
+
     @Suppress("DEPRECATION")
     private fun geocode(ctx: Context, q: String): Pair<Double, Double>? = try {
         if (q.isBlank()) null
@@ -63,12 +66,13 @@ object Route {
         null
     }
 
-    /** Recorrido en auto con OSRM (servidor público, sin cuenta). */
-    fun drive(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, bearing: Double = -1.0): Path? {
-        val b = if (bearing >= 0) "&bearings=${bearing.toInt()},45;" else ""
+    /** Recorrido en auto con OSRM (servidor público, sin cuenta), pasando por [via]. */
+    fun drive(fromLat: Double, fromLon: Double, toLat: Double, toLon: Double, bearing: Double = -1.0, via: List<SavedRoute.Pt> = emptyList()): Path? {
+        val b = if (bearing >= 0) "&bearings=${bearing.toInt()},45;" + ";".repeat(via.size) else ""
+        val mid = via.joinToString("") { String.format(Locale.US, "%.6f,%.6f;", it.lon, it.lat) }
         val u = String.format(
-            Locale.US, "https://router.project-osrm.org/route/v1/driving/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=polyline%s",
-            fromLon, fromLat, toLon, toLat, b
+            Locale.US, "https://router.project-osrm.org/route/v1/driving/%.6f,%.6f;%s%.6f,%.6f?overview=full&geometries=polyline%s",
+            fromLon, fromLat, mid, toLon, toLat, b
         )
         return try {
             val conn = URL(u).openConnection() as HttpURLConnection

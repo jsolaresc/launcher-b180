@@ -655,7 +655,7 @@ class SettingsActivity : Activity() {
                         .setTitle(R.string.places_choose)
                         .setItems(labels) { _, which ->
                             val r = results[which]
-                            val p = Place(n, r.latitude, r.longitude)
+                            val p = current?.copy(lat = r.latitude, lon = r.longitude) ?: Place(n, r.latitude, r.longitude)
                             if (index == null) placesEdit.add(p) else placesEdit[index] = p
                             commitPlaces()
                         }
@@ -1515,7 +1515,7 @@ class SettingsActivity : Activity() {
             val address = line.substringAfter(";").trim()
             searchAddress(address) { place, wasRefused ->
                 if (wasRefused) refused = true
-                if (place != null) found[i] = Place(name, place.first, place.second)
+                if (place != null) found[i] = Place(name, place.first, place.second, old.firstOrNull { it.name == name }?.routes.orEmpty())
                 pending--
                 offlineStatus.text = getString(R.string.destinos_progress, lines.size - pending, lines.size)
                 if (pending == 0) finish()

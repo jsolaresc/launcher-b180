@@ -13,6 +13,7 @@ for d in ("shared_prefs", "files/viajes", "files/reportes"):
 places = [("Casa", -34.6201, -58.4401), ("Trabajo", -34.6037, -58.3816), ("Gimnasio", -34.6095, -58.4290),
           ("Lo de mamá", -34.6290, -58.4636), ("Taller", -34.6415, -58.4720)]
 places = [{"name": n, "lat": a, "lon": o} for n, a, o in places]
+places[1]["routes"] = [{"name": "Ruta guardada", "via": [[-34.6150, -58.4200], [-34.6090, -58.4000]]}]
 car = {"total": 84230.4, "since": 6380.0, "every": 10000.0, "day": 23.6, "trip": 6.1, "at": now}
 MB = 1 << 20
 
