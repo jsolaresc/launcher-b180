@@ -21,8 +21,11 @@ object Dock {
     const val SETTINGS = "settings"
     const val AUTO = "auto"
 
-    /** Android Auto: Open Headunit primero; si no está, Headunit Reloaded (paga o de prueba). */
-    private val AUTO_PACKAGES = listOf("com.andrerinas.headunitrevived", "gb.xxy.hr", "gb.xxy.trial")
+    /** Nuestro Android Auto (carpeta auto/ del repo). */
+    const val OWN_AUTO = "com.jsolaresc.auto"
+
+    /** Android Auto: el nuestro primero; si no está, Open Headunit o Headunit Reloaded (paga o de prueba). */
+    private val AUTO_PACKAGES = listOf(OWN_AUTO, "com.andrerinas.headunitrevived", "gb.xxy.hr", "gb.xxy.trial")
 
     private const val PREFS = "dock"
     private const val MAPS_PACKAGE = "com.google.android.apps.maps"
@@ -59,10 +62,28 @@ object Dock {
 
     /** La app de Android Auto que se abriría (la elegida o Open Headunit / Headunit Reloaded), o null. */
     fun autoIntent(ctx: Context): Intent? {
-        saved(ctx, AUTO)?.let { c ->
-            return Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)
+        preferOwnAuto(ctx)
+        val intent = saved(ctx, AUTO)?.let { c ->
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(c)
+        } ?: defaultIntent(ctx, AUTO)
+        // Al nuestro se le dice qué celular es (el que ya está vinculado) y si es de día o de noche.
+        if (intent != null && (intent.component?.packageName ?: intent.`package`) == OWN_AUTO) {
+            PhoneLink.address(ctx)?.let { intent.putExtra("mac", it) }
+            intent.putExtra("noche", Theme.isNight(ctx))
         }
-        return defaultIntent(ctx, AUTO)
+        return intent
+    }
+
+    /** La primera vez que aparece el nuestro, reemplaza al elegido antes. Después se respeta lo que se elija. */
+    private fun preferOwnAuto(ctx: Context) {
+        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (p.getBoolean("own_auto_seen", false) || !installed(ctx, OWN_AUTO)) return
+        p.edit().remove(AUTO).putBoolean("own_auto_seen", true).apply()
+    }
+
+    /** Cambió a día o a noche: que Android Auto cambie también. */
+    fun tellAutoNight(ctx: Context, night: Boolean) {
+        ctx.sendBroadcast(Intent("$OWN_AUTO.NOCHE").setPackage(OWN_AUTO).putExtra("noche", night))
     }
 
     fun save(ctx: Context, key: String, component: ComponentName) {
@@ -84,7 +105,9 @@ object Dock {
 
     fun open(activity: Activity, key: String, label: String) {
         val component = saved(activity, key)
-        val intent = if (component != null) {
+        val intent = if (key == AUTO) {
+            autoIntent(activity)
+        } else if (component != null) {
             Intent(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER)
                 .setComponent(component)

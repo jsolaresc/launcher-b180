@@ -19,6 +19,7 @@ object Report {
     private val APPS = listOf(
         "net.osmand.plus" to "OsmAnd",
         "net.osmand" to "OsmAnd (Play)",
+        Dock.OWN_AUTO to "Android Auto (propio)",
         "com.andrerinas.headunitrevived" to "Open Headunit",
         "gb.xxy.hr" to "Headunit Reloaded",
         "gb.xxy.trial" to "Headunit Reloaded (prueba)",
@@ -149,6 +150,9 @@ object Report {
         section("Eventos recientes")
         Diag.events().forEach { line(it) }
 
+        section("Android Auto (propio)")
+        line(autoLog())
+
         section("Cierres inesperados")
         line(Diag.crashes(ctx).ifBlank { "(ninguno)" })
 
@@ -209,6 +213,21 @@ object Report {
         if (!f.exists()) null else f.walkTopDown().filter { it.isFile }.sumOf { it.length() }
     } catch (e: Exception) {
         null
+    }
+
+    /** Lo último que anotó nuestro Android Auto (en qué paso de la conexión quedó), sin direcciones de equipos. */
+    private fun autoLog(): String = try {
+        val dir = File(android.os.Environment.getExternalStorageDirectory(), "Android/data/${Dock.OWN_AUTO}/files")
+        val last = dir.walkTopDown().maxDepth(2).filter { it.isFile && it.name.startsWith("OHU_Log") }.maxByOrNull { it.name }
+        if (last == null) "(sin registro)"
+        else java.io.RandomAccessFile(last, "r").use { f ->
+            val size = minOf(f.length(), 60_000L)
+            f.seek(f.length() - size)
+            val bytes = ByteArray(size.toInt()).also(f::readFully)
+            "${last.name}\n" + String(bytes, Charsets.UTF_8).replace(Regex("([0-9A-Fa-f]{2}:){5}(?=[0-9A-Fa-f]{2})"), "··:")
+        }
+    } catch (e: Exception) {
+        "no disponible: ${e.message}"
     }
 
     private fun logcat(): String = try {
