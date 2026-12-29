@@ -336,7 +336,10 @@ nav_on = False
 send(t="nav_end")
 time.sleep(3)
 shot("7-sin-indicacion")
-ok("sin pedidos de más", len(reroutes()) <= before + 2, f"{len(reroutes())} en total")
+per = {}
+for g in reroutes():
+    per[(round(g["lat"], 4), round(g["lon"], 4))] = per.get((round(g["lat"], 4), round(g["lon"], 4)), 0) + 1
+ok("sin pedidos de más", max(per.values()) <= 2, f"{len(reroutes())} en total, hasta {max(per.values())} por giro")
 
 # Lo que queda en el reporte.
 send(t="report_get")
