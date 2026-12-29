@@ -42,7 +42,13 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
 
     companion object {
         private val BUENOS_AIRES = GeoPoint(-34.6037, -58.3816)
-        private const val FOLLOW_ZOOM = 17.0
+        /** Se ven dos o tres cuadras adelante; usa las teselas del nivel 16, las del mapa guardado. */
+        private const val FOLLOW_ZOOM = 16.4
+        /** Hasta dónde se recuerda el zoom elegido con los dedos. */
+        private const val FOLLOW_MIN = 14.0
+        private const val FOLLOW_MAX = 18.5
+        /** La flecha va más abajo del centro: se ve más de lo que viene. */
+        private const val FOLLOW_OFFSET = 0.17f
         /** 1/1/2025: un GPS que informa algo anterior tiene la falla de la vuelta de semana. */
         private const val GPS_MIN_VALID = 1_735_689_600_000L
         private const val GPS_ROLLOVER = 1024L * 7 * 24 * 3600 * 1000
@@ -140,6 +146,24 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         }
 
     private var follow = true
+    private val zoomPrefs = activity.getSharedPreferences("map_zoom", Context.MODE_PRIVATE)
+
+    /** Zoom con el que sigue al auto: el último que elegiste con dos dedos. */
+    private var followZoom = zoomPrefs.getFloat("follow", FOLLOW_ZOOM.toFloat()).toDouble()
+
+    private fun saveFollowZoom() {
+        val z = map.zoomLevelDouble.coerceIn(FOLLOW_MIN, FOLLOW_MAX)
+        if (z == followZoom) return
+        followZoom = z
+        zoomPrefs.edit().putFloat("follow", z.toFloat()).apply()
+    }
+
+    /** Dónde queda la flecha en la pantalla; al elegir un lugar, el centro es el de la mira. */
+    private fun placeCenter(following: Boolean) {
+        val at = map.projection.currentCenter
+        map.setMapCenterOffset(0, if (following) (map.height * FOLLOW_OFFSET).toInt() else 0)
+        map.controller.setCenter(GeoPoint(at.latitude, at.longitude))
+    }
     var lastFix: Location? = null
         private set
     private var running = false
@@ -243,13 +267,19 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         routeDone?.setPoints(done)
     }
 
+    private var picking = false
+
     /** Mientras se elige un lugar, el mapa no sigue al auto. */
     fun setPicking(picking: Boolean) {
+        this.picking = picking
         if (picking) {
             follow = false
             recenter.visibility = View.GONE
+            placeCenter(false)
         } else {
             follow = true
+            placeCenter(true)
+            map.controller.setZoom(followZoom)
             lastFix?.let { map.controller.setCenter(GeoPoint(it.latitude, it.longitude)) }
         }
     }
@@ -261,8 +291,12 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         map.isTilesScaledToDpi = true
         map.minZoomLevel = 4.0
         map.maxZoomLevel = 19.0
-        map.controller.setZoom(FOLLOW_ZOOM)
+        map.controller.setZoom(followZoom)
         map.controller.setCenter(BUENOS_AIRES)
+        // El alto cambia al pasar a pantalla completa.
+        map.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) map.post { placeCenter(!picking) }
+        }
 
         val copyright = CopyrightOverlay(activity)
         copyright.setTextColor(Color.parseColor("#8A93A0"))
@@ -270,20 +304,70 @@ class NavMap(private val activity: Activity, root: View) : LocationListener {
         map.overlays.add(copyright)
         map.overlays.add(me)
 
-        // Si movés el mapa con el dedo, deja de seguirte hasta que toques "centrar".
-        map.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_MOVE && follow) {
-                follow = false
-                recenter.visibility = View.VISIBLE
-            }
-            false
-        }
+        // Con dos dedos se acerca o se aleja y sigue al auto. Si movés el mapa con un dedo, deja de
+        // seguirte hasta que toques "centrar".
+        map.setOnTouchListener { _, event -> onTouch(event) }
         recenter.setOnClickListener {
             follow = true
             recenter.visibility = View.GONE
-            map.controller.setZoom(FOLLOW_ZOOM)
-            lastFix?.let { map.controller.animateTo(GeoPoint(it.latitude, it.longitude), null, 600L, -(me.bearing ?: 0f)) }
+            val at = lastFix?.let { GeoPoint(it.latitude, it.longitude) }
+            if (at == null) map.controller.setZoom(followZoom)
+            else map.controller.animateTo(at, followZoom, 600L, -(me.bearing ?: 0f))
         }
+    }
+
+    private val slop = android.view.ViewConfiguration.get(activity).scaledTouchSlop
+    private var downX = 0f
+    private var downY = 0f
+    /** Pellizco en curso siguiendo al auto: separación de los dedos y zoom al empezar. */
+    private var pinchSpan = 0f
+    private var pinchZoom = 0.0
+    /** El gesto ya fue un pellizco: lo que quede de él no mueve el mapa. */
+    private var pinched = false
+    /** En este gesto se dejó de seguir al auto. */
+    private var dragged = false
+
+    private fun span(e: MotionEvent) = Math.hypot((e.getX(0) - e.getX(1)).toDouble(), (e.getY(0) - e.getY(1)).toDouble()).toFloat()
+
+    /** true: lo atiende el launcher; false: el mapa, como siempre. */
+    private fun onTouch(e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                pinched = false
+                dragged = false
+                downX = e.x
+                downY = e.y
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> if ((follow || dragged) && e.pointerCount == 2) {
+                // El primer dedo se corrió antes de apoyar el segundo: igual es un pellizco.
+                if (dragged) {
+                    dragged = false
+                    follow = true
+                    recenter.visibility = View.GONE
+                    me.point?.let { map.controller.setCenter(it) }
+                }
+                pinched = true
+                pinchSpan = span(e)
+                pinchZoom = map.zoomLevelDouble
+            }
+            MotionEvent.ACTION_MOVE -> when {
+                pinched -> if (e.pointerCount >= 2 && pinchSpan > 0f) {
+                    val z = pinchZoom + Math.log((span(e) / pinchSpan).toDouble().coerceAtLeast(0.01)) / Math.log(2.0)
+                    map.controller.setZoom(z.coerceIn(map.minZoomLevel, map.maxZoomLevel))
+                }
+                follow && Math.hypot((e.x - downX).toDouble(), (e.y - downY).toDouble()) > slop -> {
+                    // El doble toque también acerca: se guarda el zoom que tenía.
+                    saveFollowZoom()
+                    follow = false
+                    dragged = true
+                    recenter.visibility = View.VISIBLE
+                }
+            }
+            // Al sacar o sumar un dedo, los que quedan son otros: hay que medir de nuevo.
+            MotionEvent.ACTION_POINTER_UP -> if (pinched) pinchSpan = 0f
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (pinched) saveFollowZoom()
+        }
+        return pinched
     }
 
     fun hasPermission() =

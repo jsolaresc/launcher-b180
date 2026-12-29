@@ -68,4 +68,5 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.18")
     // Hablar con OsmAnd (mapa del inicio, favoritos, navegación, voz).
     implementation(project(":osmand-api"))
+    testImplementation("junit:junit:4.13.2")
 }

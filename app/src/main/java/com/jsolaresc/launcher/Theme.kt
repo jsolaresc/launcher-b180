@@ -36,7 +36,10 @@ object Prefs {
 
     /** Último resultado del modo automático (para arrancar ya con el tema correcto). */
     fun autoNight(ctx: Context) = p(ctx).getBoolean("auto_night", true)
-    fun setAutoNight(ctx: Context, v: Boolean) = p(ctx).edit().putBoolean("auto_night", v).apply()
+    fun setAutoNight(ctx: Context, v: Boolean) {
+        if (v != autoNight(ctx) && theme(ctx) == THEME_AUTO) Dock.tellAutoNight(ctx, v)
+        p(ctx).edit().putBoolean("auto_night", v).apply()
+    }
 
     fun bottomCard(ctx: Context) = p(ctx).getString("bottom_card", CARD_PLACES) ?: CARD_PLACES
     fun setBottomCard(ctx: Context, v: String) = p(ctx).edit().putString("bottom_card", v).apply()

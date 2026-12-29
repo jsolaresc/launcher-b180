@@ -189,6 +189,15 @@
                         <TextView style="@style/SettingsDetail" android:layout_marginTop="5dp" android:gravity="center" android:text="@string/phone_qr" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
+                <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="3dp" android:paddingEnd="13dp" android:paddingBottom="3dp" android:tag="celular">
+                    <LinearLayout android:id="@+id/call_box_row" style="@style/SettingsRow">
+                        <LinearLayout style="@style/SettingsRowTexts">
+                            <TextView style="@style/SettingsRowTitle" android:text="@string/call_box_title" />
+                            <TextView android:id="@+id/call_box_detail" style="@style/SettingsDetail" />
+                        </LinearLayout>
+                        <ImageView style="@style/SettingsChevron" />
+                    </LinearLayout>
+                </LinearLayout>
                 <LinearLayout style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="8dp" android:orientation="vertical" android:paddingStart="13dp" android:paddingTop="11dp" android:paddingEnd="13dp" android:paddingBottom="11dp" android:tag="equipo">
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
                         <LinearLayout style="@style/SettingsRowTexts">

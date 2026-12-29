@@ -1,0 +1,414 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 5cb2838..3453c63 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -44,7 +44,7 @@ android {
+     }?.map { dir ->
+         // Extract locale code from directory name (e.g., "values-es" -> "es", "values-pt-rBR" -> "pt-rBR")
+         dir.name.removePrefix("values-")
+-    }?.sorted() ?: emptyList()
++    }?.filter { it.startsWith("es") }?.sorted() ?: emptyList()
+ 
+     println("Detected available locales: $availableLocales")
+ 
+@@ -93,11 +93,15 @@ android {
+         // installs, testers) and existing users just get a normal update. Only the display name
+         // changed to Open Headunit. The code package and namespace stay openheadunit, so the
+         // applicationId deliberately differs from the namespace, like com.google.talk for Hangouts.
+-        applicationId = "com.andrerinas.headunitrevived"
+-        minSdk = 16
++        applicationId = "com.jsolaresc.auto"
++        minSdk = 26
+         targetSdk = 36
+-        versionCode = 135
+-        versionName = "4.3.0-beta1"
++        // B180: misma numeración que el launcher; la de Open Headunit queda en auto/compilar.sh
++        val b180 = (project.findProperty("b180.version") as? String)?.toInt() ?: 1
++        versionCode = b180
++        versionName = "0.1.$b180"
++        ndk { abiFilters += ((project.findProperty("b180.abi") as? String) ?: "armeabi-v7a").split(",") }
++        resourceConfigurations += listOf("es", "es-rES", "en")
+         setProperty("archivesBaseName", "${applicationId}_${versionName}")
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+         multiDexEnabled = true
+@@ -319,7 +323,6 @@ dependencies {
+     // Shizuku for root / shell access
+     implementation("dev.rikka.shizuku:api:13.1.5")
+     implementation("dev.rikka.shizuku:provider:13.1.5")
+-    implementation("com.github.topjohnwu.libsu:core:6.0.0")
+ }
+ 
+ // Robolectric installs Conscrypt's OpenSSL provider, which needs the desktop JNI library. The app
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 759e4de..d920393 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -4,7 +4,7 @@
+ 
+     <uses-sdk tools:overrideLibrary="
+         com.google.android.gms.nearby, com.google.android.gms.base, com.google.android.gms.tasks, com.google.android.gms.common,
+-        rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl, com.topjohnwu.superuser" />
++        rikka.shizuku.provider, rikka.shizuku.api, rikka.shizuku.shared, rikka.shizuku.aidl" />
+ 
+     <queries>
+         <package android:name="com.xygala.bluetooth" />
+@@ -61,7 +61,11 @@
+         android:required="false" />
+ 
+     <permission
+-        android:name="com.andrerinas.headunitrevived.permission.NAVIGATION_UPDATE"
++        android:name="com.jsolaresc.auto.permission.NAVIGATION_UPDATE"
++        android:protectionLevel="signature" />
++
++    <permission
++        android:name="com.jsolaresc.auto.permission.LAUNCHER"
+         android:protectionLevel="signature" />
+ 
+     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+@@ -179,81 +183,44 @@
+         </activity>
+ 
+ 
+-        <activity
+-            android:name=".main.MainActivity"
+-            android:configChanges="keyboardHidden|uiMode"
+-            android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
++        <!-- Lo manda el launcher, firmado con la misma clave. -->
++        <receiver
++            android:name="com.jsolaresc.auto.NightReceiver"
+             android:exported="true"
+-            android:launchMode="singleTask"
+-            android:theme="@style/SplashTheme">
+-
+-            <!-- Primary Launcher Filter -->
++            android:permission="com.jsolaresc.auto.permission.LAUNCHER">
+             <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-
+-                <category android:name="android.intent.category.LAUNCHER" />
+-                <category android:name="android.intent.category.DEFAULT" />
++                <action android:name="com.jsolaresc.auto.NOCHE" />
+             </intent-filter>
++        </receiver>
+ 
+-            <!-- Navigation Role Registration (allows selecting as default nav app) -->
++        <!-- B180: la puerta de entrada. Conecta sola y deja paso a Android Auto. -->
++        <activity
++            android:name="com.jsolaresc.auto.ConectarActivity"
++            android:configChanges="uiMode|orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation"
++            android:excludeFromRecents="true"
++            android:exported="true"
++            android:launchMode="singleTask"
++            android:taskAffinity="${applicationId}.conectar"
++            android:theme="@android:style/Theme.Material.NoActionBar">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+-
+-                <category android:name="android.intent.category.APP_MAPS" />
+-                <category android:name="android.intent.category.APP_NAVIGATION" />
+-            </intent-filter>
+-
+-            <!-- Navigation Intent Filter (handles system navigate actions) -->
+-            <intent-filter>
+-                <action android:name="android.intent.action.NAVIGATE" />
++                <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.DEFAULT" />
+             </intent-filter>
++        </activity>
+ 
+-            <meta-data
+-                android:name="android.app.shortcuts"
+-                android:resource="@xml/shortcuts" />
++        <activity
++            android:name=".main.MainActivity"
++            android:configChanges="keyboardHidden|uiMode"
++            android:windowSoftInputMode="stateAlwaysHidden|adjustPan"
++            android:exported="true"
++            android:launchMode="singleTask"
++            android:theme="@style/SplashTheme">
+ 
+-            <!-- Navigation Intent Filters & Deep Links -->
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW" />
+-
+                 <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.BROWSABLE" />
+-
+                 <data android:scheme="headunit" />
+-                <data android:host="selfmode" />
+-            </intent-filter>
+-
+-            <intent-filter>
+-                <action android:name="android.intent.action.VIEW" />
+-
+-                <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.BROWSABLE" />
+-
+-                <data android:scheme="geo" />
+-            </intent-filter>
+-
+-            <intent-filter>
+-                <action android:name="android.intent.action.VIEW" />
+-
+-                <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.BROWSABLE" />
+-
+-                <data android:scheme="google.navigation" />
+-            </intent-filter>
+-
+-            <intent-filter>
+-                <action android:name="android.intent.action.VIEW" />
+-
+-                <category android:name="android.intent.category.DEFAULT" />
+-                <category android:name="android.intent.category.BROWSABLE" />
+-
+-                <data
+-                    android:host="maps.google.com"
+-                    android:scheme="http" />
+-                <data
+-                    android:host="maps.google.com"
+-                    android:scheme="https" />
+             </intent-filter>
+         </activity>
+ 
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/App.kt b/app/src/main/java/com/andrerinas/openheadunit/App.kt
+index 86e3635..f65a418 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/App.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/App.kt
+@@ -139,6 +139,9 @@ class App : Application(), Application.ActivityLifecycleCallbacks {
+         if (unlockedInitDone) return
+         unlockedInitDone = true
+ 
++        // B180: ajustes de fábrica, antes de que nadie lea la configuración
++        com.jsolaresc.auto.Preset.apply(this)
++
+         // Root support
+         component.suExecutor.register()
+         if (Build.VERSION.SDK_INT >= 26)
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
+index cb69464..043ea3d 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
+@@ -30,6 +30,9 @@ object HandsFreeWakeEscalationPolicy {
+      */
+     const val ESCALATE_AFTER_MS = 90_000L
+ 
++    /** B180: la espera cuando alguien acaba de elegir el celular y está mirando la pantalla. */
++    const val ESCALATE_AFTER_PICK_MS = 12_000L
++
+     /**
+      * Whether to wake [device] despite the hands-free link.
+      *
+@@ -52,13 +55,14 @@ object HandsFreeWakeEscalationPolicy {
+         lastEscalationMs: Long,
+         escalationsUsed: Int,
+         now: Long,
++        waitMs: Long = ESCALATE_AFTER_MS,
+     ): Boolean {
+         if (!unitAllowsWake) return false
+         if (reason != BluetoothWakePolicy.WakeReason.TARGET_CONNECTED) return false
+         if (!phoneEverOpenedAaChannel) return false
+         if (sessionInProgress) return false
+         if (escalationsUsed >= MAX_ESCALATED_WAKES) return false
+-        if (standDownSinceMs <= 0L || now - standDownSinceMs < ESCALATE_AFTER_MS) return false
++        if (standDownSinceMs <= 0L || now - standDownSinceMs < waitMs) return false
+         if (lastEscalationMs > 0L && now - lastEscalationMs < ESCALATION_COOLDOWN_MS) return false
+         return true
+     }
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
+index 9b55ee5..61766ce 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
+@@ -2284,6 +2284,9 @@ class NativeAaHandshakeManager(
+             lastEscalationMs = lastEscalatedWakeAt,
+             escalationsUsed = escalatedWakes,
+             now = now,
++            waitMs = if (chosenExplicit && device.address.equals(pendingSelectionTargetMac, ignoreCase = true))
++                HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_PICK_MS
++            else HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_MS,
+         )
+         if (!escalate) return false
+         escalatedWakes++
+diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+index 036d09b..a584cc8 100644
+--- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
++++ b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@color/ic_launcher_background"/>
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+-</adaptive-icon>
+\ No newline at end of file
++    <background android:drawable="@drawable/icono_b180" />
++    <foreground android:drawable="@android:color/transparent" />
++</adaptive-icon>
+diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+index 036d09b..a584cc8 100644
+--- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
++++ b/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@color/ic_launcher_background"/>
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+-</adaptive-icon>
+\ No newline at end of file
++    <background android:drawable="@drawable/icono_b180" />
++    <foreground android:drawable="@android:color/transparent" />
++</adaptive-icon>
+diff --git a/app/src/main/res/values-es-rES/strings.xml b/app/src/main/res/values-es-rES/strings.xml
+index 2bd2ffc..853e910 100644
+--- a/app/src/main/res/values-es-rES/strings.xml
++++ b/app/src/main/res/values-es-rES/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">Open Headunit</string>
++    <string name="app_name">Android Auto</string>
+     <string name="menu">Menú</string>
+     <string name="settings">Ajustes</string>
+ 
+@@ -20,7 +20,7 @@
+     <string name="no_apps_found">No se encontraron aplicaciones</string>
+     <string name="video">Android Auto</string>
+     <string name="self_mode">Modo autónomo</string>
+-    <string name="title">Open Headunit</string>
++    <string name="title">Android Auto</string>
+     <string name="remove">Eliminar</string>
+     <string name="usb">USB</string>
+     <string name="wifi">Wi-Fi</string>
+diff --git a/app/src/main/res/values-es/strings.xml b/app/src/main/res/values-es/strings.xml
+index 6649033..14b4c62 100644
+--- a/app/src/main/res/values-es/strings.xml
++++ b/app/src/main/res/values-es/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name">Open Headunit</string>
++    <string name="app_name">Android Auto</string>
+     <string name="menu">Menú</string>
+     <string name="settings">Configuración</string>
+ 
+@@ -20,7 +20,7 @@
+     <string name="no_apps_found">No se encontraron aplicaciones</string>
+     <string name="video">Android Auto</string>
+     <string name="self_mode">Modo autónomo</string>
+-    <string name="title">Open Headunit</string>
++    <string name="title">Android Auto</string>
+     <string name="remove">Eliminar</string>
+     <string name="usb">USB</string>
+     <string name="wifi">Wi-Fi</string>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 6b2af96..ff31854 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -9,7 +9,7 @@
+     <string name="bt_manufacturer_devices_title">Devices paired through the head unit</string>
+     <string name="bt_manufacturer_devices_message">The head unit saved these devices in its own Bluetooth list:\n\n%1$s\n\nAndroid does not list them as paired. They cannot be selected for Android Bluetooth triggers or phone wake-up here. This saved list does not tell us whether they are connected or whether an Android Auto connection is available.</string>
+     <string name="bt_manufacturer_devices_android_unavailable">The head unit saved these devices in its own Bluetooth list:\n\n%1$s\n\nThe Android Bluetooth list is currently unavailable. This saved list alone cannot be used for Android Bluetooth triggers or phone wake-up. It does not tell us whether these devices are connected or whether an Android Auto connection is available.</string>
+-    <string name="app_name">Open Headunit</string>
++    <string name="app_name">Android Auto</string>
+     <string name="menu">Menu</string>
+     <string name="settings">Settings</string>
+ 
+@@ -268,7 +268,7 @@
+     <string name="no_apps_found">No applications found</string>
+     <string name="video">Android Auto</string>
+     <string name="self_mode">Self Mode</string>
+-    <string name="title">Open Headunit</string>
++    <string name="title">Android Auto</string>
+     <string name="remove">Remove</string>
+     <string name="usb">USB</string>
+     <string name="wifi">WiFi</string>
+diff --git a/app/src/main/res/xml/shortcuts.xml b/app/src/main/res/xml/shortcuts.xml
+index be444dd..c79d3fb 100644
+--- a/app/src/main/res/xml/shortcuts.xml
++++ b/app/src/main/res/xml/shortcuts.xml
+@@ -8,7 +8,7 @@
+         android:shortcutLongLabel="@string/shortcut_connect_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_CONNECT"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity" />
+     </shortcut>
+     <shortcut
+@@ -19,7 +19,7 @@
+         android:shortcutLongLabel="@string/shortcut_selfmode_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_START_SELF_MODE"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity" />
+     </shortcut>
+ 
+@@ -31,7 +31,7 @@
+         android:shortcutLongLabel="@string/shortcut_disconnect_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_DISCONNECT"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity" />
+     </shortcut>
+ 
+@@ -43,7 +43,7 @@
+         android:shortcutLongLabel="@string/shortcut_exit_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_STOP_SERVICE"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity" />
+     </shortcut>
+ 
+@@ -55,7 +55,7 @@
+         android:shortcutLongLabel="@string/shortcut_night_mode_day_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_SET_NIGHT_MODE"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity">
+             <extra android:name="state" android:value="day" />
+         </intent>
+@@ -69,7 +69,7 @@
+         android:shortcutLongLabel="@string/shortcut_night_mode_night_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_SET_NIGHT_MODE"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity">
+             <extra android:name="state" android:value="night" />
+         </intent>
+@@ -83,7 +83,7 @@
+         android:shortcutLongLabel="@string/shortcut_night_mode_auto_desc">
+         <intent
+             android:action="com.andrerinas.openheadunit.ACTION_SET_NIGHT_MODE"
+-            android:targetPackage="com.andrerinas.headunitrevived"
++            android:targetPackage="com.jsolaresc.auto"
+             android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity">
+             <extra android:name="state" android:value="auto" />
+         </intent>
+diff --git a/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt b/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt
+index 3c96c3b..1b2b91a 100644
+--- a/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt
++++ b/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt
+@@ -12,7 +12,7 @@ import android.view.KeyEvent
+  */
+ 
+ object HeadUnit {
+-    const val packageName = "com.andrerinas.headunitrevived"
++    const val packageName = "com.jsolaresc.auto"
+ }
+ 
+ class KeyIntent(event: KeyEvent): Intent(action) {
+diff --git a/settings.gradle.kts b/settings.gradle.kts
+index f94bd12..4f7546e 100644
+--- a/settings.gradle.kts
++++ b/settings.gradle.kts
+@@ -20,8 +20,5 @@ dependencyResolutionManagement {
+         google()
+         mavenCentral()
+ 
+-        maven {
+-            url = uri("https://jitpack.io")
+-        }
+     }
+ }

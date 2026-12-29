@@ -655,7 +655,7 @@ class SettingsActivity : Activity() {
                         .setTitle(R.string.places_choose)
                         .setItems(labels) { _, which ->
                             val r = results[which]
-                            val p = Place(n, r.latitude, r.longitude)
+                            val p = current?.copy(lat = r.latitude, lon = r.longitude) ?: Place(n, r.latitude, r.longitude)
                             if (index == null) placesEdit.add(p) else placesEdit[index] = p
                             commitPlaces()
                         }
@@ -684,6 +684,7 @@ class SettingsActivity : Activity() {
         super.onResume()
         // Los destinos pueden haber cambiado desde el inicio o desde destinos.txt.
         renderPlacesList()
+        findViewById<TextView>(R.id.call_box_detail).setText(if (CallBox.enabled(this)) R.string.call_box_on else R.string.call_box_off)
     }
 
 
@@ -1040,6 +1041,12 @@ class SettingsActivity : Activity() {
     // ---------- App del celular y copia de seguridad ----------
 
     private fun setupPhoneAndBackup() {
+        findViewById<View>(R.id.call_box_row).setOnClickListener {
+            openFirst(
+                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                Intent(android.provider.Settings.ACTION_SETTINGS)
+            )
+        }
         val on = PhoneLink.connected
         findViewById<TextView>(R.id.phone_status).apply {
             setText(if (on) R.string.phone_connected else R.string.phone_waiting)
@@ -1515,7 +1522,7 @@ class SettingsActivity : Activity() {
             val address = line.substringAfter(";").trim()
             searchAddress(address) { place, wasRefused ->
                 if (wasRefused) refused = true
-                if (place != null) found[i] = Place(name, place.first, place.second)
+                if (place != null) found[i] = Place(name, place.first, place.second, old.firstOrNull { it.name == name }?.routes.orEmpty())
                 pending--
                 offlineStatus.text = getString(R.string.destinos_progress, lines.size - pending, lines.size)
                 if (pending == 0) finish()

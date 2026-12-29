@@ -16,6 +16,9 @@ Cada versión nueva se instala encima de la anterior: no hace falta desinstalar.
   **Mantené apretado** un botón para cambiar su app.
 - **Música:** el desplegable de la tarjeta elige la fuente (Bluetooth, YouTube Music, USB, Radio u otra app).
 - **Destinos rápidos:** "Agregar", mover el mapa hasta el lugar y "Guardar acá". Mantener apretado para editar.
+- **Rutas guardadas:** en la app del celular, Destinos → un destino → "Agregar ruta guardada" y pegar el link de un recorrido de
+  Google Maps con paradas (hasta 9). Puede ofrecerse siempre o solo saliendo de otro destino. En el estéreo, al tocar el destino se
+  elige entre esa y "Mejor ruta". Los puntos quedan solo en los equipos.
 - **Radares:** la campana sobre el mapa activa o silencia el aviso sonoro (suena solo si te pasás de la máxima o si no se conoce).
 
 ## Etapas
@@ -43,3 +46,7 @@ Cada versión nueva se instala encima de la anterior: no hace falta desinstalar.
 - `tools/icono.py` arma el ícono de las dos apps y el QR de Ajustes → Celular.
 - Los viajes se guardan en el estéreo y en el celular, y se igualan por Bluetooth al conectarse. Cada uno guarda su recorrido.
 - GitHub Actions compila cada push a `main` y publica el APK en Releases.
+
+## Android Auto
+
+`android-auto.apk` se instala en el estéreo y muestra el Android Auto del celular, por cable o sin cable. El botón Android Auto del launcher lo abre solo. Está basado en Open Headunit (AGPL v3): ver [auto/](auto/README.md).

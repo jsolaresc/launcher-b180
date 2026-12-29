@@ -557,8 +557,27 @@ class MainActivity : Activity() {
     private var callCard: View? = null
     private var callShown: PhoneLink.Call? = null
 
+    /** El cartel del estéreo se achica solo si esta tarjeta se ve y permite atender y cortar. */
+    private fun updateCallBox() {
+        val c = PhoneLink.call
+        CallBox.update(c != null, c != null && resumedFully && c.canEnd && (!c.ringing || c.canAnswer))
+        fitBanner()
+    }
+
+    /** La indicación de Maps se angosta un poco para que el cuadradito del estéreo no la pise. */
+    private fun fitBanner() {
+        val d = resources.displayMetrics.density
+        val at = IntArray(2)
+        navBanner.getLocationOnScreen(at)
+        val full = (310 * d).toInt()
+        val free = CallBox.small?.let { it.left - at[0] - (6 * d).toInt() } ?: full
+        val w = if (free >= full * 2 / 3) minOf(full, free) else full
+        if (navBanner.layoutParams.width != w) navBanner.layoutParams = navBanner.layoutParams.apply { width = w }
+    }
+
     private fun renderCall() {
         val c = PhoneLink.call
+        updateCallBox()
         if (c == callShown) return
         callShown = c
         callCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -623,10 +642,18 @@ class MainActivity : Activity() {
         box.getLocationInWindow(origin)
         area.getLocationInWindow(at)
         val w = minOf((430 * d).toInt(), area.width - (20 * d).toInt())
-        val banner = findViewById<View>(R.id.nav_banner)
-        val below = if (area === map && banner != null && banner.isShown) banner.bottom else 0
+        // Debajo de la indicación y del aviso de radar.
+        val stack = findViewById<ViewGroup>(R.id.map_stack)
+        val below = if (area === map && stack != null && (0 until stack.childCount).any { stack.getChildAt(it).isShown }) stack.bottom else 0
         val left = at[0] - origin[0] + (area.width - w) / 2
-        val top = at[1] - origin[1] + below + (10 * d).toInt()
+        var top = at[1] - origin[1] + below + (10 * d).toInt()
+        // El cuadradito en que queda el cartel del estéreo tampoco tiene que tapar la tarjeta.
+        CallBox.small?.let { s ->
+            val screen = IntArray(2)
+            box.getLocationOnScreen(screen)
+            val r = android.graphics.Rect(s).apply { offset(-screen[0], -screen[1]) }
+            if (r.intersects(left, top, left + w, top + card.height)) top = r.bottom + (6 * d).toInt()
+        }
         val lp = card.layoutParams as FrameLayout.LayoutParams
         if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return
         lp.width = w
@@ -636,6 +663,7 @@ class MainActivity : Activity() {
     }
 
     private var routeShown: PhoneLink.Route? = null
+    private var lineShown: List<org.osmdroid.util.GeoPoint>? = null
 
     private fun renderPhone() {
         renderCall()
@@ -653,9 +681,13 @@ class MainActivity : Activity() {
                 }
             }
         }
+        val line = r?.points ?: PhoneLink.step
+        if (line !== lineShown) {
+            lineShown = line
+            navMap.setRoute(line)
+        }
         if (r !== routeShown) {
             routeShown = r
-            navMap.setRoute(r?.points)
             if (r != null && r.durationSec >= 3600) DestWeather.fetch(r.name.ifBlank { getString(R.string.dest_generic) }, r.dest.latitude, r.dest.longitude, RealTime.now() + r.durationSec * 1000L)
             else DestWeather.clear()
         }
@@ -775,7 +807,8 @@ class MainActivity : Activity() {
             return
         }
         navBanner.visibility = View.VISIBLE
-        val (distance, street, maneuver) = splitNav(info)
+        val step = NavText.parse(info.title, info.text)
+        val (distance, street, maneuver) = step
         navTitle.text = street
         navText.text = maneuver
         navText.visibility = if (maneuver.isBlank()) View.GONE else View.VISIBLE
@@ -786,49 +819,29 @@ class MainActivity : Activity() {
         if (info.icon != null) {
             navIcon.setImageBitmap(info.icon)
             if (info.tintIcon) navIcon.setColorFilter(Color.WHITE) else navIcon.clearColorFilter()
+            navIcon.scaleX = 1f
             navIcon.visibility = View.VISIBLE
         } else {
-            navIcon.visibility = View.GONE
+            // Maps no mandó la flecha: sale del texto ("Gira a la izquierda").
+            val turn = step.turn
+            val res = turnIcon(turn)
+            if (res != 0) navIcon.setImageResource(res)
+            navIcon.clearColorFilter()
+            navIcon.scaleX = if (turn?.left == true || turn == Turn.UTURN) -1f else 1f
+            navIcon.visibility = if (res != 0) View.VISIBLE else View.GONE
         }
     }
 
-    private val distanceRe = Regex("^\\s*\\d+([.,]\\d+)?\\s?(m|km|mi|ft)\\b", RegexOption.IGNORE_CASE)
-
-    /**
-     * Como Google Maps: la calle grande; la distancia debajo de la flecha; la maniobra chica.
-     * Maps manda "300 m" + "Doblá a la derecha en Av. Directorio"; OsmAnd "120 m • Girar a la
-     * derecha" + la calle.
-     */
-    private fun splitNav(info: Nav.Info): Triple<String, String, String> {
-        val title = info.title.orEmpty().trim()
-        val text = info.text.orEmpty().trim()
-        // "700 m · Gira a la derecha con dirección a Av. X" (Maps) o "120 m • Girar…" (OsmAnd).
-        val sep = listOf(" · ", " • ", "•").firstOrNull { title.contains(it) }
-        if (sep != null && distanceRe.containsMatchIn(title.substringBefore(sep))) {
-            val d = title.substringBefore(sep).trim()
-            val m = title.substringAfter(sep).trim()
-            if (text.isNotBlank() && distanceRe.find(text) == null && sep != " · ") return Triple(d, text, m)
-            val (street, man) = splitStreet(m)
-            return Triple(d, street, man)
-        }
-        val distance = distanceRe.find(title)?.value?.trim()
-        if (distance != null && title.length <= distance.length + 2) {
-            val (street, man) = splitStreet(text)
-            return Triple(distance, street.ifBlank { title }, man)
-        }
-        // Título con la calle (otra versión de Maps): la distancia puede venir al principio del texto.
-        val d2 = distanceRe.find(text)?.value?.trim()
-        if (d2 != null) return Triple(d2, title, text.removePrefix(d2).trimStart(' ', '·', '-', '•'))
-        return Triple("", title.ifBlank { text }, if (title.isBlank()) "" else text)
-    }
-
-    /** "Gira a la derecha con dirección a Av. X" → calle "Av. X", maniobra "Gira a la derecha". */
-    private fun splitStreet(s: String): Pair<String, String> {
-        for (w in listOf(" con dirección a ", " en dirección a ", " hacia ", " en ", " por ", " sobre ", " onto ", " toward ", " on ")) {
-            val i = s.lastIndexOf(w, ignoreCase = true)
-            if (i > 0) return s.substring(i + w.length).trim() to s.substring(0, i).trim()
-        }
-        return s to ""
+    /** Dibujadas hacia la derecha: las de la izquierda (y la vuelta en U) van espejadas. */
+    private fun turnIcon(turn: Turn?): Int = when (turn) {
+        Turn.LEFT, Turn.RIGHT -> R.drawable.ic_turn
+        Turn.SLIGHT_LEFT, Turn.SLIGHT_RIGHT -> R.drawable.ic_turn_slight
+        Turn.SHARP_LEFT, Turn.SHARP_RIGHT -> R.drawable.ic_turn_sharp
+        Turn.UTURN -> R.drawable.ic_turn_u
+        Turn.ROUNDABOUT -> R.drawable.ic_turn_round
+        Turn.STRAIGHT -> R.drawable.ic_turn_straight
+        Turn.ARRIVE -> R.drawable.ic_map_pin
+        null -> 0
     }
 
     /** Hora de llegada, minutos y km que faltan (lo de abajo de la notificación de Maps). */
@@ -968,7 +981,7 @@ class MainActivity : Activity() {
                         icon.setImageResource(place.iconRes)
                         detail.tag = place
                         placeDetails.add(detail)
-                        tile.setOnClickListener { navigateTo(place) }
+                        tile.setOnClickListener { chooseRoute(place) }
                         tile.setOnLongClickListener {
                             placeOptions(index)
                             true
@@ -1038,7 +1051,7 @@ class MainActivity : Activity() {
             row.addView(dist)
             row.setOnClickListener {
                 popup.dismiss()
-                navigateTo(place)
+                chooseRoute(place)
             }
             row.setOnLongClickListener {
                 popup.dismiss()
@@ -1113,7 +1126,40 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun navigateTo(place: Place) {
+    /** Destino con ruta guardada que sirve desde acá: dos botones grandes. Si no, navega directo. */
+    private fun chooseRoute(place: Place) {
+        val here = navMap.lastFix
+        val routes = place.routes.filter { r ->
+            val f = r.from
+            f == null || here == null || FloatArray(1).also { Location.distanceBetween(here.latitude, here.longitude, f[0], f[1], it) }[0] < 1500
+        }
+        if (routes.isEmpty()) return navigateTo(place)
+        // OsmAnd no sigue las rutas guardadas: hace falta el celular (o Google Maps en el estéreo).
+        val ready = (Prefs.destOnPhone(this) && PhoneLink.connected) || NavLaunch.osmand(this) == null
+        val d = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), (16 * d).toInt())
+        }
+        val dialog = AlertDialog.Builder(this, dialogTheme).setTitle(place.name).setView(box).create()
+        fun option(label: String, main: Boolean, go: () -> Unit) = box.addView(TextView(this).apply {
+            text = label
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(if (main) R.color.on_accent else R.color.text))
+            setBackgroundResource(if (main) R.drawable.bg_button_accent else R.drawable.bg_button_plain)
+            setOnClickListener { dialog.dismiss(); go() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (64 * d).toInt()).apply { topMargin = (10 * d).toInt() })
+        for (r in routes) {
+            if (ready) option(r.name, r === routes[0]) { navigateTo(place, r) }
+            else option(getString(R.string.route_needs_phone, r.name), false) { Toast.makeText(this, R.string.route_connect_phone, Toast.LENGTH_LONG).show() }
+        }
+        option(getString(R.string.route_best), !ready) { navigateTo(place) }
+        dialog.show()
+    }
+
+    private fun navigateTo(place: Place, route: SavedRoute? = null) {
         // Clima en el destino a la hora estimada de llegada (en línea recta a ~30 km/h).
         navMap.lastFix?.let { here ->
             val r = FloatArray(1)
@@ -1126,6 +1172,7 @@ class MainActivity : Activity() {
         if (Prefs.destOnPhone(this) && PhoneLink.connected) {
             val ok = PhoneLink.sendAsync(
                 org.json.JSONObject().put("t", "navigate").put("name", place.name).put("lat", place.lat).put("lon", place.lon)
+                    .apply { route?.let { put("via", SavedRoute.points(it.via)) } }
             )
             if (ok) {
                 Toast.makeText(this, getString(R.string.dest_on_phone_toast, place.name), Toast.LENGTH_LONG).show()
@@ -1134,7 +1181,7 @@ class MainActivity : Activity() {
         }
         // Con OsmAnd: abre OsmAnd navegando directo desde tu posición (sin confirmar) y queda ahí.
         val osmand = NavLaunch.osmand(this)
-        if (osmand != null) {
+        if (osmand != null && route == null) {
             val uri = "osmand.api://navigate?dest_lat=${place.lat}&dest_lon=${place.lon}" +
                 "&dest_name=${Uri.encode(place.name)}&profile=car&force=true"
             try {
@@ -1143,7 +1190,10 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
             }
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${place.lat},${place.lon}"))
+        val target = if (route == null) "google.navigation:q=${place.lat},${place.lon}"
+        else "https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}&travelmode=driving&dir_action=navigate&waypoints=" +
+            Uri.encode(route.via.joinToString("|") { "${it[0]},${it[1]}" })
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target))
             .setPackage("com.google.android.apps.maps")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
@@ -2149,6 +2199,8 @@ class MainActivity : Activity() {
         if (navMap.hasPermission()) CarService.start(this)
         renderPhone()
         resumedFully = true
+        CallBox.onSmall = { fitBanner(); callCard?.let { placeCall(it) } }
+        updateCallBox()
         // Los destinos pudieron cambiar desde Ajustes (destinos.txt).
         places = Places.load(this)
         savedPlaces = places.toList()
@@ -2187,6 +2239,8 @@ class MainActivity : Activity() {
             return
         }
         resumedFully = false
+        CallBox.onSmall = null
+        updateCallBox()
         handler.removeCallbacks(tick)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(tsTick)
