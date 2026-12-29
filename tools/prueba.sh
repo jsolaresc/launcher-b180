@@ -126,7 +126,7 @@ confirmado() { ! has "$TEL/shared_prefs/service.xml" 'name="id"'; }
 check "service: el estéreo confirma" confirmado
 # Borrado en el celular: se va también del estéreo y no vuelve.
 adb shell am start -W -n $TEL/.TripActivity --el id $AYER; sleep 3; tap "Borrar viaje"; sleep 2; tap "Borrar"
-borrado() { ! has "$CAR/shared_prefs/trips.xml" 7.3; }
+borrado() { ! has "$CAR/shared_prefs/trips.xml" 'quot;km&quot;:7\.3'; }
 check "viaje borrado en el celular se borra en el estéreo" borrado
 sinarchivo() { ! has "$CAR/files/recorridos/$AYER.txt" .; }
 check "y su recorrido también" sinarchivo
@@ -150,12 +150,19 @@ adb shell am start -W -n $TEL/.MainActivity
 check "destinos del celular al estéreo" has "$CAR/shared_prefs/places.xml" Trabajo
 nopending() { ! has "$TEL/shared_prefs/destinos.xml" 'name="mine"'; }
 check "destinos: el estéreo confirma" nopending
+sleep 3
 adb shell am start -W -n $TEL/.PlacesActivity; sleep 2; shot destinos
 tap "Trabajo"; sleep 1; shot destino-opciones; adb shell input keyevent BACK
+# Ruta nueva desde un link de Google Maps con dos paradas.
+tap "Casa"; sleep 1; tap "Agregar ruta guardada"; sleep 1
+adb shell "input text 'https://www.google.com/maps/dir/?api=1&destination=-34.62,-58.44&waypoints=-34.609,-58.4%7C-34.615,-58.42'"; sleep 1
+tap "Listo"; sleep 3; tap "Saliendo de Trabajo"; sleep 2; shot destinos-con-ruta
+check "ruta desde un link de Maps llega al estéreo" has "$CAR/shared_prefs/places.xml" "Desde Trabajo"
 # --- Ruta guardada: se elige en el estéreo, el celular navega por sus puntos y descarta los que ya pasó.
 check "ruta guardada llega al estéreo" has "$CAR/shared_prefs/places.xml" "Ruta guardada"
 car
 adb shell am start -W -n $CAR/.MainActivity; sleep 4
+tap "Más tarde"; sleep 1
 tap "Trabajo"; sleep 2; shot ruta-elegir
 dump; grep -q "Mejor ruta" /tmp/ui.xml && ok "ofrece mejor ruta" || bad "ofrece mejor ruta"
 grep -q "Desde Lejos" /tmp/ui.xml && bad "ofrece una ruta de otro lugar" || ok "no ofrece la ruta de otro lugar"

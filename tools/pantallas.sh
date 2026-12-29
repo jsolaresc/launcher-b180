@@ -71,7 +71,7 @@ abrir() { adb shell am force-stop $CAR; adb shell am start -W -n $CAR/.MainActiv
 M="--es demo_style mercedes"
 abrir $M; timeout 20 python3 "$AQUI/enlace.py" destinos
 abrir $M; sleep 5; snap e-01-inicio
-tap "Trabajo"; snap e-01b-elegir-ruta
+adb shell input tap 935 411; sleep 2; snap e-01b-elegir-ruta
 abrir $M --ez demo_nav true; sleep 5; snap e-02-navegando
 abrir $M --es demo_theme light --ez demo_nav true; sleep 5; snap e-03-de-dia
 abrir $M --ez demo_full true; sleep 4; snap e-04-musica
