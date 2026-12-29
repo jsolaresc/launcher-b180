@@ -50,9 +50,18 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
-          script: |
-            bash tools/auto.sh app/build/outputs/apk/debug/app-debug.apk android-auto.apk oficial.apk capturas
-            bash tools/pase.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk android-auto.apk capturas
+          script: bash tools/auto.sh app/build/outputs/apk/debug/app-debug.apk android-auto.apk oficial.apk capturas
+
+      # La app del celular pide Android 9 o más: va en otro emulador.
+      - name: Emulador (pase desde el celular)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
+          script: bash tools/pase.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk android-auto.apk capturas
 
       - name: Guardar en la rama capturas-auto
         if: always()

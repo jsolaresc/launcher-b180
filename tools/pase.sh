@@ -47,7 +47,11 @@ staged() { adb shell "ls $TDIR" | grep -q auto.json; }
 phone_on() { adb shell am start -W -n $TEL/.MainActivity; sleep 4; }
 car_on() { adb shell am start -W -n $CAR/.MainActivity; }
 
-for p in $AUTO $CAR $TEL; do adb uninstall $p; done
+adb root; sleep 3; adb wait-for-device
+adb shell settings put system screen_off_timeout 1800000
+adb shell svc power stayon true
+adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard
+adb shell wm size 1024x600; adb shell wm density 240
 adb logcat -c
 adb install -r -g "$1"; adb install -r -g "$2"
 for p in $CAR $TEL; do adb shell appops set $p REQUEST_INSTALL_PACKAGES allow; done
