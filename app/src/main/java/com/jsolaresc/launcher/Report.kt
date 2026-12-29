@@ -55,6 +55,8 @@ object Report {
         }
         line("Instalar apps: ${if (ctx.packageManager.canRequestPackageInstalls()) "sí" else "no (se pide al actualizar)"}")
 
+        line("Achicar cartel de llamada: ${if (CallBox.enabled(ctx)) "sí" else "no"}")
+
         section("Apps relacionadas")
         for ((pkg, name) in APPS) {
             val v = try {

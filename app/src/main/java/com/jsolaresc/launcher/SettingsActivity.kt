@@ -684,6 +684,7 @@ class SettingsActivity : Activity() {
         super.onResume()
         // Los destinos pueden haber cambiado desde el inicio o desde destinos.txt.
         renderPlacesList()
+        findViewById<TextView>(R.id.call_box_detail).setText(if (CallBox.enabled(this)) R.string.call_box_on else R.string.call_box_off)
     }
 
 
@@ -1040,6 +1041,12 @@ class SettingsActivity : Activity() {
     // ---------- App del celular y copia de seguridad ----------
 
     private fun setupPhoneAndBackup() {
+        findViewById<View>(R.id.call_box_row).setOnClickListener {
+            openFirst(
+                Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS),
+                Intent(android.provider.Settings.ACTION_SETTINGS)
+            )
+        }
         val on = PhoneLink.connected
         findViewById<TextView>(R.id.phone_status).apply {
             setText(if (on) R.string.phone_connected else R.string.phone_waiting)

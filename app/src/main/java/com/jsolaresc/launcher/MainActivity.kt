@@ -557,8 +557,27 @@ class MainActivity : Activity() {
     private var callCard: View? = null
     private var callShown: PhoneLink.Call? = null
 
+    /** El cartel del estéreo se achica solo si esta tarjeta se ve y permite atender y cortar. */
+    private fun updateCallBox() {
+        val c = PhoneLink.call
+        CallBox.update(c != null, c != null && resumedFully && c.canEnd && (!c.ringing || c.canAnswer))
+        fitBanner()
+    }
+
+    /** La indicación de Maps se angosta un poco para que el cuadradito del estéreo no la pise. */
+    private fun fitBanner() {
+        val d = resources.displayMetrics.density
+        val at = IntArray(2)
+        navBanner.getLocationOnScreen(at)
+        val full = (310 * d).toInt()
+        val free = CallBox.small?.let { it.left - at[0] - (6 * d).toInt() } ?: full
+        val w = if (free >= full * 2 / 3) minOf(full, free) else full
+        if (navBanner.layoutParams.width != w) navBanner.layoutParams = navBanner.layoutParams.apply { width = w }
+    }
+
     private fun renderCall() {
         val c = PhoneLink.call
+        updateCallBox()
         if (c == callShown) return
         callShown = c
         callCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -627,7 +646,14 @@ class MainActivity : Activity() {
         val stack = findViewById<ViewGroup>(R.id.map_stack)
         val below = if (area === map && stack != null && (0 until stack.childCount).any { stack.getChildAt(it).isShown }) stack.bottom else 0
         val left = at[0] - origin[0] + (area.width - w) / 2
-        val top = at[1] - origin[1] + below + (10 * d).toInt()
+        var top = at[1] - origin[1] + below + (10 * d).toInt()
+        // El cuadradito en que queda el cartel del estéreo tampoco tiene que tapar la tarjeta.
+        CallBox.small?.let { s ->
+            val screen = IntArray(2)
+            box.getLocationOnScreen(screen)
+            val r = android.graphics.Rect(s).apply { offset(-screen[0], -screen[1]) }
+            if (r.intersects(left, top, left + w, top + card.height)) top = r.bottom + (6 * d).toInt()
+        }
         val lp = card.layoutParams as FrameLayout.LayoutParams
         if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return
         lp.width = w
@@ -2136,6 +2162,8 @@ class MainActivity : Activity() {
         if (navMap.hasPermission()) CarService.start(this)
         renderPhone()
         resumedFully = true
+        CallBox.onSmall = { fitBanner(); callCard?.let { placeCall(it) } }
+        updateCallBox()
         // Los destinos pudieron cambiar desde Ajustes (destinos.txt).
         places = Places.load(this)
         savedPlaces = places.toList()
@@ -2174,6 +2202,8 @@ class MainActivity : Activity() {
             return
         }
         resumedFully = false
+        CallBox.onSmall = null
+        updateCallBox()
         handler.removeCallbacks(tick)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(tsTick)

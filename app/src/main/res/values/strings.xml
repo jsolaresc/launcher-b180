@@ -358,6 +358,11 @@
     <string name="call_answer">Atender</string>
     <string name="call_decline">Rechazar</string>
     <string name="call_hang_up">Cortar</string>
+    <string name="call_box_label">Mercedes: achicar cartel de llamada</string>
+    <string name="call_box_description">Durante una llamada, achica el cartel del estéreo para que no tape la tarjeta del launcher.\n\nSolo mira la pantalla mientras hay una llamada. No lee ni guarda nada más.</string>
+    <string name="call_box_title">Achicar cartel de llamada</string>
+    <string name="call_box_on">Activado</string>
+    <string name="call_box_off">Tocá para activarlo en Accesibilidad</string>
     <string name="nav_fix">Si algo no anda</string>
     <string name="gps_reset_detail">Si no engancha la señal</string>
     <string name="gmaps_notifications_detail">Si tapan la pantalla</string>
