@@ -981,7 +981,7 @@ class MainActivity : Activity() {
                         icon.setImageResource(place.iconRes)
                         detail.tag = place
                         placeDetails.add(detail)
-                        tile.setOnClickListener { navigateTo(place) }
+                        tile.setOnClickListener { chooseRoute(place) }
                         tile.setOnLongClickListener {
                             placeOptions(index)
                             true
@@ -1051,7 +1051,7 @@ class MainActivity : Activity() {
             row.addView(dist)
             row.setOnClickListener {
                 popup.dismiss()
-                navigateTo(place)
+                chooseRoute(place)
             }
             row.setOnLongClickListener {
                 popup.dismiss()
@@ -1126,7 +1126,40 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun navigateTo(place: Place) {
+    /** Destino con ruta guardada que sirve desde acá: dos botones grandes. Si no, navega directo. */
+    private fun chooseRoute(place: Place) {
+        val here = navMap.lastFix
+        val routes = place.routes.filter { r ->
+            val f = r.from
+            f == null || here == null || FloatArray(1).also { Location.distanceBetween(here.latitude, here.longitude, f[0], f[1], it) }[0] < 1500
+        }
+        if (routes.isEmpty()) return navigateTo(place)
+        // OsmAnd no sigue las rutas guardadas: hace falta el celular (o Google Maps en el estéreo).
+        val ready = (Prefs.destOnPhone(this) && PhoneLink.connected) || NavLaunch.osmand(this) == null
+        val d = resources.displayMetrics.density
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * d).toInt(), (8 * d).toInt(), (20 * d).toInt(), (16 * d).toInt())
+        }
+        val dialog = AlertDialog.Builder(this, dialogTheme).setTitle(place.name).setView(box).create()
+        fun option(label: String, main: Boolean, go: () -> Unit) = box.addView(TextView(this).apply {
+            text = label
+            textSize = 18f
+            gravity = Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(getColor(if (main) R.color.on_accent else R.color.text))
+            setBackgroundResource(if (main) R.drawable.bg_button_accent else R.drawable.bg_button_plain)
+            setOnClickListener { dialog.dismiss(); go() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (64 * d).toInt()).apply { topMargin = (10 * d).toInt() })
+        for (r in routes) {
+            if (ready) option(r.name, r === routes[0]) { navigateTo(place, r) }
+            else option(getString(R.string.route_needs_phone, r.name), false) { Toast.makeText(this, R.string.route_connect_phone, Toast.LENGTH_LONG).show() }
+        }
+        option(getString(R.string.route_best), !ready) { navigateTo(place) }
+        dialog.show()
+    }
+
+    private fun navigateTo(place: Place, route: SavedRoute? = null) {
         // Clima en el destino a la hora estimada de llegada (en línea recta a ~30 km/h).
         navMap.lastFix?.let { here ->
             val r = FloatArray(1)
@@ -1139,6 +1172,7 @@ class MainActivity : Activity() {
         if (Prefs.destOnPhone(this) && PhoneLink.connected) {
             val ok = PhoneLink.sendAsync(
                 org.json.JSONObject().put("t", "navigate").put("name", place.name).put("lat", place.lat).put("lon", place.lon)
+                    .apply { route?.let { put("via", SavedRoute.points(it.via)) } }
             )
             if (ok) {
                 Toast.makeText(this, getString(R.string.dest_on_phone_toast, place.name), Toast.LENGTH_LONG).show()
@@ -1147,7 +1181,7 @@ class MainActivity : Activity() {
         }
         // Con OsmAnd: abre OsmAnd navegando directo desde tu posición (sin confirmar) y queda ahí.
         val osmand = NavLaunch.osmand(this)
-        if (osmand != null) {
+        if (osmand != null && route == null) {
             val uri = "osmand.api://navigate?dest_lat=${place.lat}&dest_lon=${place.lon}" +
                 "&dest_name=${Uri.encode(place.name)}&profile=car&force=true"
             try {
@@ -1156,7 +1190,10 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
             }
         }
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=${place.lat},${place.lon}"))
+        val target = if (route == null) "google.navigation:q=${place.lat},${place.lon}"
+        else "https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}&travelmode=driving&dir_action=navigate&waypoints=" +
+            Uri.encode(route.via.joinToString("|") { "${it[0]},${it[1]}" })
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(target))
             .setPackage("com.google.android.apps.maps")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         try {
