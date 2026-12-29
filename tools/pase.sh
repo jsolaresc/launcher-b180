@@ -44,7 +44,12 @@ size() { adb shell "stat -c %s $CDIR/auto.apk 2>/dev/null" | tr -dc 0-9; }
 past() { [ "$(size)" -gt "$1" ]; }
 full() { adb shell "ls $CDIR" | grep -q completa; }
 staged() { adb shell "ls $TDIR" | grep -q auto.json; }
-phone_on() { adb shell am start -W -n $TEL/.MainActivity; sleep 4; }
+# El enlace con el estéreo vive en el lector de notificaciones: se lo vuelve a enganchar.
+phone_on() {
+  adb shell am start -W -n $TEL/.MainActivity; sleep 2
+  adb shell cmd notification disallow_listener $TEL/$TEL.MapsListener
+  adb shell cmd notification allow_listener $TEL/$TEL.MapsListener; sleep 3
+}
 car_on() { adb shell am start -W -n $CAR/.MainActivity; }
 
 adb root; sleep 3; adb wait-for-device
@@ -60,12 +65,15 @@ car_on; sleep 5; phone_on; car_on
 # --- La publicada de verdad.
 check 240 "el celular baja Android Auto de la versión publicada" staged
 adb shell "cat $TDIR/auto.json" >> "$TXT"; echo >> "$TXT"
-check 240 "empieza a pasar al estéreo, después del launcher" past 3000000
+check 240 "empieza a pasar al estéreo, después del launcher" past 3000000 || {
+  adb shell "ls -la $TDIR /data/data/$CAR/files /data/data/$CAR/files/apk-celular $CDIR; cat /data/data/$TEL/shared_prefs/versiones.xml"
+  adb logcat -d | grep -i jsolaresc | tail -60; cat "$TXT"; exit 0
+}
 adb shell am force-stop $TEL; sleep 3
 CUT=$(size); sleep 4
 [ "$(size)" = "$CUT" ] && [ -n "$CUT" ] && ok "se corta en $CUT bytes" || bad "se corta a la mitad"
-phone_on; phone_on; car_on
-sleep 3; [ "$(size)" -ge "$CUT" ] && ok "al volver no empieza de cero" || bad "al volver no empieza de cero"
+phone_on; car_on
+sleep 3; [ -n "$CUT" ] && [ "$(size)" -ge "$CUT" ] && ok "al volver no empieza de cero" || bad "al volver no empieza de cero"
 START=$SECONDS; FROM=$(size)
 check 420 "llega completo" full
 echo "      $(( $(size) - FROM )) bytes en $((SECONDS - START)) s" >> "$TXT"

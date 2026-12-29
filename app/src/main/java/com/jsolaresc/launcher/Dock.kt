@@ -123,6 +123,7 @@ object Dock {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         try {
             activity.startActivity(intent)
+            if ((intent.component?.packageName ?: intent.`package`) == OWN_AUTO) PhoneLink.sendAsync(org.json.JSONObject().put("t", "auto_open"))
         } catch (e: Exception) {
             Toast.makeText(activity, "No pude abrir $label. Elegí la app.", Toast.LENGTH_SHORT).show()
             pick(activity, key, label)

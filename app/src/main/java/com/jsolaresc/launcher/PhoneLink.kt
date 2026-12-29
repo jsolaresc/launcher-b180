@@ -267,6 +267,7 @@ object PhoneLink {
             "apk_offer" -> appContext?.let { PhoneApk.Launcher.onOffer(it, m) }
             "auto_offer" -> appContext?.let { PhoneApk.Auto.onOffer(it, m) }
             "apk" -> appContext?.let { PhoneApk.chunk(it, m) }
+            "auto_seen" -> Diag.log("android auto", "el celular reconoce al estéreo para Android Auto: antes ${m.optString("before")}, ahora ${m.optString("after")}")
             "audio" -> SoundWatch.onPhoneAudio(m)
             "call" -> main.post {
                 call = if (m.optString("state") == "end") null

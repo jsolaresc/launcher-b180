@@ -216,6 +216,7 @@ object CarMessages {
             "apk_want" -> Updates.onWant(ctx, m)
             "apk_done" -> Updates.onDone(ctx, m.getInt("v"), m.optString("k") == Updates.AUTO)
             "apk_full" -> Updates.onFull(m.optString("k") == Updates.AUTO)
+            "auto_open" -> AutoSeen.refresh(ctx)
             "auto_have" -> Updates.onAutoInstalled(ctx, m.getInt("v"))
             "call_do" -> Calls.act(ctx, m.getString("do"))
             // El estéreo no oye la música: qué ve este celular.
