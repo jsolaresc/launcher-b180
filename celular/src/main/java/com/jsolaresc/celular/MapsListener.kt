@@ -172,6 +172,8 @@ object CarMessages {
             "hello" -> {
                 // Las versiones viejas del launcher solo mandan el nombre ("0.1.105").
                 store.stereoVersion = m.optInt("vc", m.optString("v").substringAfterLast('.').toIntOrNull() ?: 0)
+                // Las que no lo mandan tampoco saben recibir Android Auto: -1.
+                Updates.setStereoAuto(ctx, m.optInt("auto", -1))
                 Updates.sendOffer(ctx)
                 Updates.checkOnWifi(ctx)
                 Calls.resend()
@@ -212,7 +214,9 @@ object CarMessages {
             "places" -> QuickPlaces.onStereo(ctx, m.getJSONArray("items"), m.optBoolean("rutas"))
             "report" -> Reports.onPart(ctx, m)
             "apk_want" -> Updates.onWant(ctx, m)
-            "apk_done" -> Updates.onDone(ctx, m.getInt("v"))
+            "apk_done" -> Updates.onDone(ctx, m.getInt("v"), m.optString("k") == Updates.AUTO)
+            "apk_full" -> Updates.onFull(m.optString("k") == Updates.AUTO)
+            "auto_have" -> Updates.onAutoInstalled(ctx, m.getInt("v"))
             "call_do" -> Calls.act(ctx, m.getString("do"))
             // El estéreo no oye la música: qué ve este celular.
             "audio_get" -> Link.send(audio(ctx))

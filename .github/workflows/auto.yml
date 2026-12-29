@@ -5,7 +5,7 @@ name: Android Auto propio
 on:
   workflow_dispatch: {}
   pull_request:
-    paths: ["auto/**", "tools/auto.sh", ".github/workflows/auto.yml"]
+    paths: ["auto/**", "tools/auto.sh", "tools/pase.sh", ".github/workflows/auto.yml", "app/**/PhoneApk.kt", "celular/**/Updates.kt"]
 
 concurrency:
   group: android-auto
@@ -17,7 +17,7 @@ permissions:
 jobs:
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -32,7 +32,7 @@ jobs:
         env:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
         run: |
-          gradle :app:assembleDebug --no-daemon -q
+          gradle :app:assembleDebug :celular:assembleDebug --no-daemon -q
           bash auto/compilar.sh ${{ github.run_number }} android-auto.apk x86_64
           curl -fsSL -o oficial.apk https://github.com/andreknieriem/open-headunit/releases/download/v.4.2.3/com.andrerinas.headunitrevived_4.2.3.apk
 
@@ -50,7 +50,9 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin 1024x600
-          script: bash tools/auto.sh app/build/outputs/apk/debug/app-debug.apk android-auto.apk oficial.apk capturas
+          script: |
+            bash tools/auto.sh app/build/outputs/apk/debug/app-debug.apk android-auto.apk oficial.apk capturas
+            bash tools/pase.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk android-auto.apk capturas
 
       - name: Guardar en la rama capturas-auto
         if: always()

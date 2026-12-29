@@ -26,7 +26,7 @@ import java.util.concurrent.Executors
  * Al celular: "pos" (dónde está el auto, para "dónde lo dejé") y "reroute" (te saliste de la línea).
  * En los dos sentidos: "places" / "places_set" (destinos rápidos) y "trips" / "trips_set" (historial
  * de viajes; ver [TripLog]), más "trip_get" / "trip_route" (el recorrido de uno). El celular también edita el service ("service_set"). Además el celular manda la hora
- * ("time"), la versión nueva del launcher en pedazos ("apk_offer", "apk"; ver [PhoneApk]) y las
+ * ("time"), las versiones nuevas en pedazos ("apk_offer", "auto_offer", "apk"; ver [PhoneApk]) y las
  * llamadas ("call"); el estéreo le manda los reportes ("report").
  */
 object PhoneLink {
@@ -153,7 +153,8 @@ object PhoneLink {
         phoneName = name
         Diag.log("celular", "conectado: ${phoneName ?: "?"}")
         changed()
-        send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME).put("vc", BuildConfig.VERSION_CODE))
+        send(JSONObject().put("t", "hello").put("v", BuildConfig.VERSION_NAME).put("vc", BuildConfig.VERSION_CODE)
+            .put("auto", appContext?.let { PhoneApk.Auto.clean(it); PhoneApk.Auto.installed(it) } ?: 0))
         appContext?.let { ctx ->
             send(Trip.carStats(ctx))
             send(Places.message(Places.load(ctx)))
@@ -263,8 +264,9 @@ object PhoneLink {
                 background { Report.sendText(ctx, Report.build(ctx, Report.usbRoots()), "pedido") }
             }
             "report_ok" -> appContext?.let { Report.received(it, m.getLong("id")) }
-            "apk_offer" -> appContext?.let { PhoneApk.onOffer(it, m) }
-            "apk" -> appContext?.let { PhoneApk.onChunk(it, m) }
+            "apk_offer" -> appContext?.let { PhoneApk.Launcher.onOffer(it, m) }
+            "auto_offer" -> appContext?.let { PhoneApk.Auto.onOffer(it, m) }
+            "apk" -> appContext?.let { PhoneApk.chunk(it, m) }
             "audio" -> SoundWatch.onPhoneAudio(m)
             "call" -> main.post {
                 call = if (m.optString("state") == "end") null

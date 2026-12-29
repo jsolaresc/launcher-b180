@@ -324,7 +324,11 @@ class MainActivity : Activity() {
         val staged = Updates.staged(this)
         val detail = Updates.status ?: Updates.toStereo ?: listOfNotNull(
             if (Updates.available(this)) "Hay una nueva: 0.1.${Updates.latest(this)}" else "Instalada: ${BuildConfig.VERSION_NAME}",
-            if (staged != null) "la 0.1.$staged del estéreo se pasa al conectar" else null
+            when {
+                staged != null -> "la 0.1.$staged del estéreo se pasa al conectar"
+                Updates.stagedAuto(this) != null -> "Android Auto se pasa al conectar"
+                else -> null
+            }
         ).joinToString(" · ")
         row("Buscar actualización", detail, if (Updates.busy) "…" else "›", if (Updates.available(this)) R.color.accent else R.color.muted) { updateApp() }
         if (missing == 0) row("Permisos", "Todo activado", "✓", R.color.accent) { open(ChecksActivity::class.java) }
