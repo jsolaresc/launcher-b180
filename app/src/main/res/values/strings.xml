@@ -310,9 +310,6 @@
     <string name="backup_not_found">No encontré b180-ajustes.json en el pendrive</string>
     <string name="backup_restored">Ajustes restaurados</string>
     <string name="backup_error">No se pudo: %1$s</string>
-    <string name="ask_dest">¿Adónde vas?</string>
-    <string name="ask_dest_other">Otro lugar</string>
-    <string name="ask_dest_other_hint">Para ver el recorrido, en Maps tocá Compartir → Mercedes antes de iniciar</string>
     <string name="route_best">Mejor ruta</string>
     <string name="route_needs_phone">%1$s · sin celular</string>
     <string name="route_connect_phone">La ruta guardada necesita el celular conectado</string>

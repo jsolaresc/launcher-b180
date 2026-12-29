@@ -213,12 +213,6 @@ object CarMessages {
                 Navigate.open(ctx, name, lat, lon, via)
                 Link.refresh()
             }
-            // Navegación empezada en Maps: en el estéreo eligieron adónde va. Maps ya está andando.
-            "dest" -> {
-                store.setDest(m.optString("name", "Destino"), m.getDouble("lat"), m.getDouble("lon"))
-                RouteSender.newDestination(ctx)
-                Link.refresh()
-            }
             "pos" -> {
                 val lat = m.getDouble("lat")
                 val lon = m.getDouble("lon")

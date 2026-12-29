@@ -192,23 +192,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Maps navega pero no dice adónde: se elige acá y sale el recorrido entero -->
-                <TextView
-                    android:id="@+id/btn_ask_dest"
-                    android:layout_width="wrap_content"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_button_accent"
-                    android:drawablePadding="8dp"
-                    android:gravity="center"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp"
-                    android:text="@string/ask_dest"
-                    android:textColor="@color/on_accent"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
-
                 <!-- Aviso de fotomulta -->
                 <LinearLayout
                     android:id="@+id/camera_alert"

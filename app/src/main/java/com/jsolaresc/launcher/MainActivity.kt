@@ -51,9 +51,6 @@ class MainActivity : Activity() {
 
         /** Última versión traída por el celular que ya se ofreció. */
         private var offeredApk = 0
-
-        /** Cuánto se espera el recorrido antes de preguntar adónde vas. */
-        private const val ASK_DEST_MS = 8000L
     }
 
 
@@ -684,7 +681,6 @@ class MainActivity : Activity() {
                 }
             }
         }
-        renderAskDest()
         val line = r?.points ?: PhoneLink.step
         if (line !== lineShown) {
             lineShown = line
@@ -806,7 +802,6 @@ class MainActivity : Activity() {
         // Sin barra de búsqueda: el destino se elige en Organic Maps; el mapa gana espacio.
         mapSearch.visibility = View.GONE
         renderArrival()
-        renderAskDest()
         if (info == null || picking) {
             navBanner.visibility = View.GONE
             return
@@ -1161,73 +1156,6 @@ class MainActivity : Activity() {
             else option(getString(R.string.route_needs_phone, r.name), false) { Toast.makeText(this, R.string.route_connect_phone, Toast.LENGTH_LONG).show() }
         }
         option(getString(R.string.route_best), !ready) { navigateTo(place) }
-        dialog.show()
-    }
-
-    /** Maps navega con un destino que no salió de acá: hasta saber cuál, solo se ve el próximo giro. */
-    private var destAsked = false
-    private var noRouteSince = 0L
-    private val askDestTick = Runnable { renderAskDest() }
-
-    private fun renderAskDest() {
-        val button = findViewById<View>(R.id.btn_ask_dest) ?: return
-        handler.removeCallbacks(askDestTick)
-        val navigating = Nav.current?.key == PhoneLink.NAV_KEY
-        if (!navigating) destAsked = false
-        var show = false
-        if (navigating && PhoneLink.connected && PhoneLink.route == null && !destAsked && savedPlaces.isNotEmpty()) {
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (noRouteSince == 0L) noRouteSince = now
-            // El recorrido de un destino elegido acá tarda unos segundos en llegar.
-            show = now - noRouteSince >= ASK_DEST_MS
-            if (!show) handler.postDelayed(askDestTick, ASK_DEST_MS - (now - noRouteSince))
-        } else noRouteSince = 0
-        val v = if (show) View.VISIBLE else View.GONE
-        if (button.visibility == v) return
-        button.visibility = v
-        button.setOnClickListener { askDest() }
-        // La tarjeta de llamada va debajo de esta columna.
-        callCard?.let { c -> c.post { placeCall(c) } }
-    }
-
-    private fun askDest() {
-        val d = resources.displayMetrics.density
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((20 * d).toInt(), 0, (20 * d).toInt(), (16 * d).toInt())
-        }
-        val dialog = AlertDialog.Builder(this, dialogTheme).setTitle(R.string.ask_dest)
-            .setView(android.widget.ScrollView(this).apply { addView(box) }).create()
-        fun option(label: String, go: () -> Unit) = TextView(this).apply {
-            text = label
-            textSize = 18f
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(getColor(R.color.text))
-            setBackgroundResource(R.drawable.bg_button_plain)
-            setPadding((10 * d).toInt(), 0, (10 * d).toInt(), 0)
-            setOnClickListener {
-                dialog.dismiss()
-                destAsked = true
-                go()
-                renderAskDest()
-            }
-        }
-        val options = savedPlaces.map { p ->
-            option(p.name) {
-                val sent = PhoneLink.sendAsync(org.json.JSONObject().put("t", "dest").put("name", p.name).put("lat", p.lat).put("lon", p.lon))
-                if (sent) Toast.makeText(this, getString(R.string.route_syncing), Toast.LENGTH_SHORT).show() else destAsked = false
-            }
-        } + option(getString(R.string.ask_dest_other)) { Toast.makeText(this, R.string.ask_dest_other_hint, Toast.LENGTH_LONG).show() }
-        // De a dos por fila: entran más sin deslizar.
-        for (pair in options.chunked(2)) {
-            val row = LinearLayout(this)
-            pair.forEachIndexed { i, v -> row.addView(v, LinearLayout.LayoutParams(0, (56 * d).toInt(), 1f).apply { if (i > 0) marginStart = (10 * d).toInt() }) }
-            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = (10 * d).toInt() })
-            box.addView(row, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * d).toInt() })
-        }
         dialog.show()
     }
 
