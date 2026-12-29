@@ -7,6 +7,10 @@ on:
   pull_request:
     paths: ["auto/**", "tools/auto.sh", ".github/workflows/auto.yml"]
 
+concurrency:
+  group: android-auto
+  cancel-in-progress: true
+
 permissions:
   contents: write
 

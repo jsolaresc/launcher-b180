@@ -35,7 +35,10 @@ check "el launcher queda habilitado para avisar día o noche" sh -c "adb shell d
 # Desde el launcher.
 adb shell cmd package set-home-activity $CAR/.MainActivity
 adb shell am start -n $CAR/.MainActivity; sleep 8; shot launcher
-adb shell uiautomator dump /sdcard/ui.xml; adb shell cat /sdcard/ui.xml > /tmp/ui.xml
+for k in 1 2 3 4 5; do
+  adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml
+  adb shell cat /sdcard/ui.xml > /tmp/ui.xml; grep -q 'Android Auto' /tmp/ui.xml && break
+done
 xy=$(python3 - <<'P'
 import re
 for n in re.findall(r'<node [^>]*>', open('/tmp/ui.xml',encoding='utf-8').read()):
@@ -44,7 +47,8 @@ for n in re.findall(r'<node [^>]*>', open('/tmp/ui.xml',encoding='utf-8').read()
         print((a[0]+a[2])//2,(a[1]+a[3])//2); break
 P
 )
-if [ -n "$xy" ]; then adb shell input tap $xy; else echo "(no se encontró el botón Android Auto en la barra)" >> "$TXT"; fi
+# Con el mapa en movimiento la lectura de pantalla puede fallar: el botón está fijo en la barra.
+adb shell input tap ${xy:-354 558}
 check "el botón del launcher abre el nuestro, no el oficial" top "$AUTO/.ConectarActivity"
 shot sin-bluetooth
 

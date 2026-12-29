@@ -31,6 +31,7 @@ object Preset {
         s.renameNoticeShown = true
         s.aa174NoticeShown = true
         s.showToastMessages = false
+        s.appLanguage = "es"
 
         s.projectionPlatform = Settings.ProjectionPlatform.ANDROID_AUTO
         s.connectionModes = setOf(Settings.ConnectionMode.USB, Settings.ConnectionMode.WIFI)

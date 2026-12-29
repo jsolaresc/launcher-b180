@@ -91,6 +91,9 @@ class ConectarActivity : Activity() {
         body.setBackgroundColor(bg)
         window.statusBarColor = bg
         window.navigationBarColor = bg
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility =
+            if (night) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         if (Log.isLoggable("b180demo", Log.DEBUG)) return demo(intent)
         if (intent.hasExtra(EXTRA_NIGHT)) NightReceiver.set(this, night)
         if (connected) return showProjection()
