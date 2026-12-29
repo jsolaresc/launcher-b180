@@ -65,11 +65,11 @@ car_on; sleep 5; phone_on; car_on
 # --- La publicada de verdad.
 check 240 "el celular baja Android Auto de la versión publicada" staged
 adb shell "cat $TDIR/auto.json" >> "$TXT"; echo >> "$TXT"
-check 240 "empieza a pasar al estéreo, después del launcher" past 3000000 || {
+check 240 "empieza a pasar al estéreo, después del launcher" past 2000000 || {
   adb shell "ls -la $TDIR /data/data/$CAR/files /data/data/$CAR/files/apk-celular $CDIR; cat /data/data/$TEL/shared_prefs/versiones.xml"
   adb logcat -d | grep -i jsolaresc | tail -60; cat "$TXT"; exit 0
 }
-adb shell am force-stop $TEL; sleep 3
+adb shell cmd notification disallow_listener $TEL/$TEL.MapsListener; adb shell am force-stop $TEL; sleep 3
 CUT=$(size); sleep 4
 [ "$(size)" = "$CUT" ] && [ -n "$CUT" ] && ok "se corta en $CUT bytes" || bad "se corta a la mitad"
 phone_on; car_on
@@ -97,10 +97,10 @@ have() { adb shell dumpsys package $AUTO | grep -q "versionCode=$V "; }
 check 60 "queda instalado" have
 sleep 4; shot instalado
 check 20 "el celular sabe que ya está" sh -c "adb shell cat /data/data/$TEL/shared_prefs/versiones.xml | grep -q 'name=\"stereo_auto\" value=\"$V\"'"
-gone() { ! adb shell "ls /data/data/$CAR/files" | grep -q apk-auto; }
+gone() { [ -z "$(size)" ]; }
 check 20 "se borra la copia del estéreo" gone
 adb shell am force-stop $TEL; phone_on; car_on; sleep 15
-check 10 "no lo vuelve a pasar" gone
+check 10 "no lo vuelve a pasar" gone || adb shell "ls -la $CDIR; cat $CDIR/oferta.json" >> "$TXT"
 adb logcat -d > /tmp/pase-logcat.txt
 if grep -A12 "FATAL EXCEPTION" /tmp/pase-logcat.txt > "$OUT/pase-cierres.txt"; then bad "el pase, sin cierres inesperados"; else ok "el pase, sin cierres inesperados"; fi
 cat "$TXT"
