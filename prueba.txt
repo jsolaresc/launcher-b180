@@ -1,0 +1,9 @@
+OK    sin activar no lo toca
+OK    sin llamada en el celular no lo toca
+OK    entrante: se achica
+OK    se achica una sola vez
+OK    en curso: se achica
+OK    sin navegar: se achica
+OK    música en grande: se achica
+OK    con otra app adelante no lo toca
+OK    al volver al launcher se achica
