@@ -117,12 +117,22 @@ object PhoneLink {
                 val s = srv.accept()
                 try { srv.close() } catch (e: Exception) {}
                 server = null
+                rememberAddress(s.remoteDevice?.address)
                 handle(s.inputStream, s.outputStream, try { s.remoteDevice?.name } catch (e: Exception) { null }, s)
             } catch (e: Exception) {
                 if (running) Thread.sleep(5_000)
             }
         }
     }
+
+    private fun rememberAddress(mac: String?) {
+        val p = appContext?.getSharedPreferences("phone_link", android.content.Context.MODE_PRIVATE) ?: return
+        if (mac != null && mac != p.getString("mac", null)) p.edit().putString("mac", mac).apply()
+    }
+
+    /** Bluetooth del último celular con la app Mercedes: es al que llama Android Auto. No sale del estéreo. */
+    fun address(ctx: android.content.Context): String? =
+        ctx.getSharedPreferences("phone_link", android.content.Context.MODE_PRIVATE).getString("mac", null)
 
     private fun debugSession() {
         try {

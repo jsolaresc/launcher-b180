@@ -218,7 +218,7 @@
     <string name="gps_last_pos_h">Última posición · hace %1$d h</string>
     <string name="gps_sats_short">GPS %1$d de %2$d · %3$d dB</string>
     <string name="auto_usb">Abrir Android Auto al conectar el celular</string>
-    <string name="auto_usb_hint">Al enchufar el celular por USB se abre Open Headunit (o la app del botón Android Auto)</string>
+    <string name="auto_usb_hint">Al enchufar el celular por USB se abre la app del botón Android Auto</string>
     <string name="update_check">Buscar actualización</string>
     <string name="update_checking">Buscando actualización…</string>
     <string name="update_none">Tenés la última versión (%1$s).</string>

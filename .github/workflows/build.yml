@@ -28,6 +28,18 @@ jobs:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
         run: gradle :app:assembleRelease :ohu:assembleRelease :celular:assembleRelease --no-daemon --stacktrace
 
+      # Solo se vuelve a compilar si cambió algo en auto/: si no, sale el mismo APK con su misma versión.
+      - name: Android Auto propio (guardado)
+        id: auto
+        uses: actions/cache@v4
+        with:
+          path: android-auto.apk
+          key: android-auto-${{ hashFiles('auto/**') }}
+
+      - name: Android Auto propio
+        if: steps.auto.outputs.cache-hit != 'true'
+        run: bash auto/compilar.sh ${{ github.run_number }} android-auto.apk
+
       - name: Renombrar APK
         run: |
           cp app/build/outputs/apk/release/app-release.apk launcher-b180.apk
@@ -60,4 +72,5 @@ jobs:
             launcher-b180-anterior.apk
             inicio-android-auto.apk
             mercedes.apk
+            android-auto.apk
           make_latest: "true"
