@@ -60,7 +60,7 @@ while white:
 print('\n'.join('%d %d' % p for p in sorted(out)))
 P
 }
-rows() { dump; grep -o 'content-desc="Quitar [^"]*"' /tmp/ui.xml | wc -l; }
+rows() { dump > /dev/null; grep -o 'content-desc="Quitar [^"]*"' /tmp/ui.xml | wc -l; }
 
 adb wait-for-device; adb root; sleep 3; adb wait-for-device
 adb shell wm size reset; adb shell wm density 440

@@ -426,7 +426,7 @@ class StreetNet private constructor(
     private val tokens by lazy { names.map { words(it) } }
 
     /** Calles que se llaman así: primero las que quedan de camino y cerca de la última elegida. [path]: salida, puntos y llegada. */
-    fun search(query: String, path: List<At>, max: Int = 12): List<Hit> {
+    fun search(query: String, path: List<At>, max: Int = 8): List<Hit> {
         val q = words(query).filter { it !in FILLER }.ifEmpty { return emptyList() }
         val ids = HashSet<Int>()
         tokens.forEachIndexed { i, t -> if (q.all { w -> t.any { it.startsWith(w) } }) ids.add(i) }
