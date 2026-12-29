@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#101014">
+    <RelativeLayout android:id="@+id/bt_rv" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="68px">
+        <Button android:id="@+id/btn_calling_kb" android:layout_width="92px" android:layout_height="92px" android:layout_marginLeft="29px" android:text="#" />
+        <Button android:id="@+id/btn_calling_hang" android:layout_width="92px" android:layout_height="92px" android:layout_marginLeft="538px" android:text="X" />
+    </RelativeLayout>
+    <LinearLayout android:id="@+id/bt_call_lv" android:layout_width="375px" android:layout_height="match_parent" android:layout_marginLeft="143px" android:gravity="center">
+        <TextView android:id="@+id/bt_calling_name" android:layout_width="0dp" android:layout_height="44px" android:layout_weight="1" android:gravity="center" android:text="000000" android:textColor="#fff" android:textSize="30px" />
+        <TextView android:id="@+id/bt_calling_state" android:layout_width="0dp" android:layout_height="44px" android:layout_weight="1" android:gravity="center" android:text="llamar fuera" android:textColor="#fff" android:textSize="30px" />
+    </LinearLayout>
+    <RelativeLayout android:id="@+id/bt_rv2" android:layout_width="93px" android:layout_height="93px" android:background="#2060c0" android:visibility="gone">
+        <TextView android:id="@+id/bt_calling_calltime" android:layout_width="match_parent" android:layout_height="25px" android:layout_marginTop="49px" android:gravity="center" android:textColor="#fff" android:textSize="20px" />
+    </RelativeLayout>
+</RelativeLayout>

@@ -557,8 +557,15 @@ class MainActivity : Activity() {
     private var callCard: View? = null
     private var callShown: PhoneLink.Call? = null
 
+    /** El cartel del estéreo se achica solo si esta tarjeta se ve y permite atender y cortar. */
+    private fun updateCallBox() {
+        val c = PhoneLink.call
+        CallBox.update(c != null, c != null && resumedFully && c.canEnd && (!c.ringing || c.canAnswer))
+    }
+
     private fun renderCall() {
         val c = PhoneLink.call
+        updateCallBox()
         if (c == callShown) return
         callShown = c
         callCard?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -626,7 +633,14 @@ class MainActivity : Activity() {
         val banner = findViewById<View>(R.id.nav_banner)
         val below = if (area === map && banner != null && banner.isShown) banner.bottom else 0
         val left = at[0] - origin[0] + (area.width - w) / 2
-        val top = at[1] - origin[1] + below + (10 * d).toInt()
+        var top = at[1] - origin[1] + below + (10 * d).toInt()
+        // El cuadradito en que queda el cartel del estéreo tampoco tiene que tapar la tarjeta.
+        CallBox.small?.let { s ->
+            val screen = IntArray(2)
+            box.getLocationOnScreen(screen)
+            val r = android.graphics.Rect(s).apply { offset(-screen[0], -screen[1]) }
+            if (r.intersects(left, top, left + w, top + card.height)) top = r.bottom + (6 * d).toInt()
+        }
         val lp = card.layoutParams as FrameLayout.LayoutParams
         if (lp.width == w && lp.leftMargin == left && lp.topMargin == top) return
         lp.width = w
@@ -2149,6 +2163,8 @@ class MainActivity : Activity() {
         if (navMap.hasPermission()) CarService.start(this)
         renderPhone()
         resumedFully = true
+        CallBox.onSmall = { callCard?.let { placeCall(it) } }
+        updateCallBox()
         // Los destinos pudieron cambiar desde Ajustes (destinos.txt).
         places = Places.load(this)
         savedPlaces = places.toList()
@@ -2187,6 +2203,8 @@ class MainActivity : Activity() {
             return
         }
         resumedFully = false
+        CallBox.onSmall = null
+        updateCallBox()
         handler.removeCallbacks(tick)
         handler.removeCallbacks(progressTick)
         handler.removeCallbacks(tsTick)

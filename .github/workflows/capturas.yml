@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       que:
-        description: "todo, «prueba» (las dos apps conectadas) o «viaje» (solo viaje, llamada y estacionado) o «pantallas-estereo» / «pantallas-celular» (todas las pantallas, con datos de ejemplo; quedan en la rama capturas-estereo / capturas-celular)"
+        description: "todo, «prueba» (las dos apps conectadas) o «viaje» (solo viaje, llamada y estacionado) o «pantallas-estereo» / «pantallas-celular» (todas las pantallas, con datos de ejemplo; quedan en la rama capturas-estereo / capturas-celular) o «cartel» (cartel de llamada del estéreo; rama capturas-cartel)"
         default: todo
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
       - name: Compilar versión de prueba
         env:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
-        run: gradle :app:assembleDebug :celular:assembleDebug --no-daemon
+        run: gradle :app:assembleDebug :celular:assembleDebug :prueba-cartel:assembleDebug --no-daemon
 
       - name: Versión anterior y clave descartable, para la prueba
         env:
@@ -62,9 +62,10 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -skin ${{ startsWith(inputs.que, 'pantallas') && '1080x2340' || '1024x600' }}
           script: |
+            if [ "${{ inputs.que }}" = "cartel" ]; then bash tools/cartel.sh app/build/outputs/apk/debug/app-debug.apk prueba-cartel/build/outputs/apk/debug/prueba-cartel-debug.apk capturas; fi
             if [ "${{ inputs.que }}" = "todo" ]; then bash tools/capturas.sh app/build/outputs/apk/debug/app-debug.apk capturas celular/build/outputs/apk/debug/celular-debug.apk; fi
             if [ "${{ startsWith(inputs.que, 'pantallas') }}" = "true" ]; then bash tools/pantallas.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas ${{ inputs.que }}; fi
-            if [ "${{ startsWith(inputs.que, 'pantallas') }}" != "true" ]; then bash tools/prueba.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas ${{ inputs.que }}; fi
+            if [ "${{ startsWith(inputs.que, 'pantallas') || inputs.que == 'cartel' }}" != "true" ]; then bash tools/prueba.sh app/build/outputs/apk/debug/app-debug.apk celular/build/outputs/apk/debug/celular-debug.apk capturas ${{ inputs.que }}; fi
 
       - name: Guardar en la rama capturas
         run: |
@@ -77,4 +78,4 @@ jobs:
           cp /tmp/capturas/*.png /tmp/capturas/*.txt . 2>/dev/null || true
           git add *.png *.txt 2>/dev/null || git add *.png
           git commit -qm "Capturas ${{ github.run_number }}"
-          git push -f origin HEAD:${{ inputs.que == 'pantallas-estereo' && 'capturas-estereo' || inputs.que == 'pantallas-celular' && 'capturas-celular' || 'capturas' }}
+          git push -f origin HEAD:${{ inputs.que == 'pantallas-estereo' && 'capturas-estereo' || inputs.que == 'pantallas-celular' && 'capturas-celular' || inputs.que == 'cartel' && 'capturas-cartel' || 'capturas' }}
