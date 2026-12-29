@@ -67,6 +67,7 @@ class ConectarActivity : Activity() {
     private var startedAt = 0L
     private var best = 0
     private var askedPermissions = false
+    private var inSettings = false
 
     private val settings: Settings get() = App.provide(this).settings
     private val connected: Boolean get() = App.provide(this).commManager.isConnected
@@ -114,7 +115,26 @@ class ConectarActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
-        if (running) ui.post(tick)
+        if (inSettings) {
+            inSettings = false
+            ui.post(afterSettings)
+        } else if (running) ui.post(tick)
+    }
+
+    /** Ajustes apaga la conexión mientras está abierto y no la vuelve a prender: al cerrarlo se arranca de cero. */
+    private val afterSettings = object : Runnable {
+        override fun run() {
+            if (inSettings) return
+            if (SettingsActivity.isForeground) { ui.postDelayed(this, 300); return }
+            ui.postDelayed({ if (!inSettings && !running) begin(getIntent()) }, 1_500)
+        }
+    }
+
+    private fun openSettings() {
+        running = false
+        inSettings = true
+        ui.removeCallbacks(tick)
+        startActivity(Intent(this, SettingsActivity::class.java))
     }
 
     override fun onStop() {
@@ -353,7 +373,9 @@ class ConectarActivity : Activity() {
             gravity = Gravity.CENTER
         }
         body.addView(col, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER).apply { leftMargin = dp(72); rightMargin = dp(72) })
-        val gear = button("Ajustes", false) { startActivity(Intent(this, SettingsActivity::class.java)) }
+        // Conectando no hay Ajustes: abrirlos corta la conexión.
+        if (which == Screen.WORKING) return col
+        val gear = button("Ajustes", false) { openSettings() }
         gear.textSize = 15f
         body.addView(gear, FrameLayout.LayoutParams(-2, dp(48), Gravity.TOP or Gravity.END).apply { topMargin = dp(16); rightMargin = dp(16) })
         return col
@@ -441,7 +463,7 @@ class ConectarActivity : Activity() {
         const val EXTRA_NIGHT = "noche"
 
         /** Tres llamadas de Bluetooth más el tiempo de entrar al Wi-Fi. */
-        private const val LIMIT_MS = 90_000L
+        private const val LIMIT_MS = 120_000L
         private const val RADIO_WAIT_MS = 10_000L
 
         private const val TEXT = 0xFFF2F3F5.toInt()

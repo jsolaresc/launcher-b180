@@ -70,6 +70,12 @@ done
 adb shell am force-stop $AUTO; open --es demo conectando --ez noche false; shot conectando-dia
 adb shell setprop log.tag.b180demo INFO
 
+# Ajustes corta la conexión: al volver tiene que arrancar sola de nuevo.
+adb shell am force-stop $AUTO; adb logcat -c; open; sleep 3
+adb shell input tap 933 96; check "se abren los Ajustes" top "SettingsActivity"
+adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 4
+check "al cerrar Ajustes vuelve a la conexión" top "$AUTO/.ConectarActivity"
+
 # El servicio de conexión arranca y anota, aunque acá no haya Bluetooth.
 adb shell am force-stop $AUTO; open; sleep 2
 adb shell am start-foreground-service -n $AUTO/com.andrerinas.openheadunit.aap.AapService -a com.andrerinas.openheadunit.ACTION_NATIVE_AA_POKE --es extra_mac 00:00:00:00:00:01 --ez extra_explicit_pick true

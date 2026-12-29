@@ -186,20 +186,23 @@ index 86e3635..f65a418 100644
          component.suExecutor.register()
          if (Build.VERSION.SDK_INT >= 26)
 diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
-index cb69464..043ea3d 100644
+index cb69464..0bd7b36 100644
 --- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
 +++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
-@@ -30,6 +30,9 @@ object HandsFreeWakeEscalationPolicy {
+@@ -30,6 +30,12 @@ object HandsFreeWakeEscalationPolicy {
       */
      const val ESCALATE_AFTER_MS = 90_000L
  
-+    /** B180: la espera cuando alguien acaba de elegir el celular y está mirando la pantalla. */
-+    const val ESCALATE_AFTER_PICK_MS = 12_000L
++    /**
++     * B180: sin espera cuando alguien acaba de pedir la conexión. El celular ya estaba conectado al
++     * estéreo antes de que esta app escuchara, así que no va a empezar solo: esperar eran 15 s perdidos.
++     */
++    const val ESCALATE_AFTER_PICK_MS = 0L
 +
      /**
       * Whether to wake [device] despite the hands-free link.
       *
-@@ -52,13 +55,14 @@ object HandsFreeWakeEscalationPolicy {
+@@ -52,13 +58,14 @@ object HandsFreeWakeEscalationPolicy {
          lastEscalationMs: Long,
          escalationsUsed: Int,
          now: Long,
