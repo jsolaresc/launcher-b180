@@ -35,14 +35,22 @@ def shot(name):
 
 
 def ui():
-    """id → caja de lo que se ve."""
-    for _ in range(6):
-        sh("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
-        x = sh("cat /sdcard/ui.xml")
-        if "<node" in x:
-            return {m[0]: tuple(map(int, m[1:])) for m in re.findall(
-                r'resource-id="[^"]*:id/(\w+)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)}
-    return {}
+    """id → caja en pantalla de lo que se ve. Con el mapa en movimiento, uiautomator no logra leer."""
+    out, stack = {}, []
+    for line in sh("dumpsys activity top").split("View Hierarchy:")[-1].splitlines():
+        m = re.match(r"( *)\S+\{\w+ (\S)\S* \S+ (-?\d+),(-?\d+)-(-?\d+),(-?\d+)(?: #\w+ [\w.]+:id/(\w+))?", line)
+        if not m:
+            continue
+        depth = len(m[1])
+        while stack and stack[-1][0] >= depth:
+            stack.pop()
+        _, x, y, seen = stack[-1] if stack else (0, 0, 0, True)
+        l, t, r, bt = (int(m[k]) for k in range(3, 7))
+        seen = seen and m[2] == "V"
+        stack.append((depth, x + l, y + t, seen))
+        if m[7] and seen and r > l and bt > t:
+            out[m[7]] = (x + l, y + t, x + r, y + bt)
+    return out
 
 
 def dist(a, b):
@@ -172,14 +180,11 @@ threading.Thread(target=drive, daemon=True).start()
 def until(m):
     global moving
     moving = True
+    end = time.time() + 150
     while pos < m:
+        if time.time() > end:
+            sys.exit("se cortó la conexión con el launcher")
         time.sleep(0.2)
-
-
-def stop():
-    global moving
-    moving = False
-    time.sleep(2.5)
 
 
 def reroutes():
@@ -200,13 +205,7 @@ ok("pide el recorrido que dice Maps", len(r) == 1 and dist([r[0]["lat"], r[0]["l
 cam = [-34.618199, -58.436253]
 until(cum[min(range(E1), key=lambda i: dist(C[i], cam))] - 150)
 shot("2-radar")
-# El aviso solo está andando: se lee la pantalla sin parar.
-v = {}
-for _ in range(3):
-    pos -= 60
-    v = ui()
-    if "camera_alert" in v:
-        break
+v = ui()
 ids = [i for i in ("nav_banner", "camera_alert", "map_status", "route_end", "map_buttons", "speed_group", "dest_weather") if i in v]
 over = [f"{a}/{b}" for n, a in enumerate(ids) for b in ids[n + 1:] if crosses(v[a], v[b])]
 ok("radar, indicación y botones sin superponerse", "camera_alert" in v and "nav_banner" in v and "route_end" in v and not over, ", ".join(over) or ", ".join(ids))
