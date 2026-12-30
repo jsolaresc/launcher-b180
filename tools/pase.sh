@@ -63,7 +63,13 @@ for p in $CAR $TEL; do adb shell appops set $p REQUEST_INSTALL_PACKAGES allow; d
 car_on; sleep 5; phone_on; car_on
 
 # --- La publicada de verdad.
-check 240 "el celular baja Android Auto de la versión publicada" staged
+# Se busca al enganchar el Wi-Fi: si GitHub no contestó la primera vez, se vuelve a enganchar.
+for i in 1 2 3; do
+  for k in $(seq 40); do staged && break 2; sleep 2; done
+  echo "      intento $i: GitHub contesta $(curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/jsolaresc/launcher-b180/releases/latest)" >> "$TXT"
+  adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
+done
+check 60 "el celular baja Android Auto de la versión publicada" staged
 adb shell "cat $TDIR/auto.json" >> "$TXT"; echo >> "$TXT"
 check 240 "empieza a pasar al estéreo, después del launcher" past 2000000 || {
   adb shell "ls -la $TDIR /data/data/$CAR/files /data/data/$CAR/files/apk-celular $CDIR; cat /data/data/$TEL/shared_prefs/versiones.xml"

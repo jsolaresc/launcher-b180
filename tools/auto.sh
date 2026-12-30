@@ -73,7 +73,8 @@ adb shell setprop log.tag.b180demo INFO
 # Ajustes corta la conexión: al volver tiene que arrancar sola de nuevo.
 adb shell am force-stop $AUTO; open; sleep 3
 adb shell input tap 933 96; check "se abren los Ajustes" top "SettingsActivity"
-adb shell input keyevent KEYCODE_BACK; sleep 1; adb shell input keyevent KEYCODE_BACK; sleep 4
+# Atrás solo mientras se vea Ajustes: uno de más cierra la conexión.
+sleep 2; for k in 1 2 3 4; do top "SettingsActivity" || break; adb shell input keyevent KEYCODE_BACK; sleep 2; done; sleep 3
 check "al cerrar Ajustes vuelve a la conexión" top "$AUTO/.ConectarActivity"
 
 # El servicio de conexión arranca y anota, aunque acá no haya Bluetooth.
