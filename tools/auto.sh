@@ -83,13 +83,14 @@ sleep 12
 check "el servicio queda corriendo" sh -c "adb shell dumpsys activity services $AUTO | grep -q AapService"
 adb shell "ls -la /sdcard/Android/data/$AUTO/files/" >> "$TXT"
 check "deja registro para el reporte" sh -c "adb shell ls /sdcard/Android/data/$AUTO/files/ | grep -q OHU_Log"
-# El reloj del estéreo salta a 2007: el registro nuevo igual tiene que quedar último por nombre.
-LAST=$(adb shell ls /sdcard/Android/data/$AUTO/files/ | grep OHU_Log | sort | tail -1 | tr -d '\r')
-# Primero la hora: el launcher puede volver a despertar a la app apenas se la cierra.
-adb shell settings put global auto_time 0; adb shell date 051507002007.00; adb shell am force-stop $AUTO; open; sleep 5
-NEW=$(adb shell ls /sdcard/Android/data/$AUTO/files/ | grep OHU_Log | sort | tail -1 | tr -d '\r'); echo "      $NEW" >> "$TXT"
-case "$NEW" in *_2007*) [ "$NEW" != "$LAST" ] && ok "con el reloj en 2007 el registro nuevo queda último" || bad "con el reloj en 2007 el registro nuevo queda último";; *) bad "con el reloj en 2007 el registro nuevo queda último";; esac
-adb shell settings put global auto_time 1; adb shell date $(date +%m%d%H%M%Y.%S)
+# El reloj del estéreo salta para atrás (el emulador lo corrige solo, así que se simula con registros
+# de una fecha futura): el nuevo tiene que quedar último por nombre.
+D=/sdcard/Android/data/$AUTO/files
+adb shell "echo x > $D/OHU_Log_20991231_000000_000.txt; echo x > $D/OHU_Log_N000050_20991231_000000_000.txt"
+adb shell am force-stop $AUTO; open; sleep 5
+NEW=$(adb shell ls $D/ | grep OHU_Log | sort | tail -1 | tr -d '\r'); echo "      $NEW" >> "$TXT"
+case "$NEW" in OHU_Log_N000051_20[0-8]*) ok "con el reloj atrasado el registro nuevo queda último";; *) bad "con el reloj atrasado el registro nuevo queda último";; esac
+adb shell rm "$D/OHU_Log*2099*"
 adb shell "cat /sdcard/Android/data/$AUTO/files/OHU_Log*" | tail -150 > "$OUT/auto-registro.txt"
 adb shell am start -n $AUTO/com.andrerinas.openheadunit.main.MainActivity; sleep 5; shot avanzado
 check "sin asistente de bienvenida" sh -c "! adb shell dumpsys activity activities | grep mResumedActivity | grep -q Onboarding"
