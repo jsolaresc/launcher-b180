@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle.kts b/app/build.gradle.kts
-index 5cb2838..3453c63 100644
+index 5cb2838..52bba94 100644
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
 @@ -44,7 +44,7 @@ android {
@@ -25,7 +25,7 @@ index 5cb2838..3453c63 100644
 +        // B180: misma numeración que el launcher; la de Open Headunit queda en auto/compilar.sh
 +        val b180 = (project.findProperty("b180.version") as? String)?.toInt() ?: 1
 +        versionCode = b180
-+        versionName = "0.1.$b180"
++        versionName = (project.findProperty("b180.name") as? String) ?: "0.1.$b180"
 +        ndk { abiFilters += ((project.findProperty("b180.abi") as? String) ?: "armeabi-v7a").split(",") }
 +        resourceConfigurations += listOf("es", "es-rES", "en")
          setProperty("archivesBaseName", "${applicationId}_${versionName}")
@@ -240,6 +240,43 @@ index 9b55ee5..5fcf13c 100644
                      ConnectionStageTracker.report(ConnectionStage.PHONE_JOINING)
                  }
                  // Ours to send and never to receive: the phone's own dispatcher answers one of
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/utils/LogFilesHelper.kt b/app/src/main/java/com/andrerinas/openheadunit/utils/LogFilesHelper.kt
+index 3aad58a..eebaf5f 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/utils/LogFilesHelper.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/utils/LogFilesHelper.kt
+@@ -64,7 +64,8 @@ object LogFilesHelper {
+         val files = logDir.listFiles { _, name ->
+             name.startsWith(prefix) || (prefix == LOG_FILE_PREFIX && LEGACY_LOG_FILE_PREFIXES.any { name.startsWith(it) })
+         }
+-            ?.sortedBy { it.lastModified() }
++            // B180: el reloj del estéreo salta entre 2007 y la fecha real; ordena el número del nombre.
++            ?.sortedWith(compareBy<File> { sequence(it.name) }.thenBy { it.lastModified() })
+             ?.toMutableList() ?: return
+ 
+         // Clean up any empty 0-byte log files left behind by interrupted or failed captures
+@@ -93,15 +94,20 @@ object LogFilesHelper {
+         ensureDirectory(logDir)
+ 
+         val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date())
+-        var candidate = File(logDir, "$prefix$timeStamp$LOG_FILE_SUFFIX")
++        val number = "N%06d_".format(Locale.US, (logDir.list()?.maxOfOrNull(::sequence) ?: 0) + 1)
++        var candidate = File(logDir, "$prefix$number$timeStamp$LOG_FILE_SUFFIX")
+         var suffix = 1
+         while (candidate.exists()) {
+-            candidate = File(logDir, "${prefix}${timeStamp}_$suffix$LOG_FILE_SUFFIX")
++            candidate = File(logDir, "${prefix}$number${timeStamp}_$suffix$LOG_FILE_SUFFIX")
+             suffix++
+         }
+         return candidate
+     }
+ 
++    /** B180: número de orden del registro (0 en los de antes, que solo tenían fecha). */
++    private fun sequence(name: String): Int =
++        Regex("_N(\\d{6})_").find(name)?.groupValues?.get(1)?.toInt() ?: 0
++
+     fun ensureDirectory(logDir: File) {
+         if (!logDir.exists()) logDir.mkdirs()
+     }
 diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 index 036d09b..a584cc8 100644
 --- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml

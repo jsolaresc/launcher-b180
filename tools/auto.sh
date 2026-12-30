@@ -83,6 +83,12 @@ sleep 12
 check "el servicio queda corriendo" sh -c "adb shell dumpsys activity services $AUTO | grep -q AapService"
 adb shell "ls -la /sdcard/Android/data/$AUTO/files/" >> "$TXT"
 check "deja registro para el reporte" sh -c "adb shell ls /sdcard/Android/data/$AUTO/files/ | grep -q OHU_Log"
+# El reloj del estéreo salta a 2007: el registro nuevo igual tiene que quedar último por nombre.
+LAST=$(adb shell ls /sdcard/Android/data/$AUTO/files/ | grep OHU_Log | sort | tail -1 | tr -d '\r')
+adb shell am force-stop $AUTO; adb shell settings put global auto_time 0; adb shell date 051507002007.00; open; sleep 5
+NEW=$(adb shell ls /sdcard/Android/data/$AUTO/files/ | grep OHU_Log | sort | tail -1 | tr -d '\r'); echo "      $NEW" >> "$TXT"
+case "$NEW" in *_2007*) [ "$NEW" != "$LAST" ] && ok "con el reloj en 2007 el registro nuevo queda último" || bad "con el reloj en 2007 el registro nuevo queda último";; *) bad "con el reloj en 2007 el registro nuevo queda último";; esac
+adb shell settings put global auto_time 1; adb shell date $(date +%m%d%H%M%Y.%S)
 adb shell "cat /sdcard/Android/data/$AUTO/files/OHU_Log*" | tail -150 > "$OUT/auto-registro.txt"
 adb shell am start -n $AUTO/com.andrerinas.openheadunit.main.MainActivity; sleep 5; shot avanzado
 check "sin asistente de bienvenida" sh -c "! adb shell dumpsys activity activities | grep mResumedActivity | grep -q Onboarding"

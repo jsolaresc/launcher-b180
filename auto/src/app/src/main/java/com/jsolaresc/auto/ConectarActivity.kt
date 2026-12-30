@@ -68,6 +68,8 @@ class ConectarActivity : Activity() {
     private var best = 0
     private var askedPermissions = false
     private var inSettings = false
+    /** El celular no respondió, pero se lo sigue esperando: puede estar por vincularse de nuevo. */
+    private var listening = false
 
     private val settings: Settings get() = App.provide(this).settings
     private val connected: Boolean get() = App.provide(this).commManager.isConnected
@@ -200,7 +202,8 @@ class ConectarActivity : Activity() {
     }
 
     private fun callPhone(mac: String) {
-        AppLog.i("Conectar: llamando al celular por Bluetooth")
+        val bond = try { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(mac)?.bondState } catch (e: Exception) { null }
+        AppLog.i("Conectar: llamando al celular por Bluetooth (vínculo $bond; 12 es vinculado)")
         service(AapService.ACTION_NATIVE_AA_POKE) {
             putExtra(AapService.EXTRA_MAC, mac)
             putExtra(AapService.EXTRA_EXPLICIT_PICK, true)
@@ -247,6 +250,8 @@ class ConectarActivity : Activity() {
 
     private fun start() {
         running = true
+        listening = false
+        ui.removeCallbacks(stopListening)
         best = 0
         PhoneAnswer.clear()
         startedAt = SystemClock.elapsedRealtime()
@@ -256,7 +261,9 @@ class ConectarActivity : Activity() {
     }
 
     private fun cancel() {
-        val wasRunning = running
+        val wasRunning = running || listening
+        listening = false
+        ui.removeCallbacks(stopListening)
         running = false
         // Lo mismo que cancelar en Open Headunit: deja de llamar y suelta el Wi-Fi.
         if (wasRunning && !connected) service(AapService.ACTION_CANCEL_WIRELESS) {
@@ -300,12 +307,32 @@ class ConectarActivity : Activity() {
             byCable -> "Desenchufá el cable, desbloqueá el celular y volvé a enchufarlo."
             best < 3 && PhoneAnswer.problem() != null -> PhoneAnswer.problem()!!
             best == 0 -> "El estéreo no pudo crear su Wi-Fi. Apagá y prendé el Wi-Fi del estéreo."
-            best == 1 -> "El celular no respondió. Apagá y prendé su Bluetooth."
+            best == 1 -> "El celular no respondió. Olvidá este estéreo en su Bluetooth y vinculalo de nuevo ahora."
             best == 2 -> "El celular no entró al Wi-Fi del estéreo. Prendé su Wi-Fi y apagá compartir internet."
             else -> "El celular se conectó, pero Android Auto no abrió. Desbloquealo y reintentá."
         }
-        service(AapService.ACTION_CANCEL_WIRELESS) { putExtra(AapService.EXTRA_USB_ATTEMPT, byCable) }
+        if (!byCable && best == 1) {
+            // Sigue ofreciendo Android Auto: si se vincula con esta pantalla abierta, conecta solo.
+            listening = true
+            ui.postDelayed(stopListening, LISTEN_MS)
+        } else service(AapService.ACTION_CANCEL_WIRELESS) { putExtra(AapService.EXTRA_USB_ATTEMPT, byCable) }
         fail("No se pudo conectar", hint)
+    }
+
+    private val stopListening = Runnable {
+        if (!listening) return@Runnable
+        listening = false
+        if (!connected) service(AapService.ACTION_CANCEL_WIRELESS) { putExtra(AapService.EXTRA_USB_ATTEMPT, false) }
+    }
+
+    /** Corta la espera y arranca de cero. */
+    private fun retry() {
+        askedPermissions = false
+        if (!listening) return begin(getIntent())
+        ui.removeCallbacks(stopListening)
+        stopListening.run()
+        showWorking()
+        ui.postDelayed({ if (!running) begin(getIntent()) }, 1_500)
     }
 
     // --- Pantallas ---
@@ -313,7 +340,7 @@ class ConectarActivity : Activity() {
     private fun demo(intent: Intent) {
         running = false
         when (intent.getStringExtra("demo")) {
-            "falla" -> fail("No se pudo conectar", "El celular no respondió. Apagá y prendé su Bluetooth.")
+            "falla" -> fail("No se pudo conectar", "El celular no respondió. Olvidá este estéreo en su Bluetooth y vinculalo de nuevo ahora.")
             "elegir" -> pick(listOf("Celular A" to "00:00:00:00:00:01", "Celular B" to "00:00:00:00:00:02"))
             else -> { showWorking(); title?.text = "Conectando el Wi-Fi"; note?.text = PhoneAnswer.explain(-11); steps?.at = 2 }
         }
@@ -336,7 +363,7 @@ class ConectarActivity : Activity() {
         val col = page(Screen.FAILED)
         col.addView(label(what, 32f, TEXT, true))
         col.addView(label(hint, 19f, MUTED, false).apply { setPadding(0, dp(10), 0, 0) })
-        row(col, button("Reintentar", true) { askedPermissions = false; begin(getIntent()) },
+        row(col, button("Reintentar", true) { retry() },
             button("Otro celular", false) { pick() })
     }
 
@@ -464,6 +491,8 @@ class ConectarActivity : Activity() {
 
         /** Tres llamadas de Bluetooth más el tiempo de entrar al Wi-Fi. */
         private const val LIMIT_MS = 120_000L
+        /** Lo que se espera a que lo vinculen de nuevo. */
+        private const val LISTEN_MS = 300_000L
         private const val RADIO_WAIT_MS = 10_000L
 
         private const val TEXT = 0xFFF2F3F5.toInt()

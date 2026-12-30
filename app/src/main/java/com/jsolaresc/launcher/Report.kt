@@ -220,13 +220,15 @@ object Report {
     /** Lo último que anotó nuestro Android Auto (en qué paso de la conexión quedó), sin direcciones de equipos. */
     private fun autoLog(): String = try {
         val dir = File(android.os.Environment.getExternalStorageDirectory(), "Android/data/${Dock.OWN_AUTO}/files")
-        val last = dir.walkTopDown().maxDepth(2).filter { it.isFile && it.name.startsWith("OHU_Log") }.maxByOrNull { it.name }
+        val all = dir.walkTopDown().maxDepth(2).filter { it.isFile && it.name.startsWith("OHU_Log") }.sortedByDescending { it.name }.toList()
+        // Al encender queda uno casi vacío: sirve el último en el que se intentó conectar.
+        val last = all.firstOrNull { f -> f.length() < 20_000_000 && f.useLines { l -> l.any { "Conectar:" in it } } } ?: all.firstOrNull()
         if (last == null) "(sin registro)"
         else java.io.RandomAccessFile(last, "r").use { f ->
             val size = minOf(f.length(), 60_000L)
             f.seek(f.length() - size)
             val bytes = ByteArray(size.toInt()).also(f::readFully)
-            "${last.name}\n" + String(bytes, Charsets.UTF_8).replace(Regex("([0-9A-Fa-f]{2}:){5}(?=[0-9A-Fa-f]{2})"), "··:")
+            "Registros: ${all.size} · ${last.name}\n" + String(bytes, Charsets.UTF_8).replace(Regex("([0-9A-Fa-f]{2}:){5}(?=[0-9A-Fa-f]{2})"), "··:")
         }
     } catch (e: Exception) {
         "no disponible: ${e.message}"
