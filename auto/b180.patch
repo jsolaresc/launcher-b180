@@ -219,20 +219,32 @@ index cb69464..0bd7b36 100644
          return true
      }
 diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
-index 9b55ee5..5fcf13c 100644
+index 9b55ee5..9ca04de 100644
 --- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
 +++ b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/NativeAaHandshakeManager.kt
-@@ -2284,6 +2284,9 @@ class NativeAaHandshakeManager(
+@@ -2273,8 +2273,10 @@ class NativeAaHandshakeManager(
+         now: Long,
+     ): Boolean {
+         val verdict = NativeAaWakeDamagePolicy.Verdict.of(settings.nativeAaWakeDamageVerdict)
++        // B180: si alguien acaba de pedir la conexión se llama igual, aunque se corten las llamadas un rato.
++        val picked = chosenExplicit && device.address.equals(pendingSelectionTargetMac, ignoreCase = true)
+         val escalate = HandsFreeWakeEscalationPolicy.shouldEscalate(
+-            unitAllowsWake = NativeAaWakeDamagePolicy.allowsEscalation(
++            unitAllowsWake = picked || NativeAaWakeDamagePolicy.allowsEscalation(
+                 verdict, settings.nativeAaWakeArmingsWithoutSession
+             ),
+             reason = reason,
+@@ -2284,6 +2286,9 @@ class NativeAaHandshakeManager(
              lastEscalationMs = lastEscalatedWakeAt,
              escalationsUsed = escalatedWakes,
              now = now,
-+            waitMs = if (chosenExplicit && device.address.equals(pendingSelectionTargetMac, ignoreCase = true))
++            waitMs = if (picked)
 +                HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_PICK_MS
 +            else HandsFreeWakeEscalationPolicy.ESCALATE_AFTER_MS,
          )
          if (!escalate) return false
          escalatedWakes++
-@@ -4951,6 +4954,7 @@ class NativeAaHandshakeManager(
+@@ -4951,6 +4956,7 @@ class NativeAaHandshakeManager(
                      // The hint is the phone's own words for a refusal, and the only one it sends.
                      val hint = if (s.hasErrorMessageHint()) " hint=\"${s.errorMessageHint}\"" else ""
                      AppLog.i("NativeAA: [RX] WifiConnectStatus status=${WppStatus.describe(if (s.hasStatus()) s.status else null)}$hint (SUCCESS = the phone got onto our network)")

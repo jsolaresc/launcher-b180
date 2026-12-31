@@ -68,6 +68,19 @@ for d in conectando falla elegir; do
   adb shell am force-stop $AUTO; open --es demo $d --ez noche true; shot $d
 done
 adb shell am force-stop $AUTO; open --es demo conectando --ez noche false; shot conectando-dia
+
+# Conexión solo por Wi-Fi: se arma la red del estéreo con un «celular» que tiene el servidor prendido.
+adb shell "ip addr add 192.168.49.1/24 dev eth0; ip neigh replace 192.168.49.37 lladdr 02:00:00:00:00:01 dev eth0 nud reachable; cat /proc/net/arp"
+adb shell am force-stop $AUTO; open --es demo wifi --ez noche true
+( while true; do adb shell "ip neigh replace 192.168.49.37 lladdr 02:00:00:00:00:01 dev eth0 nud reachable"; sleep 2; done ) & NEIGH=$!
+wlog() { adb shell "cat /sdcard/Android/data/$AUTO/files/OHU_Log*" | grep -q "$1"; }
+check "ve que el celular entró al Wi-Fi" wlog "el celular entró al Wi-Fi"
+shot wifi
+adb shell "ip addr add 192.168.49.37/32 dev lo"
+( adb shell "timeout 40 nc -L -p 5277 cat 2>/dev/null || timeout 40 nc -l -p 5277" > /tmp/nc.bin ) & NC=$!
+check "encuentra el servidor de Android Auto y conecta" wlog "contestó por Wi-Fi"
+sleep 3; adb shell "cat /sdcard/Android/data/$AUTO/files/OHU_Log*" | tail -25
+kill $NEIGH $NC; adb shell "ip addr del 192.168.49.37/32 dev lo; ip addr del 192.168.49.1/24 dev eth0"; adb shell am force-stop $AUTO
 adb shell setprop log.tag.b180demo INFO
 
 # Ajustes corta la conexión: al volver tiene que arrancar sola de nuevo.
