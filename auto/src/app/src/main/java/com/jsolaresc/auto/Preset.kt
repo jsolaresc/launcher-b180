@@ -24,9 +24,10 @@ object Preset {
         val done = p.getInt(KEY, 0)
         if (done >= VERSION) return
         val s = Settings(ctx)
+        // Al prender el auto crea el Wi-Fi y espera al celular sin tapar el launcher.
+        s.autoStartOnBoot = true
+        s.autoStartOnBootInBackground = true
         if (done == 1) {
-            // Los primeros APK venían en 480p y los íconos se veían feos.
-            if (s.resolutionId == Settings.Resolution._800x480.id) s.resolutionId = Settings.Resolution._1280x720.id
             p.edit().putInt(KEY, VERSION).apply()
             return
         }
@@ -55,8 +56,8 @@ object Preset {
         // Una sola radio: mientras dura Android Auto se suelta el otro Wi-Fi y después vuelve.
         s.stationStandDownMode = 1
 
-        // 720p es lo que pide la pantalla de 1024×600; 30 cuadros y H.264, lo más liviano para el Wi-Fi.
-        s.resolutionId = Settings.Resolution._1280x720.id
+        // Lo más liviano para decodificar y para el Wi-Fi.
+        s.resolutionId = Settings.Resolution._800x480.id
         s.videoCodec = "H.264"
         s.fpsLimit = 30
 

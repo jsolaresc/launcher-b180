@@ -52,16 +52,23 @@ adb shell input tap ${xy:-354 558}
 check "el botón del launcher abre el nuestro, no el oficial" top "$AUTO/.ConectarActivity"
 shot sin-bluetooth
 
-for p in 'name="wifi-connection-mode" value="3"' 'tengshi_mainui' 'Mercedes B180' 'name="video-codec">H.264' 'name="resolutionId" value="2"' 'b180-preset'; do
+for p in 'name="wifi-connection-mode" value="3"' 'tengshi_mainui' 'Mercedes B180' 'name="video-codec">H.264' 'name="resolutionId" value="1"' 'name="auto-start-on-boot" value="true"' 'b180-preset'; do
   check "ajuste de fábrica: $p" prefs "$p"
 done
 
-# Quien ya tenía 480p de fábrica pasa a 720p al actualizar.
+# Al prender el auto: el servicio arranca solo y el launcher queda adelante.
+adb shell am force-stop $AUTO; adb shell am start -n $CAR/.MainActivity; sleep 3
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED --include-stopped-packages -n $AUTO/com.andrerinas.openheadunit.app.BootCompleteReceiver
+check "al prender arranca y espera al celular" sh -c "adb shell dumpsys activity services $AUTO | grep -q AapService"
+sleep 6
+check "al prender no tapa el launcher" top "$CAR/.MainActivity"
+
+# Quien ya tenía la app instalada también queda con el inicio solo.
 adb shell am force-stop $AUTO
-adb shell "sed -i 's/name=\"resolutionId\" value=\"2\"/name=\"resolutionId\" value=\"1\"/; s/name=\"b180-preset\" value=\"2\"/name=\"b180-preset\" value=\"1\"/' /data/data/$AUTO/shared_prefs/*.xml"
-check "vuelve a 480p para la prueba" prefs 'name="resolutionId" value="1"'
+adb shell "sed -i 's/name=\"auto-start-on-boot\" value=\"true\"/name=\"auto-start-on-boot\" value=\"false\"/; s/name=\"b180-preset\" value=\"2\"/name=\"b180-preset\" value=\"1\"/' /data/data/$AUTO/shared_prefs/*.xml"
+check "sin inicio solo, para la prueba" prefs 'name="auto-start-on-boot" value="false"'
 open
-check "al actualizar pasa a 720p" prefs 'name="resolutionId" value="2"'
+check "al actualizar queda con inicio solo" prefs 'name="auto-start-on-boot" value="true"'
 
 # Noche y día, avisado por el launcher.
 adb shell am broadcast -n $AUTO/.NightReceiver --ez noche false
