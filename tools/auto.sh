@@ -52,7 +52,7 @@ adb shell input tap ${xy:-354 558}
 check "el botón del launcher abre el nuestro, no el oficial" top "$AUTO/.ConectarActivity"
 shot sin-bluetooth
 
-for p in 'name="wifi-connection-mode" value="3"' 'tengshi_mainui' 'Mercedes B180' 'name="video-codec">H.264' 'name="resolutionId" value="1"' 'name="auto-start-on-boot" value="true"' 'b180-preset'; do
+for p in 'name="wifi-connection-mode" value="3"' 'tengshi_mainui' 'Mercedes B180' 'name="video-codec">H.264' 'name="resolutionId" value="1"' 'name="auto-start-on-boot" value="true"' 'name="enable-audio-sink" value="false"' 'b180-preset'; do
   check "ajuste de fábrica: $p" prefs "$p"
 done
 
@@ -62,6 +62,11 @@ adb shell am broadcast -a android.intent.action.BOOT_COMPLETED --include-stopped
 check "al prender arranca y espera al celular" sh -c "adb shell dumpsys activity services $AUTO | grep -q AapService"
 sleep 6
 check "al prender no tapa el launcher" top "$CAR/.MainActivity"
+
+# Aviso del launcher de que llegó el celular: lo llama sin abrir la pantalla.
+adb shell am broadcast -a $AUTO.CELULAR --include-stopped-packages -n $AUTO/.PhoneHereReceiver --es mac 02:00:00:00:00:01
+check "llega el celular y lo llama solo" sh -c "adb shell 'cat /sdcard/Android/data/$AUTO/files/OHU_Log*' | grep -q 'se lo llama sin abrir la pantalla'"
+check "llamarlo no tapa el launcher" top "$CAR/.MainActivity"
 
 # Quien ya tenía la app instalada también queda con el inicio solo.
 adb shell am force-stop $AUTO

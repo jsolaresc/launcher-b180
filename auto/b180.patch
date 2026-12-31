@@ -40,7 +40,7 @@ index 5cb2838..52bba94 100644
  
  // Robolectric installs Conscrypt's OpenSSL provider, which needs the desktop JNI library. The app
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 759e4de..d920393 100644
+index 759e4de..b6147be 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,7 +4,7 @@
@@ -65,7 +65,7 @@ index 759e4de..d920393 100644
          android:protectionLevel="signature" />
  
      <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-@@ -179,81 +183,44 @@
+@@ -179,81 +183,54 @@
          </activity>
  
  
@@ -92,6 +92,21 @@ index 759e4de..d920393 100644
 +        </receiver>
  
 -            <!-- Navigation Role Registration (allows selecting as default nav app) -->
++        <!-- Lo manda el launcher cuando se conecta el celular. -->
++        <receiver
++            android:name="com.jsolaresc.auto.PhoneHereReceiver"
++            android:exported="true"
++            android:permission="com.jsolaresc.auto.permission.LAUNCHER">
+             <intent-filter>
+-                <action android:name="android.intent.action.MAIN" />
+-
+-                <category android:name="android.intent.category.APP_MAPS" />
+-                <category android:name="android.intent.category.APP_NAVIGATION" />
++                <action android:name="com.jsolaresc.auto.CELULAR" />
+             </intent-filter>
++        </receiver>
+ 
+-            <!-- Navigation Intent Filter (handles system navigate actions) -->
 +        <!-- B180: la puerta de entrada. Conecta sola y deja paso a Android Auto. -->
 +        <activity
 +            android:name="com.jsolaresc.auto.ConectarActivity"
@@ -102,15 +117,8 @@ index 759e4de..d920393 100644
 +            android:taskAffinity="${applicationId}.conectar"
 +            android:theme="@android:style/Theme.Material.NoActionBar">
              <intent-filter>
-                 <action android:name="android.intent.action.MAIN" />
--
--                <category android:name="android.intent.category.APP_MAPS" />
--                <category android:name="android.intent.category.APP_NAVIGATION" />
--            </intent-filter>
--
--            <!-- Navigation Intent Filter (handles system navigate actions) -->
--            <intent-filter>
 -                <action android:name="android.intent.action.NAVIGATE" />
++                <action android:name="android.intent.action.MAIN" />
 +                <category android:name="android.intent.category.LAUNCHER" />
                  <category android:name="android.intent.category.DEFAULT" />
              </intent-filter>
@@ -185,6 +193,31 @@ index 86e3635..f65a418 100644
          // Root support
          component.suExecutor.register()
          if (Build.VERSION.SDK_INT >= 26)
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/aap/AapService.kt b/app/src/main/java/com/andrerinas/openheadunit/aap/AapService.kt
+index 4f1005f..4ad8eb4 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/aap/AapService.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/aap/AapService.kt
+@@ -793,6 +793,11 @@ class AapService : Service() {
+         }
+         val isPlayingFromStatus = resolveIsPlayingFromStatus(status)
+         lastAaPlaybackIsPlaying = isPlayingFromStatus
++        // B180: arrancó la música en el celular y sale por Bluetooth, así que el estéreo pasa a esa fuente.
++        if (isPlayingFromStatus && !b180MusicPlaying && !App.provide(this).settings.enableAudioSink) {
++            com.andrerinas.openheadunit.utils.TsMainUiAudioChannel.useBluetooth(this, "phone music started", force = true)
++        }
++        b180MusicPlaying = isPlayingFromStatus
+         mediaSessionIsPlaying = isPlayingFromStatus
+         lastAaPlaybackPaused = MediaSessionStatePolicy.phonePaused(
+             if (status.hasState()) status.state else null, lastAaPlaybackPaused,
+@@ -803,6 +808,8 @@ class AapService : Service() {
+         lastAaMediaMetadata?.let { updateMediaNotification(it) }
+     }
+ 
++    private var b180MusicPlaying = false
++
+     private fun resolveIsPlayingFromStatus(status: MediaPlayback.MediaPlaybackStatus): Boolean {
+         if (!status.hasState()) return lastAaPlaybackIsPlaying ?: mediaSessionIsPlaying
+         return when (status.state) {
 diff --git a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt b/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
 index cb69464..0bd7b36 100644
 --- a/app/src/main/java/com/andrerinas/openheadunit/connection/wifi/modes/nativeaa/HandsFreeWakeEscalationPolicy.kt
@@ -289,6 +322,78 @@ index 3aad58a..eebaf5f 100644
      fun ensureDirectory(logDir: File) {
          if (!logDir.exists()) logDir.mkdirs()
      }
+diff --git a/app/src/main/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannel.kt b/app/src/main/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannel.kt
+index 2df9056..dbbb9b2 100644
+--- a/app/src/main/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannel.kt
++++ b/app/src/main/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannel.kt
+@@ -24,6 +24,7 @@ object TsMainUiAudioChannel {
+     private const val TRANSACTION_ENTER_MODE = 1
+     private const val TRANSACTION_GET_WORK_MODE = 10
+     private const val WORK_MODE_ANDROID = 0
++    private const val WORK_MODE_BLUETOOTH = 5
+     /** MainUI can still be closing its own screen when the projection resumes, so check once more. */
+     private const val SECOND_CHECK_DELAY_MS = 1000L
+ 
+@@ -52,12 +53,22 @@ object TsMainUiAudioChannel {
+ 
+     /** Asks MainUI to hand the speakers back to Android, when [shouldRestore] allows it. */
+     fun restore(context: Context, reason: String, audioSinkEnabled: Boolean) {
++        if (!audioSinkEnabled) return useBluetooth(context, reason, force = false)
+         if (!shouldRestore(isPresent(context), audioSinkEnabled, handbackEnabled)) return
+         request(context, reason)
+     }
+ 
+-    internal fun request(context: Context, reason: String) {
+-        val request = Request(context.applicationContext, reason)
++    /**
++     * B180: el celular manda el sonido por Bluetooth, así que el estéreo tiene que estar en esa fuente.
++     * Sin [force] no se toca la radio ni el USB: solo se cambia si no había ninguna fuente puesta.
++     */
++    fun useBluetooth(context: Context, reason: String, force: Boolean) {
++        if (!handbackEnabled || !isPresent(context)) return
++        request(context, reason, WORK_MODE_BLUETOOTH, force)
++    }
++
++    internal fun request(context: Context, reason: String, target: Int = WORK_MODE_ANDROID, force: Boolean = true) {
++        val request = Request(context.applicationContext, reason, target, force)
+         synchronized(this) {
+             current?.close()
+             current = request
+@@ -73,7 +84,12 @@ object TsMainUiAudioChannel {
+     }
+ 
+     /** One bind, two checks 1 s apart, then unbind. */
+-    private class Request(private val app: Context, private val reason: String) : ServiceConnection {
++    private class Request(
++        private val app: Context,
++        private val reason: String,
++        private val target: Int,
++        private val force: Boolean,
++    ) : ServiceConnection {
+         private var bound = false
+         private var connected = false
+         @Volatile private var closed = false
+@@ -117,12 +133,16 @@ object TsMainUiAudioChannel {
+             if (closed) return
+             try {
+                 val before = workMode(service)
+-                if (before == WORK_MODE_ANDROID) {
+-                    AppLog.i("TsMainUiAudioChannel: MainUI work mode is already 0 ($reason)")
++                if (before == target) {
++                    AppLog.i("TsMainUiAudioChannel: MainUI work mode is already $target ($reason)")
++                    return
++                }
++                if (!force && before != WORK_MODE_ANDROID) {
++                    AppLog.i("TsMainUiAudioChannel: MainUI work mode $before left alone ($reason)")
+                     return
+                 }
+-                replacedMode = before
+-                transact(service, TRANSACTION_ENTER_MODE, { it.writeInt(WORK_MODE_ANDROID) }) {}
++                if (target == WORK_MODE_ANDROID) replacedMode = before
++                transact(service, TRANSACTION_ENTER_MODE, { it.writeInt(target) }) {}
+                 AppLog.i("TsMainUiAudioChannel: MainUI work mode $before -> ${workMode(service)} ($reason)")
+             } catch (e: Exception) {
+                 AppLog.w("TsMainUiAudioChannel: MainUI refused the work mode call (${e.javaClass.simpleName}: ${e.message})")
 diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 index 036d09b..a584cc8 100644
 --- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
@@ -446,6 +551,49 @@ index be444dd..c79d3fb 100644
              android:targetClass="com.andrerinas.openheadunit.main.AutomationActivity">
              <extra android:name="state" android:value="auto" />
          </intent>
+diff --git a/app/src/test/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannelTest.kt b/app/src/test/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannelTest.kt
+index d004907..ebbc894 100644
+--- a/app/src/test/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannelTest.kt
++++ b/app/src/test/java/com/andrerinas/openheadunit/utils/TsMainUiAudioChannelTest.kt
+@@ -41,11 +41,11 @@ class TsMainUiAudioChannelTest {
+ 
+     private val app: Application = RuntimeEnvironment.getApplication()
+ 
+-    private fun ask(mainUi: FakeMainUi) {
++    private fun ask(mainUi: FakeMainUi, target: Int = 0, force: Boolean = true) {
+         shadowOf(app).setComponentNameAndServiceForBindService(
+             ComponentName("com.ts.MainUI", "com.ts.main.common.MainUI"), mainUi
+         )
+-        TsMainUiAudioChannel.request(app, "test")
++        TsMainUiAudioChannel.request(app, "test", target, force)
+     }
+ 
+     private fun pump(ms: Long, until: () -> Boolean = { false }) {
+@@ -117,6 +117,24 @@ class TsMainUiAudioChannelTest {
+         assertEquals(listOf(0), mainUi.entered.toList())
+     }
+ 
++    @Test
++    fun `B180 pone Bluetooth si no hay otra fuente y deja la radio`() {
++        val idle = FakeMainUi(mode = 0)
++        ask(idle, target = 5, force = false)
++        pump(3000) { idle.entered.isNotEmpty() }
++        assertEquals(listOf(5), idle.entered.toList())
++        assertNull(shadowOf(app).nextStartedActivity)
++        TsMainUiAudioChannel.cancel()
++        val radio = FakeMainUi(mode = 1)
++        ask(radio, target = 5, force = false)
++        pump(3000) { radio.reads >= 2 }
++        assertTrue(radio.entered.isEmpty())
++        TsMainUiAudioChannel.cancel()
++        ask(radio, target = 5, force = true)
++        pump(3000) { radio.entered.isNotEmpty() }
++        assertEquals(listOf(5), radio.entered.toList())
++    }
++
+     @Test
+     fun `a MainUI without these calls is logged and left alone`() {
+         val mainUi = FakeMainUi(mode = 1, refuse = true)
 diff --git a/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt b/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt
 index 3c96c3b..1b2b91a 100644
 --- a/contract/src/main/java/com/andrerinas/openheadunit/contract/HeadUnitIntent.kt

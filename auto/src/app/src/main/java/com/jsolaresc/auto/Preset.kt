@@ -27,6 +27,8 @@ object Preset {
         // Al prender el auto crea el Wi-Fi y espera al celular sin tapar el launcher.
         s.autoStartOnBoot = true
         s.autoStartOnBootInBackground = true
+        // El sonido va por Bluetooth y solo el video por Wi-Fi: con los dos por Wi-Fi la música se trababa.
+        s.enableAudioSink = false
         if (done == 1) {
             p.edit().putInt(KEY, VERSION).apply()
             return

@@ -29,6 +29,10 @@ object SoundWatch {
     /** A2DP_SINK, AVRCP_CONTROLLER y HEADSET_CLIENT: los perfiles del lado del estéreo. */
     private val PROFILES = listOf(11 to "audio", 12 to "controles", 16 to "llamadas")
 
+    /** Menos que esto sin Bluetooth es un corte (llamar a Android Auto lo corta un momento), no una llegada. */
+    private const val AWAY = 45_000L
+    private const val SETTLE = 8_000L
+
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
     private var app: Context? = null
@@ -86,6 +90,7 @@ object SoundWatch {
     private fun check(ctx: Context) {
         logProfiles()
         val now = SystemClock.elapsedRealtime()
+        watchPhone(ctx, now)
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val mode = ts?.workMode()
         val shouldSound = session(ctx)?.playbackState?.state == PlaybackState.STATE_PLAYING &&
@@ -192,6 +197,33 @@ object SoundWatch {
             lastProfiles = p
             Diag.log("bluetooth", p)
         }
+    }
+
+    private var seenAt = 0L
+    private var goneAt = 0L
+    private var told = false
+
+    /** Llegó el celular al auto: Android Auto conecta solo, sin tocar nada. */
+    private fun watchPhone(ctx: Context, now: Long) {
+        if (!phoneHere()) {
+            seenAt = 0
+            if (goneAt == 0L) goneAt = now
+            if (now - goneAt > AWAY) told = false
+            return
+        }
+        goneAt = 0
+        if (seenAt == 0L) seenAt = now
+        if (told || now - seenAt < SETTLE) return
+        told = true
+        if (Dock.tellAutoPhone(ctx)) Diag.log("android auto", "llegó el celular: se lo llama")
+    }
+
+    @Suppress("MissingPermission")
+    private fun phoneHere(): Boolean = try {
+        val a = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
+        a != null && PROFILES.any { (id, _) -> a.getProfileConnectionState(id) == android.bluetooth.BluetoothProfile.STATE_CONNECTED }
+    } catch (e: Exception) {
+        false
     }
 
     /** Para el reporte. */

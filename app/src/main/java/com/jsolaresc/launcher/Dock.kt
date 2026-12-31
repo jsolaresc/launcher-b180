@@ -86,6 +86,16 @@ object Dock {
         ctx.sendBroadcast(Intent("$OWN_AUTO.NOCHE").setPackage(OWN_AUTO).putExtra("noche", night))
     }
 
+    /** Llegó el celular: que nuestro Android Auto lo llame sin abrir la pantalla. */
+    fun tellAutoPhone(ctx: Context): Boolean {
+        val mac = PhoneLink.address(ctx) ?: return false
+        if (!installed(ctx, OWN_AUTO)) return false
+        ctx.sendBroadcast(
+            Intent("$OWN_AUTO.CELULAR").setPackage(OWN_AUTO).putExtra("mac", mac).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+        )
+        return true
+    }
+
     fun save(ctx: Context, key: String, component: ComponentName) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
