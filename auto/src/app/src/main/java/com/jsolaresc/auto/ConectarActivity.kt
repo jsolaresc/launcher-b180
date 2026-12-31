@@ -42,8 +42,6 @@ import com.andrerinas.openheadunit.utils.AppLog
 import com.andrerinas.openheadunit.utils.AppPermissions
 import com.andrerinas.openheadunit.utils.BluetoothHelper
 import com.andrerinas.openheadunit.utils.Settings
-import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.cancel
 
 /**
  * Lo único que se ve entre tocar "Android Auto" en el launcher y tener Android Auto en pantalla.
@@ -72,9 +70,6 @@ class ConectarActivity : Activity() {
     private var inSettings = false
     /** El celular no respondió, pero se lo sigue esperando: puede estar por vincularse de nuevo. */
     private var listening = false
-
-    private val scope = MainScope()
-    private val wifiServer by lazy { WifiServer(App.provide(this).commManager, scope) }
 
     private val settings: Settings get() = App.provide(this).settings
     private val connected: Boolean get() = App.provide(this).commManager.isConnected
@@ -140,7 +135,6 @@ class ConectarActivity : Activity() {
     private fun openSettings() {
         running = false
         inSettings = true
-        wifiServer.stop()
         ui.removeCallbacks(tick)
         startActivity(Intent(this, SettingsActivity::class.java))
     }
@@ -154,7 +148,6 @@ class ConectarActivity : Activity() {
 
     override fun onDestroy() {
         ui.removeCallbacksAndMessages(null)
-        scope.cancel()
         super.onDestroy()
     }
 
@@ -210,7 +203,6 @@ class ConectarActivity : Activity() {
 
     private fun callPhone(mac: String) {
         val bond = try { BluetoothAdapter.getDefaultAdapter()?.getRemoteDevice(mac)?.bondState } catch (e: Exception) { null }
-        wifiServer.start()
         AppLog.i("Conectar: llamando al celular por Bluetooth (vínculo $bond; 12 es vinculado)")
         service(AapService.ACTION_NATIVE_AA_POKE) {
             putExtra(AapService.EXTRA_MAC, mac)
@@ -270,7 +262,6 @@ class ConectarActivity : Activity() {
 
     private fun cancel() {
         val wasRunning = running || listening
-        wifiServer.stop()
         listening = false
         ui.removeCallbacks(stopListening)
         running = false
@@ -285,7 +276,7 @@ class ConectarActivity : Activity() {
         override fun run() {
             if (!running) return
             val stage = ConnectionStageTracker.stage.value
-            val step = if (connected) 3 else maxOf(stepOf(stage), if (wifiServer.joined && !byCable) 2 else 0)
+            val step = if (connected) 3 else stepOf(stage)
             best = maxOf(best, step)
             title?.text = when {
                 step == 3 -> "Abriendo Android Auto"
@@ -295,7 +286,7 @@ class ConectarActivity : Activity() {
                 else -> "Preparando"
             }
             steps?.at = step
-            note?.text = if (step == 3 || byCable) "" else PhoneAnswer.problem() ?: if (wifiServer.joined && stepOf(stage) < 2) START_SERVER else ""
+            note?.text = if (step == 3 || byCable) "" else PhoneAnswer.problem().orEmpty()
             if (SystemClock.elapsedRealtime() - startedAt > LIMIT_MS) return timeout()
             ui.postDelayed(this, 300)
         }
@@ -315,13 +306,12 @@ class ConectarActivity : Activity() {
         val hint = when {
             byCable -> "Desenchufá el cable, desbloqueá el celular y volvé a enchufarlo."
             best < 3 && PhoneAnswer.problem() != null -> PhoneAnswer.problem()!!
-            wifiServer.joined && best < 3 -> START_SERVER
             best == 0 -> "El estéreo no pudo crear su Wi-Fi. Apagá y prendé el Wi-Fi del estéreo."
             best == 1 -> "El celular no respondió. Olvidá este estéreo en su Bluetooth y vinculalo de nuevo ahora."
             best == 2 -> "El celular no entró al Wi-Fi del estéreo. Prendé su Wi-Fi y apagá compartir internet."
             else -> "El celular se conectó, pero Android Auto no abrió. Desbloquealo y reintentá."
         }
-        if (!byCable && best in 1..2) {
+        if (!byCable && best == 1) {
             // Sigue ofreciendo Android Auto: si se vincula con esta pantalla abierta, conecta solo.
             listening = true
             ui.postDelayed(stopListening, LISTEN_MS)
@@ -332,7 +322,6 @@ class ConectarActivity : Activity() {
     private val stopListening = Runnable {
         if (!listening) return@Runnable
         listening = false
-        wifiServer.stop()
         if (!connected) service(AapService.ACTION_CANCEL_WIRELESS) { putExtra(AapService.EXTRA_USB_ATTEMPT, false) }
     }
 
@@ -352,7 +341,6 @@ class ConectarActivity : Activity() {
         running = false
         when (intent.getStringExtra("demo")) {
             "falla" -> fail("No se pudo conectar", "El celular no respondió. Olvidá este estéreo en su Bluetooth y vinculalo de nuevo ahora.")
-            "wifi" -> { start(); wifiServer.start() }
             "elegir" -> pick(listOf("Celular A" to "00:00:00:00:00:01", "Celular B" to "00:00:00:00:00:02"))
             else -> { showWorking(); title?.text = "Conectando el Wi-Fi"; note?.text = PhoneAnswer.explain(-11); steps?.at = 2 }
         }
@@ -503,8 +491,6 @@ class ConectarActivity : Activity() {
 
         /** Tres llamadas de Bluetooth más el tiempo de entrar al Wi-Fi. */
         private const val LIMIT_MS = 120_000L
-        private const val START_SERVER = "El celular ya está en el Wi-Fi. Iniciá el servidor en Android Auto."
-
         /** Lo que se espera a que lo vinculen de nuevo. */
         private const val LISTEN_MS = 300_000L
         private const val RADIO_WAIT_MS = 10_000L
