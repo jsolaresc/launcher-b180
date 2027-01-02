@@ -63,6 +63,14 @@ check "al prender arranca y espera al celular" sh -c "adb shell dumpsys activity
 sleep 6
 check "al prender no tapa el launcher" top "$CAR/.MainActivity"
 
+# Lo mismo, avisado por el launcher: en el estéreo el aviso de Android llega a los 3 minutos.
+adb shell am force-stop $AUTO; adb shell am force-stop $CAR; adb shell input keyevent KEYCODE_HOME
+adb shell am start -n $CAR/.MainActivity
+check "recién prendido, el launcher lo prepara" sh -c "adb shell dumpsys activity services $AUTO | grep -q AapService"
+adb shell am broadcast -a android.intent.action.BOOT_COMPLETED -n $AUTO/com.andrerinas.openheadunit.app.BootCompleteReceiver
+sleep 6
+check "prepararlo no tapa el launcher" top "$CAR/.MainActivity"
+
 # Aviso del launcher de que llegó el celular: lo llama sin abrir la pantalla.
 adb shell am broadcast -a $AUTO.CELULAR --include-stopped-packages -n $AUTO/.PhoneHereReceiver --es mac 02:00:00:00:00:01
 check "llega el celular y lo llama solo" sh -c "adb shell 'cat /sdcard/Android/data/$AUTO/files/OHU_Log*' | grep -q 'se lo llama sin abrir la pantalla'"
