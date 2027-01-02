@@ -118,7 +118,9 @@ class PlacesActivity : Page() {
         fun go(via: List<SavedRoute.Pt>) = try { startActivity(Navigate.intent(it.lat, it.lon, via)) } catch (e: Exception) {}
         acts.add((if (it.routes.isEmpty()) "Navegar" else "Navegar: mejor ruta") to { go(emptyList()) })
         it.routes.forEach { r -> acts.add("Navegar: ${r.name.replaceFirstChar { c -> c.lowercase() }}" to { go(r.via) }) }
-        acts.add("Agregar ruta guardada" to { addRoute(i) })
+        acts.add("Armar ruta en el mapa" to { startActivity(RouteActivity.intent(this, it)) })
+        acts.add("Pegar link de una ruta" to { addRoute(i) })
+        it.routes.forEach { r -> acts.add("Cambiar ruta «${r.name}»" to { startActivity(RouteActivity.intent(this, it, r)) }) }
         it.routes.forEach { r -> acts.add("Borrar ruta «${r.name}»" to { change { m -> m[i] = it.copy(routes = it.routes - r) } }) }
         acts.add("Cambiar nombre" to { Ui.askText(this, "Nombre", it.name, "") { n -> if (n.isNotEmpty()) change { m -> m[i] = it.copy(name = n) } } })
         if (i > 0) acts.add("Subir" to { change { m -> m.add(i - 1, m.removeAt(i)) } })
