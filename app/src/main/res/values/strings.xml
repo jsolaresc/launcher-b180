@@ -349,6 +349,9 @@
     <string name="rescue_open">Abrir igual</string>
     <string name="phone_apk_title">El celular trajo la versión %1$s</string>
     <string name="phone_apk_text">Se instala sin usar internet. Si Android pregunta, tocá «Instalar». El launcher se cierra unos segundos y vuelve a abrirse solo.</string>
+    <string name="phone_auto_title">El celular trajo Android Auto %1$s</string>
+    <string name="phone_auto_text">Se instala sin usar internet. Si Android pregunta, tocá «Instalar».</string>
+    <string name="phone_auto_done">Android Auto instalado</string>
     <string name="phone_apk_install">Instalar</string>
     <string name="phone_apk_later">Más tarde</string>
     <string name="sound_channel">Cortes de música</string>

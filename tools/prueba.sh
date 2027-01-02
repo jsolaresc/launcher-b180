@@ -154,7 +154,7 @@ sleep 3
 adb shell am start -W -n $TEL/.PlacesActivity; sleep 2; shot destinos
 tap "Trabajo"; sleep 1; shot destino-opciones; adb shell input keyevent BACK
 # Ruta nueva desde un link de Google Maps con dos paradas.
-tap "Casa"; sleep 1; tap "Agregar ruta guardada"; sleep 1
+tap "Casa"; sleep 1; tap "Pegar link de una ruta"; sleep 1
 adb shell "input text 'https://www.google.com/maps/dir/?api=1&destination=-34.62,-58.44&waypoints=-34.609,-58.4%7C-34.615,-58.42'"; sleep 1
 tap "Listo"; sleep 3; tap "Saliendo de Trabajo"; sleep 2; shot destinos-con-ruta
 check "ruta desde un link de Maps llega al estéreo" has "$CAR/shared_prefs/places.xml" "Desde Trabajo"

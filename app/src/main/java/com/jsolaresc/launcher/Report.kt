@@ -101,7 +101,7 @@ object Report {
         }
 
         section("Celular y viaje")
-        line("App del celular: ${if (PhoneLink.connected) "conectada (${PhoneLink.phoneName ?: "?"})" else "sin conectar"} · recorrido: ${PhoneLink.route?.let { "${it.name}, ${it.points.size} puntos" } ?: "no"}")
+        line("App del celular: ${if (PhoneLink.connected) "conectada (${PhoneLink.phoneName ?: "?"})" else "sin conectar"} · recorrido: ${PhoneLink.route?.let { "${it.name}, ${it.points.size} puntos" } ?: "no"} · tramo hasta el giro: ${if (PhoneLink.step != null) "sí" else "no"}")
         line("Este viaje: ${Trip.format(Trip.trip(ctx))} · total contado: ${Trip.totalKm(ctx).toInt()} km · desde el service: ${Trip.kmSinceService(ctx).toInt()} km")
         line("Temas sin portada esperando internet: ${Missing.count(ctx)} · estilo: ${Prefs.style(ctx)}")
 
@@ -220,13 +220,15 @@ object Report {
     /** Lo último que anotó nuestro Android Auto (en qué paso de la conexión quedó), sin direcciones de equipos. */
     private fun autoLog(): String = try {
         val dir = File(android.os.Environment.getExternalStorageDirectory(), "Android/data/${Dock.OWN_AUTO}/files")
-        val last = dir.walkTopDown().maxDepth(2).filter { it.isFile && it.name.startsWith("OHU_Log") }.maxByOrNull { it.name }
+        val all = dir.walkTopDown().maxDepth(2).filter { it.isFile && it.name.startsWith("OHU_Log") }.sortedByDescending { it.name }.toList()
+        // Al encender queda uno casi vacío: sirve el último en el que se intentó conectar.
+        val last = all.firstOrNull { f -> f.length() < 20_000_000 && f.useLines { l -> l.any { "Conectar:" in it } } } ?: all.firstOrNull()
         if (last == null) "(sin registro)"
         else java.io.RandomAccessFile(last, "r").use { f ->
             val size = minOf(f.length(), 60_000L)
             f.seek(f.length() - size)
             val bytes = ByteArray(size.toInt()).also(f::readFully)
-            "${last.name}\n" + String(bytes, Charsets.UTF_8).replace(Regex("([0-9A-Fa-f]{2}:){5}(?=[0-9A-Fa-f]{2})"), "··:")
+            "Registros: ${all.size} · ${last.name}\n" + String(bytes, Charsets.UTF_8).replace(Regex("([0-9A-Fa-f]{2}:){5}(?=[0-9A-Fa-f]{2})"), "··:")
         }
     } catch (e: Exception) {
         "no disponible: ${e.message}"

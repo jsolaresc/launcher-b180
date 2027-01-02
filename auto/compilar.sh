@@ -26,6 +26,6 @@ keyPassword=android
 K
 cd "$OBRA"
 # shellcheck disable=SC2086
-"${GRADLE:-./gradlew}" ${GRADLE_ARGS:-} :app:assembleGithubRelease -Pb180.version="$VERSION" -Pb180.abi="$ABI" --console=plain
+"${GRADLE:-./gradlew}" ${GRADLE_ARGS:-} :app:assembleGithubRelease -Pb180.version="$VERSION" -Pb180.abi="$ABI" ${NOMBRE:+-Pb180.name="$NOMBRE"} --console=plain
 cp app/build/outputs/apk/github/release/com.jsolaresc.auto_*.apk "$SALIDA"
 echo "Listo: $SALIDA"

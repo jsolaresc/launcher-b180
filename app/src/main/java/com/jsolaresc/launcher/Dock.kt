@@ -86,6 +86,16 @@ object Dock {
         ctx.sendBroadcast(Intent("$OWN_AUTO.NOCHE").setPackage(OWN_AUTO).putExtra("noche", night))
     }
 
+    /** Llegó el celular: que nuestro Android Auto lo llame sin abrir la pantalla. */
+    fun tellAutoPhone(ctx: Context): Boolean {
+        val mac = PhoneLink.address(ctx) ?: return false
+        if (!installed(ctx, OWN_AUTO)) return false
+        ctx.sendBroadcast(
+            Intent("$OWN_AUTO.CELULAR").setPackage(OWN_AUTO).putExtra("mac", mac).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+        )
+        return true
+    }
+
     fun save(ctx: Context, key: String, component: ComponentName) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
@@ -123,6 +133,7 @@ object Dock {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         try {
             activity.startActivity(intent)
+            if ((intent.component?.packageName ?: intent.`package`) == OWN_AUTO) PhoneLink.sendAsync(org.json.JSONObject().put("t", "auto_open"))
         } catch (e: Exception) {
             Toast.makeText(activity, "No pude abrir $label. Elegí la app.", Toast.LENGTH_SHORT).show()
             pick(activity, key, label)

@@ -42,7 +42,7 @@ object Updater {
                     JSONObject(get(LATEST).bufferedReader().use { it.readText() })
                 } catch (e: Exception) {
                     // Sin internet: la que trajo el celular por Bluetooth, si hay.
-                    val local = PhoneApk.ready(app) ?: throw e
+                    val local = PhoneApk.Launcher.ready(app) ?: throw e
                     Rollback.keep(app, local.code, local.previous, local.previousName)
                     install(app, local.file)
                     post(app.getString(R.string.update_installing, local.name))
@@ -142,10 +142,10 @@ object Updater {
         throw Exception("demasiadas redirecciones")
     }
 
-    fun install(ctx: Context, apk: File) {
+    fun install(ctx: Context, apk: File, pkg: String = ctx.packageName) {
         val installer = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(ctx.packageName)
+        params.setAppPackageName(pkg)
         val id = installer.createSession(params)
         installer.openSession(id).use { session ->
             session.openWrite("launcher", 0, apk.length()).use { out ->
@@ -167,7 +167,14 @@ object Updater {
             ctx.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return null
         }
-        if (status == PackageInstaller.STATUS_SUCCESS) return null
+        if (status == PackageInstaller.STATUS_SUCCESS) {
+            if (intent.getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME) != Dock.OWN_AUTO) return null
+            val v = PhoneApk.Auto.installed(ctx)
+            Diag.log("update", "Android Auto instalado: 0.1.$v")
+            PhoneApk.Auto.clean(ctx)
+            PhoneLink.sendAsync(JSONObject().put("t", "auto_have").put("v", v))
+            return ctx.getString(R.string.phone_auto_done)
+        }
         val msg = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "código $status"
         Diag.log("update", "instalador: $msg")
         return ctx.getString(R.string.update_failed, msg)

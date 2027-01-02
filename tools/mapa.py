@@ -101,6 +101,7 @@ sh(f"mkdir -p /data/data/{CAR}/files; cat /data/local/tmp/calles.db > /data/data
 adb("forward", "tcp:18180", "tcp:18180")
 sh(f"am start -W -n {CAR}/.MainActivity --ez demo true --es demo_style mercedes")
 time.sleep(10)
+lost = False
 s = socket.create_connection(("127.0.0.1", 18180))
 got = []
 
@@ -113,7 +114,8 @@ def reader():
     for line in s.makefile(encoding="utf-8"):
         m = json.loads(line)
         got.append(m)
-        if m.get("t") == "reroute":
+        # Sin destino, el celular no contesta.
+        if m.get("t") == "reroute" and not lost:
             answer(m)
 
 
@@ -160,6 +162,9 @@ def drive():
             if title != last:
                 last = title
                 m = dict(t="nav", title=title, text=f"Gira a la {side} en {street.replace('Avenida', 'Av.')}", sub="12 min · 4,2 km · Llegada: 18:40")
+                # Llegando al giro, Maps deja de mandar los metros.
+                if left <= 100:
+                    m.update(title=f" · Gira a la {side} con dirección a {street.replace('Avenida', 'Av.')}", text="")
                 # La primera indicación trae la flecha una sola vez; la segunda, nunca.
                 if first and not icon_sent:
                     m["icon"] = png(); icon_sent = True
@@ -271,7 +276,9 @@ if "btn_recenter" in v:
 v = ui()
 ok("«centrar» vuelve a seguir", bool(v) and "btn_recenter" not in v)
 
-# ---------- Segunda indicación: sin flecha, y la línea también está mal ----------
+# ---------- Segunda indicación: sin flecha, y el estéreo se quedó sin recorrido ----------
+lost = True
+send(t="route_clear", why="prueba")
 before = len(reroutes())
 pos = max(pos, cum[E1] - 60)
 until(cum[E1] + 60)
@@ -281,15 +288,36 @@ shot("5-flecha-del-texto")
 time.sleep(3)
 r = reroutes()
 want = at(cum[E2] + 60)[0]
-ok("con la indicación nueva se rehace la línea", len(r) == before + 1 and dist([r[-1]["lat"], r[-1]["lon"]], want) < 40, f"{len(r) - before} pedidos")
+ok("sin recorrido, pide el entero con la indicación nueva", len(r) > before and dist([r[-1]["lat"], r[-1]["lon"]], want) < 40, f"{len(r) - before} pedidos")
+
+
+def report():
+    """Texto del reporte del estéreo."""
+    n = len(got)
+    send(t="report_get")
+    for _ in range(40):
+        time.sleep(0.5)
+        parts = [g for g in got[n:] if g.get("t") == "report"]
+        if parts and len(parts) >= parts[0]["n"]:
+            return zlib.decompress(base64.b64decode("".join(g["d"] for g in sorted(parts, key=lambda g: g["i"]))), 31).decode(errors="replace")
+    return ""
+
+
 until(cum[E2] - 60)
+moving = False
+time.sleep(3)
 shot("6-antes-del-giro")
+txt = report()
+ok("la línea sigue hasta que doblás", "tramo hasta el giro: sí" in txt, (re.search(r"recorrido: .*", txt) or [""])[0])
 until(cum[E2] + 80)
 nav_on = False
 send(t="nav_end")
 time.sleep(3)
 shot("7-sin-indicacion")
-ok("sin pedidos de más", len(reroutes()) == before + 1, f"{len(reroutes())} en total")
+per = {}
+for g in reroutes():
+    per[(round(g["lat"], 4), round(g["lon"], 4))] = per.get((round(g["lat"], 4), round(g["lon"], 4)), 0) + 1
+ok("sin pedidos de más", max(per.values()) <= 2, f"{len(reroutes())} en total, hasta {max(per.values())} por giro")
 
 # Lo que queda en el reporte.
 send(t="report_get")

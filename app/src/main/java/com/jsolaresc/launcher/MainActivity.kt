@@ -51,6 +51,7 @@ class MainActivity : Activity() {
 
         /** Última versión traída por el celular que ya se ofreció. */
         private var offeredApk = 0
+        private var offeredAuto = 0
     }
 
 
@@ -458,7 +459,8 @@ class MainActivity : Activity() {
     private fun setupPhone() {
         PhoneLink.listeners.add(phoneListener)
         PhoneLink.placesListeners.add(placesListener)
-        PhoneApk.onReady = { offerPhoneApk() }
+        PhoneApk.Launcher.onReady = { offerPhoneApk() }
+        PhoneApk.Auto.onReady = { offerPhoneApk() }
         SoundWatch.onAlert = { if (resumedFully) showSoundAlert() else Toast.makeText(this, R.string.sound_text, Toast.LENGTH_LONG).show() }
         // Mientras el GPS del estéreo engancha, se usa la posición del celular.
         PhoneLink.onPhoneFix = { loc ->
@@ -501,37 +503,42 @@ class MainActivity : Activity() {
 
     private val offerTick = object : Runnable {
         override fun run() {
-            val r = PhoneApk.ready(this@MainActivity) ?: return
-            if (r.code == offeredApk || isFinishing) return
+            if (isFinishing) return
+            val own = PhoneApk.Launcher.ready(this@MainActivity)?.takeIf { it.code != offeredApk }
+            val r = own ?: PhoneApk.Auto.ready(this@MainActivity)?.takeIf { it.code != offeredAuto } ?: return
             val loc = navMap.lastFix
             val moving = loc != null && loc.hasSpeed() && loc.speed > 1.5f &&
                 android.os.SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos < 10_000_000_000L
-            if (moving || !resumedFully || PhoneLink.call != null) {
+            if (moving || !resumedFully || PhoneLink.call != null || notice?.isShowing == true) {
                 handler.postDelayed(this, 15_000)
                 return
             }
-            offeredApk = r.code
+            if (own != null) offeredApk = r.code else offeredAuto = r.code
             notice = AlertDialog.Builder(this@MainActivity, dialogTheme)
-                .setTitle(getString(R.string.phone_apk_title, r.name))
-                .setMessage(R.string.phone_apk_text)
-                .setPositiveButton(R.string.phone_apk_install) { _, _ -> installPhoneApk(r) }
-                .setNegativeButton(R.string.phone_apk_later, null)
+                .setTitle(getString(if (own != null) R.string.phone_apk_title else R.string.phone_auto_title, r.name))
+                .setMessage(if (own != null) R.string.phone_apk_text else R.string.phone_auto_text)
+                .setPositiveButton(R.string.phone_apk_install) { _, _ -> installPhoneApk(r, own == null) }
+                .setNegativeButton(R.string.phone_apk_later) { _, _ -> offerPhoneApk() }
                 .showHere()
         }
     }
 
-    private fun installPhoneApk(r: PhoneApk.Ready) {
+    private fun installPhoneApk(r: PhoneApk.Ready, auto: Boolean) {
         if (!packageManager.canRequestPackageInstalls()) {
-            offeredApk = 0
+            if (auto) offeredAuto = 0 else offeredApk = 0
             startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             handler.postDelayed(offerTick, 5_000)
             return
         }
-        Toast.makeText(this, getString(R.string.update_installing, r.name), Toast.LENGTH_LONG).show()
+        if (!auto) Toast.makeText(this, getString(R.string.update_installing, r.name), Toast.LENGTH_LONG).show()
         Thread {
             try {
-                Rollback.keep(this, r.code, r.previous, r.previousName)
-                Updater.install(applicationContext, r.file)
+                if (auto) {
+                    Updater.install(applicationContext, r.file, Dock.OWN_AUTO)
+                } else {
+                    Rollback.keep(this, r.code, r.previous, r.previousName)
+                    Updater.install(applicationContext, r.file)
+                }
             } catch (e: Exception) {
                 runOnUiThread { Toast.makeText(this, getString(R.string.update_failed, e.message ?: "$e"), Toast.LENGTH_LONG).show() }
             }
@@ -2274,7 +2281,8 @@ class MainActivity : Activity() {
         PhoneLink.listeners.remove(phoneListener)
         PhoneLink.placesListeners.remove(placesListener)
         PhoneLink.onPhoneFix = null
-        PhoneApk.onReady = null
+        PhoneApk.Launcher.onReady = null
+        PhoneApk.Auto.onReady = null
         SoundWatch.onAlert = null
         DestWeather.onChange = null
         super.onDestroy()

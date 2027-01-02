@@ -21,15 +21,22 @@ import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
-/** Versiones publicadas en GitHub: la de esta app y la del estéreo (que se le lleva por Bluetooth). */
+/** Versiones publicadas en GitHub: la de esta app y las del estéreo (launcher y Android Auto, que se le llevan por Bluetooth). */
 object Updates {
     private const val LATEST = "https://api.github.com/repos/jsolaresc/launcher-b180/releases/latest"
     private const val PHONE = "mercedes.apk"
     private const val STEREO = "launcher-b180.apk"
     private const val STEREO_PREVIOUS = "launcher-b180-anterior.apk"
 
+    private const val STEREO_AUTO = "android-auto.apk"
+    /** Nombre del pedido de Android Auto entre las dos apps. */
+    const val AUTO = "auto"
+
     private val work = Executors.newSingleThreadExecutor()
     private val sender = Executors.newSingleThreadExecutor()
+
+    /** Pedido en curso del estéreo: uno nuevo (se cortó y volvió) corta el envío anterior. */
+    private val wants = java.util.concurrent.atomic.AtomicInteger()
 
     /** Lo que se muestra en la pantalla. */
     @Volatile var status: String? = null
@@ -72,6 +79,7 @@ object Updates {
             try {
                 val (build, assets) = release(app)
                 stageForStereo(app, build, assets)
+                stageAuto(app, assets)
                 Link.refresh()
             } catch (e: Exception) {
             }
@@ -83,6 +91,7 @@ object Updates {
         val ago = System.currentTimeMillis() - p(ctx).getLong("checked", 0)
         val has = Store(ctx).stereoVersion
         val behind = has in 1 until latest(ctx) && offer(ctx)?.optInt("v") != latest(ctx)
+        if (p(ctx).getBoolean("auto_missing", true) && ago > 10 * 60_000L) return true
         return ago > 3 * 3600_000L || (behind && (ago > 10 * 60_000L || !p(ctx).getBoolean("tried", false)))
     }
 
@@ -104,7 +113,11 @@ object Updates {
                     show("Instalando la 0.1.$build. Si Android pregunta, tocá «Actualizar».")
                     install(app, f)
                 }
-                if (Fetcher.onWifi(app)) stageForStereo(app, build, assets)
+                if (Fetcher.onWifi(app)) {
+                    stageForStereo(app, build, assets)
+                    // Si esta falla se reintenta sola: no es un error de lo que se pidió.
+                    try { stageAuto(app, assets) } catch (e: Exception) {}
+                }
             } catch (e: Exception) {
                 show("No se pudo: ${e.message ?: e.javaClass.simpleName}")
             }
@@ -186,8 +199,57 @@ object Updates {
     }
 
     fun sendOffer(ctx: Context) {
-        val o = offer(ctx) ?: return
-        if (o.optInt("v") > Store(ctx).stereoVersion) Link.send(o)
+        val o = offer(ctx)
+        if (o != null && o.optInt("v") > Store(ctx).stereoVersion) Link.send(o) else sendAuto(ctx)
+    }
+
+    // ---------- Android Auto del estéreo ----------
+
+    private fun autoFile(ctx: Context) = File(dir(ctx), "$AUTO.apk")
+    private fun autoOfferFile(ctx: Context) = File(dir(ctx), "$AUTO.json")
+    private fun autoOffer(ctx: Context) = try { JSONObject(autoOfferFile(ctx).readText()) } catch (e: Exception) { null }
+
+    /** Versión de Android Auto que tiene el estéreo (0: no está; -1: su launcher todavía no sabe recibirla). */
+    fun setStereoAuto(ctx: Context, v: Int) = p(ctx).edit().putInt("stereo_auto", v).apply()
+
+    /** La de Android Auto lista para llevar, si es más nueva que la del estéreo. */
+    fun stagedAuto(ctx: Context): Int? {
+        val v = autoOffer(ctx)?.optInt("v") ?: return null
+        return if (p(ctx).getInt("stereo_auto", -1) in 0 until v) v else null
+    }
+
+    /** Pesa 14 MB: se baja solo si cambió, y solo con Wi-Fi. */
+    private fun stageAuto(ctx: Context, assets: Map<String, Asset>) {
+        val a = assets[STEREO_AUTO]
+        val old = autoOffer(ctx)?.getJSONArray("files")?.getJSONObject(0)
+        val same = a == null || (old != null && old.getLong("size") == a.size && (a.sha.isEmpty() || old.getString("sha") == a.sha))
+        p(ctx).edit().putBoolean("auto_missing", !same).apply()
+        if (a == null || same || !Fetcher.onWifi(ctx)) return
+        autoOfferFile(ctx).delete()
+        val f = autoFile(ctx)
+        download(a, f) {}
+        // Su número es propio: si no cambió, sale igual en varias versiones.
+        @Suppress("DEPRECATION")
+        val v = ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.versionCode ?: throw Exception("Android Auto llegó dañado")
+        val files = JSONArray().put(JSONObject().put("k", AUTO).put("size", f.length()).put("sha", sha(f)))
+        autoOfferFile(ctx).writeText(JSONObject().put("t", "auto_offer").put("v", v).put("name", "0.1.$v").put("files", files).toString())
+        p(ctx).edit().putBoolean("auto_missing", false).apply()
+        if (Link.connected && staged(ctx) == null) sendAuto(ctx)
+    }
+
+    private fun sendAuto(ctx: Context) {
+        if (stagedAuto(ctx) != null) autoOffer(ctx)?.let { Link.send(it) }
+    }
+
+    fun onAutoInstalled(ctx: Context, v: Int) {
+        setStereoAuto(ctx, v)
+        toStereo = null
+        Link.refresh()
+    }
+
+    fun onFull(auto: Boolean) {
+        toStereo = "No hay lugar en el estéreo para " + if (auto) "Android Auto" else "la versión nueva"
+        Link.refresh()
     }
 
     /**
@@ -197,7 +259,14 @@ object Updates {
     fun onWant(ctx: Context, m: JSONObject) {
         val v = m.getInt("v")
         val kind = m.getString("k")
-        if (kind !in setOf("nueva", "anterior") || offer(ctx)?.optInt("v") != v) return
+        val current = when (kind) {
+            AUTO -> autoOffer(ctx)
+            "nueva", "anterior" -> offer(ctx)
+            else -> null
+        }
+        if (current?.optInt("v") != v) return
+        val turn = wants.incrementAndGet()
+        val what = if (kind == AUTO) "Android Auto" else "la 0.1.$v"
         val file = File(dir(ctx), "$kind.apk")
         val from = m.getLong("from")
         sender.execute {
@@ -206,7 +275,7 @@ object Updates {
                     var off = from
                     val buf = ByteArray(8192)
                     var shown = -1L
-                    while (off < f.length() && Link.connected) {
+                    while (off < f.length() && Link.connected && turn == wants.get()) {
                         f.seek(off)
                         val n = f.read(buf)
                         if (n <= 0) break
@@ -217,7 +286,7 @@ object Updates {
                         val pct = off * 100 / f.length()
                         if (pct / 10 != shown) {
                             shown = pct / 10
-                            toStereo = "Pasando la 0.1.$v al estéreo… $pct%" + if (kind == "anterior") " (copia para volver)" else ""
+                            toStereo = "Pasando $what al estéreo… $pct%" + if (kind == "anterior") " (copia para volver)" else ""
                             Link.refresh()
                         }
                         Thread.sleep(100)
@@ -230,9 +299,10 @@ object Updates {
         }
     }
 
-    fun onDone(ctx: Context, v: Int) {
-        toStereo = "La 0.1.$v ya está en el estéreo: falta tocar «Instalar» ahí"
+    fun onDone(ctx: Context, v: Int, auto: Boolean) {
+        toStereo = (if (auto) "Android Auto" else "La 0.1.$v") + " ya está en el estéreo: falta tocar «Instalar» ahí"
         Link.refresh()
+        if (!auto) sendAuto(ctx)
     }
 
     // ---------- Bajar ----------

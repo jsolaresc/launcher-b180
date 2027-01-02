@@ -48,6 +48,7 @@
 
         <activity android:name=".SpaceActivity" android:exported="false" />
         <activity android:name=".PlacesActivity" android:exported="false" />
+        <activity android:name=".RouteActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density" />
         <activity android:name=".ReportsActivity" android:exported="false" />
         <activity android:name=".ServiceActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".TripsActivity" android:exported="false" />

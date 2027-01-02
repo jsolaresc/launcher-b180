@@ -16,10 +16,16 @@ object RouteWatch {
     /** Llegaste: se borra la línea. Te saliste de la línea: se le pide al celular otro recorrido. */
     fun onFix(loc: Location, now: Long) {
         RouteGuide.onFix(loc)
-        val route = PhoneLink.route ?: return
         val here = GeoPoint(loc.latitude, loc.longitude)
-        if (here.distanceToAsDouble(route.dest) < 40) {
-            PhoneLink.clearRoute()
+        val route = PhoneLink.route
+        if (route == null) {
+            // El tramo hasta el giro queda hasta que llegue el siguiente, o si fuiste para otro lado.
+            val step = PhoneLink.step ?: return
+            if (loc.accuracy <= 40 && distanceToRoute(here, step) > 70) PhoneLink.showStep(null)
+            return
+        }
+        if (here.distanceToAsDouble(route.dest) < 40 && !RouteGuide.stillFar()) {
+            PhoneLink.clearRoute("llegaste")
             PhoneLink.sendAsync(JSONObject().put("t", "arrived"))
             return
         }

@@ -17,12 +17,24 @@ import com.andrerinas.openheadunit.utils.Settings
  */
 object Preset {
     private const val KEY = "b180-preset"
-    private const val VERSION = 1
+    private const val VERSION = 3
 
     fun apply(ctx: Context) {
         val p = ctx.getSharedPreferences("b180", Context.MODE_PRIVATE)
-        if (p.getInt(KEY, 0) >= VERSION) return
+        val done = p.getInt(KEY, 0)
+        if (done >= VERSION) return
         val s = Settings(ctx)
+        // Al prender el auto crea el Wi-Fi y espera al celular sin tapar el launcher.
+        s.autoStartOnBoot = true
+        s.autoStartOnBootInBackground = true
+        // El sonido va por Bluetooth y solo el video por Wi-Fi: con los dos por Wi-Fi la música se trababa.
+        s.enableAudioSink = false
+        // Al celular lo anuncia el launcher: por Bluetooth, Open Headunit abre su propia pantalla y tapa todo.
+        s.autoStartBluetoothDeviceMacs = emptySet()
+        if (done > 0) {
+            p.edit().putInt(KEY, VERSION).apply()
+            return
+        }
 
         // Sin asistente: ya está todo elegido.
         s.hasAcceptedDisclaimer = true
