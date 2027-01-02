@@ -1,0 +1,42 @@
+OK    clave nueva encima de la vieja sin desinstalar
+OK    la clave vieja ya no puede reemplazarla
+OK    se conectan
+OK    km del auto en el celular
+OK    lista de destinos del estéreo
+OK    el viaje sin celular queda en el estéreo
+OK    y llega al celular
+OK    con el recorrido completo
+OK    el recorrido del celular llega al estéreo
+OK    aviso de service a los 1.000 km
+OK    service editado en el celular llega al estéreo
+OK    sin cambiar los km hechos
+OK    service: el estéreo confirma
+OK    viaje borrado en el celular se borra en el estéreo
+OK    y su recorrido también
+OK    destinos del celular al estéreo
+OK    destinos: el estéreo confirma
+OK    ruta desde un link de Maps llega al estéreo
+OK    ruta guardada llega al estéreo
+OK    ofrece mejor ruta
+OK    no ofrece la ruta de otro lugar
+OK    el celular navega por los 2 puntos
+OK    y abre Google Maps (aviso)
+OK    descarta el punto que ya pasó
+OK    mejor ruta va sin puntos
+OK    reporte por la conexión
+OK    hora del celular
+OK    reporte completo
+OK    llamada en el estéreo
+OK    atender desde el estéreo
+OK    cortar desde el estéreo
+OK    reporte del corte llega solo
+OK    viaje guardado al apagar
+OK    viaje abierto en el estéreo
+OK    y su recorrido
+OK    ubicación del auto al apagar
+OK    versión del estéreo pasada por el celular
+{"t":"apk_offer","v":111,"name":"0.1.111","files":[{"k":"nueva","size":1738998,"sha":"2d51fbc6eaf8da4bfe08c1a3fbdfa5ae49fbadf5033035740239f0447a7584f3"},{"k":"anterior","size":1733639,"sha":"fb15fb0b9f36bd02f5ccff4541ab784e1082bc3212378367ccd31e2bebe6cdac"}]}OK    vuelve a la versión anterior
+OK    volver no pierde los destinos
+    versionCode=59 minSdk=21 targetSdk=29
+    versionName=0.1.58
+OK    la app del celular se actualiza

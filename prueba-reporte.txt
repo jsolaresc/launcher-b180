@@ -1,0 +1,535 @@
+Reporte Launcher B180
+Generado: Sat Jan 02 05:41:01 UTC 2027  (reloj del estéreo: Sat Jan 02 05:41:01 UTC 2027)
+Versión: 0.1.59 (59)
+Android 10 (API 29) · unknown Android SDK built for x86_64 · ranchu
+Pantalla: 600×1200 · 240 dpi
+Encendido hace: 3 min
+
+== Permisos ==
+ACCESS_FINE_LOCATION: sí
+READ_EXTERNAL_STORAGE: sí
+WRITE_SECURE_SETTINGS: sí
+Instalar apps: sí
+Achicar cartel de llamada: no
+
+== Apps relacionadas ==
+Android Auto del dock abre: ninguna app instalada
+
+== Ajustes del launcher ==
+Tema: auto · tarjeta inferior: places
+Abrir Android Auto al conectar USB: true
+Bajar música cuando habla OsmAnd: true (a 2)
+Guardar zonas recorridas: true · radio 20 km
+Barra inferior: Apps, Android Auto, Mapa, Ajustes, (oculto) Música, (oculto) Radio, (oculto) Teléfono
+Destinos rápidos: 2
+Calles sin conexión (calles-amba): no
+Portadas guardadas: 0 · letras: 0
+Mapa guardado: 0 MB
+
+== GPS ==
+Proveedores: passive, gps · GPS activo: true
+Satélites (último dato): sin datos
+Última posición del sistema: hace 0s · precisión 20 m
+
+== Celular y viaje ==
+App del celular: conectada (Emulador) · recorrido: Trabajo, 196 puntos · tramo hasta el giro: no
+Este viaje: 0,0 km · 0 min · promedio 3 km/h · máxima 36 km/h · total contado: 9020 km · desde el service: 9020 km
+Temas sin portada esperando internet: 0 · estilo: classic
+
+== Audio ==
+Volumen música: 5 de 15
+Sonando algo en el estéreo: false · modo 0 · micrófono silenciado false
+Bluetooth: no hay
+Detector de cortes: todavía no oyó música en este encendido · cortes detectados: 0 · Bluetooth: sin Bluetooth
+
+== USB conectado ==
+(nada)
+
+== Almacenamiento ==
+Carpeta de la app: /storage/emulated/0/Android/data/com.jsolaresc.launcher/files
+
+== Eventos recientes ==
+02/01 05:38:06  [inicio] launcher 0.1.59 abierto
+02/01 05:38:07  [gps] primera posición GPS (precisión 20 m)
+02/01 05:38:08  [bluetooth] sin Bluetooth
+02/01 05:38:19  [celular] conectado: Emulador
+02/01 05:38:19  [hora] la pasó el celular (corrige 0 s)
+02/01 05:38:19  [update] el celular trae la versión de Android Auto 0.1.111
+02/01 05:38:20  [update] el celular trae la versión del launcher 0.1.111
+02/01 05:38:39  [viaje] service editado desde el celular
+02/01 05:38:58  [celular] desconectado
+02/01 05:38:58  [celular] conectado: Emulador
+02/01 05:38:58  [hora] la pasó el celular (corrige 0 s)
+02/01 05:38:58  [update] el celular trae la versión del launcher 0.1.111
+02/01 05:38:58  [celular] destinos rápidos editados desde el celular: 2
+02/01 05:39:03  [update] versión del launcher 111 recibida del celular
+02/01 05:39:03  [update] el celular trae la versión de Android Auto 0.1.111
+02/01 05:39:19  [celular] destinos rápidos editados desde el celular: 2
+02/01 05:39:24  [inicio] launcher 0.1.59 abierto
+02/01 05:39:24  [gps] primera posición GPS (precisión 20 m)
+02/01 05:40:13  [celular] recorrido a Trabajo: 252 puntos
+02/01 05:40:50  [celular] recorrido a Trabajo: 196 puntos
+
+== Android Auto (propio) ==
+(sin registro)
+
+== Cierres inesperados ==
+(ninguno)
+
+== Registro del sistema (solo el launcher) ==
+--------- beginning of main
+01-02 05:38:06.572 I/laresc.launche( 3712): Late-enabling -Xcheck:jni
+01-02 05:38:06.578 E/laresc.launche( 3712): Unknown bits set in runtime_flags: 0x8000
+01-02 05:38:06.589 W/laresc.launche( 3712): Unexpected CPU variant for X86 using defaults: x86_64
+01-02 05:38:06.739 D/libEGL  ( 3712): Emulator has host GPU support, qemu.gles is set to 1.
+01-02 05:38:06.774 W/libc    ( 3712): Unable to set property "qemu.gles" to "1": connection failed; errno=13 (Permission denied)
+01-02 05:38:06.783 D/libEGL  ( 3712): loaded /vendor/lib64/egl/libEGL_emulation.so
+01-02 05:38:06.784 D/libEGL  ( 3712): loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+01-02 05:38:06.784 D/libEGL  ( 3712): loaded /vendor/lib64/egl/libGLESv2_emulation.so
+01-02 05:38:06.730 W/RenderThread( 3712): type=1400 audit(0.0:13): avc: denied { write } for name="property_service" dev="tmpfs" ino=6844 scontext=u:r:untrusted_app:s0:c117,c256,c512,c768 tcontext=u:object_r:property_socket:s0 tclass=sock_file permissive=0 app=com.jsolaresc.launcher
+01-02 05:38:06.793 D/NetworkSecurityConfig( 3712): No Network Security Config specified, using platform default
+01-02 05:38:06.846 I/OsmDroid( 3712): Using tile source: Mapnik
+01-02 05:38:06.852 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:06.903 D/Diag    ( 3712): [inicio] launcher 0.1.59 abierto
+01-02 05:38:06.908 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:06.912 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:06.928 I/OMXClient( 3712): IOmx service obtained
+01-02 05:38:06.945 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:06.999 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 1 line
+01-02 05:38:06.999 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:07.013 D/Diag    ( 3712): [gps] primera posición GPS (precisión 20 m)
+01-02 05:38:07.049 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:07.090 D/HostConnection( 3712): HostConnection::get() New Host Connection established 0x70064825de60, tid 3732
+01-02 05:38:07.095 D/HostConnection( 3712): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+01-02 05:38:07.099 D/EGL_emulation( 3712): eglCreateContext: 0x70064825e4a0: maj 3 min 0 rcv 3
+01-02 05:38:07.100 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:07.112 W/Gralloc3( 3712): mapper 3.x is not supported
+01-02 05:38:07.115 D/HostConnection( 3712): createUnique: call
+01-02 05:38:07.116 D/HostConnection( 3712): HostConnection::get() New Host Connection established 0x70064825eae0, tid 3732
+01-02 05:38:07.116 D/HostConnection( 3712): HostComposition ext ANDROID_EMU_CHECKSUM_HELPER_v1 ANDROID_EMU_native_sync_v2 ANDROID_EMU_dma_v1 ANDROID_EMU_direct_mem ANDROID_EMU_host_composition_v1 ANDROID_EMU_host_composition_v2 ANDROID_EMU_vulkan ANDROID_EMU_deferred_vulkan_commands ANDROID_EMU_vulkan_create_resources_with_requirements ANDROID_EMU_vulkan_free_memory_sync ANDROID_EMU_vulkan_shader_float16_int8 ANDROID_EMU_vulkan_async_queue_submit ANDROID_EMU_sync_buffer_data ANDROID_EMU_vulkan_async_qsri ANDROID_EMU_hwc_color_transform ANDROID_EMU_hwc_display_power_mode GL_OES_EGL_image_external_essl3 GL_OES_vertex_array_object GL_KHR_texture_compression_astc_ldr ANDROID_EMU_host_side_tracing ANDROID_EMU_gles_max_version_3_0 
+01-02 05:38:07.117 D/eglCodecCommon( 3712): allocate: Ask for block of size 0x1000
+01-02 05:38:07.117 D/eglCodecCommon( 3712): allocate: ioctl allocate returned offset 0x3ffd98000 size 0x2000
+01-02 05:38:07.158 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:07.932 I/OpenGLRenderer( 3712): Davey! duration=905ms; Flags=1, IntendedVsync=28336873372, Vsync=28353540038, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=28368489420, AnimationStart=28368579550, PerformTraversalsStart=28368708620, DrawStart=28440813730, SyncQueued=28469794770, SyncStart=28470718180, IssueDrawCommandsStart=28471589850, SwapBuffers=29194021160, FrameCompleted=29243638070, DequeueBufferDuration=38000, QueueBufferDuration=896000, 
+01-02 05:38:07.941 I/Choreographer( 3712): Skipped 46 frames!  The application may be doing too much work on its main thread.
+01-02 05:38:07.968 I/OpenGLRenderer( 3712): Davey! duration=808ms; Flags=0, IntendedVsync=28470214852, Vsync=29236881488, OldestInputEvent=9223372036854775807, NewestInputEvent=0, HandleInputStart=29252465720, AnimationStart=29252536580, PerformTraversalsStart=29252607130, DrawStart=29253212620, SyncQueued=29255880040, SyncStart=29256858540, IssueDrawCommandsStart=29259496090, SwapBuffers=29267180790, FrameCompleted=29279761870, DequeueBufferDuration=50000, QueueBufferDuration=175000, 
+01-02 05:38:08.050 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:08.050 D/Diag    ( 3712): [bluetooth] sin Bluetooth
+01-02 05:38:08.050 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:08.051 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 2 lines
+01-02 05:38:08.052 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:09.055 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:12.065 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 18 lines
+01-02 05:38:12.066 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:13.066 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:13.066 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:13.067 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:14.081 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:14.101 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:14.235 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:14.235 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:14.238 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:14.472 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:14.484 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:15.239 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:15.240 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:15.240 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:16.241 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:16.241 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:16.243 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:16.366 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:17.268 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:17.269 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 1 line
+01-02 05:38:17.269 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:17.273 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:17.275 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:18.276 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:18.277 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:18.277 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:19.277 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:19.278 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:19.278 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:19.403 D/Diag    ( 3712): [celular] conectado: Emulador
+01-02 05:38:19.494 D/Diag    ( 3712): [hora] la pasó el celular (corrige 0 s)
+01-02 05:38:19.508 D/Diag    ( 3712): [update] el celular trae la versión de Android Auto 0.1.111
+01-02 05:38:20.279 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:20.280 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:20.282 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:20.307 D/Diag    ( 3712): [update] el celular trae la versión del launcher 0.1.111
+01-02 05:38:21.284 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:24.289 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 18 lines
+01-02 05:38:24.290 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:24.817 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:24.819 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:24.857 W/ConnectivityManager.CallbackHandler( 3712): callback not found for CALLBACK_AVAILABLE message
+01-02 05:38:24.865 I/OsmDroid( 3712): Using tile source: Mapnik
+01-02 05:38:24.865 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:24.867 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:24.870 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:38:24.889 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:25.290 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:26.293 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:38:26.293 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:27.294 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:28.296 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:38:28.297 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:29.186 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:38:29.299 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:29.299 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 2 lines
+01-02 05:38:29.299 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:29.390 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:30.392 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:31.393 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:38:31.394 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:32.394 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:32.395 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:32.396 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:33.427 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:33.431 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:33.432 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:33.522 I/laresc.launche( 3712): Background young concurrent copying GC freed 1423(1104KB) AllocSpace objects, 71(1856KB) LOS objects, 39% free, 4279KB/7073KB, paused 589us total 189.965ms
+01-02 05:38:34.433 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:34.433 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:34.434 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:35.435 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:35.435 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:35.436 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:36.437 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:36.437 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:36.438 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:37.438 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:39.442 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:38:39.445 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:40.026 D/Diag    ( 3712): [viaje] service editado desde el celular
+01-02 05:38:40.454 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:40.454 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:40.455 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:41.456 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:41.456 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:41.457 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:42.457 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:42.458 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:42.459 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:43.460 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:45.466 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:38:45.467 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:46.469 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:46.470 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:46.471 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:47.471 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:47.473 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:47.474 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:47.915 I/laresc.launche( 3712): Background young concurrent copying GC freed 1150(913KB) AllocSpace objects, 56(1504KB) LOS objects, 49% free, 2446KB/4863KB, paused 11.189ms total 23.713ms
+01-02 05:38:48.475 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:48.475 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:48.476 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:49.480 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:49.482 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:49.482 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:50.483 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:50.484 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:50.484 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:51.485 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:51.486 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:51.487 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:52.489 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:52.490 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:52.490 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:53.491 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:53.492 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:53.492 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:54.494 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:55.496 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:38:55.497 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:56.497 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:56.499 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:56.499 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:57.500 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:57.501 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:57.501 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:58.502 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:58.502 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:58.503 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:58.781 D/Diag    ( 3712): [celular] desconectado
+01-02 05:38:58.783 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:58.875 D/Diag    ( 3712): [celular] conectado: Emulador
+01-02 05:38:58.890 D/Diag    ( 3712): [hora] la pasó el celular (corrige 0 s)
+01-02 05:38:58.903 D/Diag    ( 3712): [update] el celular trae la versión del launcher 0.1.111
+01-02 05:38:58.978 D/Diag    ( 3712): [celular] destinos rápidos editados desde el celular: 2
+--------- beginning of system
+01-02 05:38:59.156 E/ActivityThread( 3712): Activity com.jsolaresc.launcher.MainActivity has leaked ServiceConnection com.jsolaresc.launcher.TsCommon$connection$1@eba2ddf that was originally bound here
+01-02 05:38:59.156 E/ActivityThread( 3712): android.app.ServiceConnectionLeaked: Activity com.jsolaresc.launcher.MainActivity has leaked ServiceConnection com.jsolaresc.launcher.TsCommon$connection$1@eba2ddf that was originally bound here
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.LoadedApk$ServiceDispatcher.<init>(LoadedApk.java:1805)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.LoadedApk.getServiceDispatcherCommon(LoadedApk.java:1677)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.LoadedApk.getServiceDispatcher(LoadedApk.java:1656)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ContextImpl.bindServiceCommon(ContextImpl.java:1721)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ContextImpl.bindService(ContextImpl.java:1650)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.content.ContextWrapper.bindService(ContextWrapper.java:705)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at com.jsolaresc.launcher.TsCommon.connect(TsCommon.kt:63)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at com.jsolaresc.launcher.MainActivity.onCreate(MainActivity.kt:350)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.Activity.performCreate(Activity.java:7802)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.Activity.performCreate(Activity.java:7791)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1299)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3245)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3409)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:83)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:135)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:95)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2016)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.os.Handler.dispatchMessage(Handler.java:107)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.os.Looper.loop(Looper.java:214)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at android.app.ActivityThread.main(ActivityThread.java:7356)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at java.lang.reflect.Method.invoke(Native Method)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:492)
+01-02 05:38:59.156 E/ActivityThread( 3712): 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:930)
+01-02 05:38:59.505 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:38:59.505 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:38:59.506 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:00.508 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:02.516 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:39:02.517 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:03.518 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:03.819 W/SystemConfig( 3712): No directory /product/etc/sysconfig, skipping
+01-02 05:39:03.822 W/SystemConfig( 3712): No directory /product_services/etc/sysconfig, skipping
+01-02 05:39:03.822 W/SystemConfig( 3712): No directory /product_services/etc/permissions, skipping
+01-02 05:39:03.519 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:03.519 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:03.828 D/Diag    ( 3712): [update] versión del launcher 111 recibida del celular
+01-02 05:39:03.830 I/laresc.launche( 3712): Compiler allocated 5704KB to compile void com.android.server.SystemConfig.readPermissionsFromXml(java.io.File, int)
+01-02 05:39:03.833 D/Diag    ( 3712): [update] el celular trae la versión de Android Auto 0.1.111
+01-02 05:39:04.521 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:04.522 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:04.523 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:05.524 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:05.524 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:05.525 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:06.525 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:06.526 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:06.526 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:07.528 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:07.529 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:07.530 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:08.531 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:08.532 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:08.533 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:09.534 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:09.534 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:09.535 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:10.535 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:10.536 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:10.537 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:11.538 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:11.538 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:11.539 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:12.542 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:12.547 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:12.552 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:13.554 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:13.554 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:13.555 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:14.555 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:14.556 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:14.557 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:15.558 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:15.558 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:15.559 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:16.559 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:18.566 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:39:18.567 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:19.568 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:19.568 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:19.569 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:19.947 D/Diag    ( 3712): [celular] destinos rápidos editados desde el celular: 2
+01-02 05:39:20.570 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:21.573 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:39:21.574 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:22.574 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:22.576 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:22.576 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:23.578 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:23.578 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:23.579 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.252 W/ActivityThread( 3712): handleWindowVisibility: no activity for token android.os.BinderProxy@306b01d
+01-02 05:39:24.262 I/OsmDroid( 3712): Using tile source: Mapnik
+01-02 05:39:24.265 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:39:24.315 D/Diag    ( 3712): [inicio] launcher 0.1.59 abierto
+01-02 05:39:24.320 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:39:24.322 I/OsmDroid( 3712): Tile cache increased from 0 to 12
+01-02 05:39:24.351 I/OMXClient( 3712): IOmx service obtained
+01-02 05:39:24.352 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.366 I/laresc.launche( 3712): JIT allocated 71KB for compiled code of void android.view.View.<init>(android.content.Context, android.util.AttributeSet, int, int)
+01-02 05:39:24.470 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.471 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.479 D/Diag    ( 3712): [gps] primera posición GPS (precisión 20 m)
+01-02 05:39:24.583 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:24.690 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:24.770 I/laresc.launche( 3712): Background concurrent copying GC freed 13191(1053KB) AllocSpace objects, 27(696KB) LOS objects, 49% free, 3007KB/6014KB, paused 1.874ms total 182.343ms
+01-02 05:39:24.806 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:24.840 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:24.851 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.852 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:24.853 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:24.872 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:25.854 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:25.855 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:25.856 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:26.143 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:26.421 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) RenderThread identical 4 lines
+01-02 05:39:26.448 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:26.858 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:28.872 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:39:28.872 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:29.873 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:29.874 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:29.874 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:30.160 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:30.237 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:30.266 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:39:30.875 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:30.875 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:30.876 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:31.877 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:31.877 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:31.878 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:32.880 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:32.881 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:39:32.882 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:33.882 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:35.887 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:39:35.888 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:36.888 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:40.899 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 23 lines
+01-02 05:39:40.899 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:41.900 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:45.908 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 23 lines
+01-02 05:39:45.908 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:46.908 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:50.920 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 23 lines
+01-02 05:39:50.921 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:51.922 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:39:59.939 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 43 lines
+01-02 05:39:59.940 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:00.940 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:00.941 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:00.942 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:01.942 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:01.947 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:01.948 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:02.949 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:02.950 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:02.951 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:03.952 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:05.955 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:40:05.955 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:06.956 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:06.956 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:06.957 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:07.108 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:07.135 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) RenderThread identical 2 lines
+01-02 05:40:07.148 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:07.957 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:07.957 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:07.958 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:08.958 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:08.958 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:08.959 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:09.960 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:09.961 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:09.961 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:10.963 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:10.963 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:10.964 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:11.765 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:11.776 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:11.803 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:11.848 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:11.865 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:11.964 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:11.964 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 2 lines
+01-02 05:40:11.964 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:11.965 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:12.965 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:12.966 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:12.967 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:13.386 D/Diag    ( 3712): [celular] recorrido a Trabajo: 252 puntos
+01-02 05:40:13.967 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:13.967 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:13.968 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:14.969 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:14.969 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:14.970 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:15.971 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:16.973 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 8 lines
+01-02 05:40:16.974 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:17.975 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:22.948 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 25 lines
+01-02 05:40:22.948 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:22.987 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:24.990 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:40:24.990 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:25.992 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:25.993 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:25.995 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:26.996 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:41.026 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 73 lines
+01-02 05:40:41.027 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:42.028 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:46.039 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 23 lines
+01-02 05:40:46.039 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:47.006 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:47.034 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) RenderThread identical 2 lines
+01-02 05:40:47.052 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:47.059 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:49.076 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 12 lines
+01-02 05:40:49.076 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:49.084 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:50.085 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:50.086 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:50.086 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:50.399 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:50.407 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:50.436 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:50.476 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:50.483 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:50.606 D/Diag    ( 3712): [celular] recorrido a Trabajo: 196 puntos
+01-02 05:40:51.088 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:53.096 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 13 lines
+01-02 05:40:53.096 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:53.652 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:53.666 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:53.757 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:53.795 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:53.819 I/laresc.launche( 3712): Background young concurrent copying GC freed 3272(897KB) AllocSpace objects, 54(1492KB) LOS objects, 31% free, 3479KB/5074KB, paused 428us total 163.010ms
+01-02 05:40:53.959 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:53.966 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:54.047 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:54.052 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:54.056 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:54.075 I/laresc.launche( 3712): Background concurrent copying GC freed 8466(1236KB) AllocSpace objects, 37(828KB) LOS objects, 49% free, 2773KB/5546KB, paused 485us total 115.351ms
+01-02 05:40:54.097 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:54.098 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:54.098 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:55.099 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:55.099 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:55.100 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:55.886 D/EGL_emulation( 3712): eglMakeCurrent: 0x70064825e4a0: ver 3 0 (tinfo 0x700648218640)
+01-02 05:40:56.100 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:56.100 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:56.101 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:57.101 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:57.101 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:57.102 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:58.103 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:58.103 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:58.104 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:59.104 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:40:59.105 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:40:59.105 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:41:00.105 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:41:00.105 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:41:00.105 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:41:01.106 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:41:01.106 I/chatty  ( 3712): uid=10117(com.jsolaresc.launcher) identical 3 lines
+01-02 05:41:01.107 E/BluetoothAdapter( 3712): Bluetooth binder is null
+01-02 05:41:01.552 E/BluetoothAdapter( 3712): Bluetooth binder is null
+
