@@ -67,6 +67,7 @@ car_on; sleep 5; phone_on; car_on
 for i in 1 2 3; do
   for k in $(seq 40); do staged && break 2; sleep 2; done
   echo "      intento $i: GitHub contesta $(curl -s -o /dev/null -w '%{http_code}' https://api.github.com/repos/jsolaresc/launcher-b180/releases/latest)" >> "$TXT"
+  echo "      red del emulador: $(adb shell dumpsys connectivity | grep -m1 -A3 'NetworkAgentInfo.*WIFI' | grep -oE 'NOT_METERED|&VALIDATED|lastValidated: [a-z]+|everValidated\{[a-z]+\}' | sort -u | tr '\n' ' '); ping: $(adb shell ping -c1 -W3 api.github.com 2>&1 | grep -oE 'unknown host|[0-9]+% packet loss')" >> "$TXT"
   adb shell svc wifi disable; sleep 3; adb shell svc wifi enable
 done
 check 60 "el celular baja Android Auto de la versión publicada" staged
