@@ -15,10 +15,11 @@ DIR=$(mktemp -d)
 git fetch -q --depth 1 origin "refs/tags/build-$PREV"
 git worktree add -q --detach "$DIR/src" FETCH_HEAD
 # El nombre queda el de la versión anterior; el número, el de la nueva.
-sed -i "s/versionName = \"0.1.\$buildNumber\"/versionName = \"0.1.$PREV\"/" "$DIR/src/app/build.gradle.kts"
-grep -q "versionName = \"0.1.$PREV\"" "$DIR/src/app/build.gradle.kts"
+NAME=$(bash "$(dirname "$0")/nombre.sh" "$PREV")
+sed -i "s/versionName = .*/versionName = \"$NAME\"/" "$DIR/src/app/build.gradle.kts"
+grep -q "versionName = \"$NAME\"" "$DIR/src/app/build.gradle.kts"
 [ -f local.properties ] && cp local.properties "$DIR/src/"
 (cd "$DIR/src" && GITHUB_RUN_NUMBER="$N" gradle :app:assembleRelease --no-daemon -q)
 cp "$DIR/src/app/build/outputs/apk/release/app-release.apk" "$OUT"
 git worktree remove --force "$DIR/src"
-echo "Anterior: 0.1.$PREV con número $N"
+echo "Anterior: $NAME con número $N"

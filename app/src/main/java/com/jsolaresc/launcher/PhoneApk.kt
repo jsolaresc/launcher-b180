@@ -31,6 +31,19 @@ sealed class PhoneApk(private val folder: String, private val pkg: String, priva
 
     companion object {
         fun chunk(ctx: Context, m: JSONObject) = (if (m.getString("k") == "auto") Auto else Launcher).onChunk(ctx, m)
+
+        fun sha(f: File): String {
+            val d = MessageDigest.getInstance("SHA-256")
+            f.inputStream().use { i ->
+                val b = ByteArray(1 shl 16)
+                while (true) {
+                    val n = i.read(b)
+                    if (n < 0) break
+                    d.update(b, 0, n)
+                }
+            }
+            return d.digest().joinToString("") { "%02x".format(it) }
+        }
     }
 
     data class Ready(val code: Int, val name: String, val file: File, val previous: File?, val previousName: String?)
@@ -150,18 +163,5 @@ sealed class PhoneApk(private val folder: String, private val pkg: String, priva
         } catch (e: Exception) {
             null
         }
-    }
-
-    private fun sha(f: File): String {
-        val d = MessageDigest.getInstance("SHA-256")
-        f.inputStream().use { i ->
-            val b = ByteArray(1 shl 16)
-            while (true) {
-                val n = i.read(b)
-                if (n < 0) break
-                d.update(b, 0, n)
-            }
-        }
-        return d.digest().joinToString("") { "%02x".format(it) }
     }
 }

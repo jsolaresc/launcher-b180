@@ -5,7 +5,9 @@ plugins {
 
 // APK aparte, para probar el estéreo con Open Headunit como pantalla principal.
 // No toca el launcher B180: tiene otro nombre de paquete y se instala al lado.
-val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+apply(from = "../version.gradle.kts")
+val buildNumber: Int by extra
+val buildName: String by extra
 
 android {
     namespace = "com.jsolaresc.ohu"
@@ -16,7 +18,7 @@ android {
         minSdk = 21
         targetSdk = 29
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = buildName
     }
 
     signingConfigs {

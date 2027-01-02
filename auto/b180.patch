@@ -40,7 +40,7 @@ index 5cb2838..52bba94 100644
  
  // Robolectric installs Conscrypt's OpenSSL provider, which needs the desktop JNI library. The app
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
-index 759e4de..b6147be 100644
+index 759e4de..1f3cf50 100644
 --- a/app/src/main/AndroidManifest.xml
 +++ b/app/src/main/AndroidManifest.xml
 @@ -4,7 +4,7 @@
@@ -65,7 +65,7 @@ index 759e4de..b6147be 100644
          android:protectionLevel="signature" />
  
      <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
-@@ -179,81 +183,54 @@
+@@ -179,81 +183,55 @@
          </activity>
  
  
@@ -92,7 +92,7 @@ index 759e4de..b6147be 100644
 +        </receiver>
  
 -            <!-- Navigation Role Registration (allows selecting as default nav app) -->
-+        <!-- Lo manda el launcher cuando se conecta el celular. -->
++        <!-- Los manda el launcher: recién prendido y cuando se conecta el celular. -->
 +        <receiver
 +            android:name="com.jsolaresc.auto.PhoneHereReceiver"
 +            android:exported="true"
@@ -103,6 +103,7 @@ index 759e4de..b6147be 100644
 -                <category android:name="android.intent.category.APP_MAPS" />
 -                <category android:name="android.intent.category.APP_NAVIGATION" />
 +                <action android:name="com.jsolaresc.auto.CELULAR" />
++                <action android:name="com.jsolaresc.auto.PREPARAR" />
              </intent-filter>
 +        </receiver>
  

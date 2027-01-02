@@ -266,7 +266,7 @@ adb shell am start -W -n $TEL/.MainActivity; sleep 2
 adb shell input swipe 300 1050 300 100 300; sleep 2
 tap "Buscar actualización"; sleep 15; shot actualizar-celular
 tap "Install"; tap "Update"; tap "Instalar"; tap "Actualizar"
-new() { adb shell dumpsys package $TEL | grep -m1 versionName | grep -q "0.1.$(git tag -l 'build-*' | sed 's/build-//' | sort -n | tail -1)"; }
+new() { adb shell dumpsys package $TEL | grep -m1 versionCode | grep -q "versionCode=$(git tag -l 'build-*' | sed 's/build-//' | sort -n | tail -1) "; }
 check "la app del celular se actualiza" new
 
 adb logcat -d -b crash > "$OUT/prueba-crash.txt"

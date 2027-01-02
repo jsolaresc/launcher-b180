@@ -86,6 +86,13 @@ object Dock {
         ctx.sendBroadcast(Intent("$OWN_AUTO.NOCHE").setPackage(OWN_AUTO).putExtra("noche", night))
     }
 
+    /** Recién prendido: que nuestro Android Auto deje listo el Wi-Fi y espere al celular, sin pantalla. */
+    fun prepareAuto(ctx: Context): Boolean {
+        if (!installed(ctx, OWN_AUTO)) return false
+        ctx.sendBroadcast(Intent("$OWN_AUTO.PREPARAR").setPackage(OWN_AUTO).addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES))
+        return true
+    }
+
     /** Llegó el celular: que nuestro Android Auto lo llame sin abrir la pantalla. */
     fun tellAutoPhone(ctx: Context): Boolean {
         val mac = PhoneLink.address(ctx) ?: return false

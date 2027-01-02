@@ -22,6 +22,8 @@ import java.util.concurrent.Executors
  */
 object SoundWatch {
     private const val EVERY = 3_000L
+    /** Mientras se espera al celular: cada segundo cuenta para que suene y abra Android Auto antes. */
+    private const val EVERY_ARRIVING = 1_000L
     private const val ASK_AFTER = 15_000L
     private const val ALERT_AFTER = 21_000L
     private const val QUIET_BETWEEN = 10 * 60_000L
@@ -32,6 +34,8 @@ object SoundWatch {
     /** Menos que esto sin Bluetooth es un corte (llamar a Android Auto lo corta un momento), no una llegada. */
     private const val AWAY = 45_000L
     private const val SETTLE = 8_000L
+    /** Con los tres perfiles arriba ya no hay con qué chocar. */
+    private const val SETTLE_ALL = 2_000L
 
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
@@ -54,7 +58,10 @@ object SoundWatch {
         val a = ctx.applicationContext
         app = a
         ts = TsCommon(a).also { it.connect() }
-        main.postDelayed(tick, EVERY)
+        main.postDelayed(tick, EVERY_ARRIVING)
+        // Que vaya armando el Wi-Fi mientras engancha el Bluetooth: el aviso de encendido de Android llega
+        // recién a los 3 minutos.
+        if (Dock.prepareAuto(a)) Diag.log("android auto", "se prepara para cuando llegue el celular")
     }
 
     fun stop() {
@@ -75,7 +82,7 @@ object SoundWatch {
                 check(ctx)
             } catch (e: Exception) {
             }
-            main.postDelayed(this, EVERY)
+            main.postDelayed(this, if (told && !btStart.busy) EVERY else EVERY_ARRIVING)
         }
     }
 
@@ -93,7 +100,9 @@ object SoundWatch {
         watchPhone(ctx, now)
         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         val mode = ts?.workMode()
-        val shouldSound = session(ctx)?.playbackState?.state == PlaybackState.STATE_PLAYING &&
+        val session = session(ctx)
+        startBluetooth(now, mode, am, session)
+        val shouldSound = session?.playbackState?.state == PlaybackState.STATE_PLAYING &&
             am.getStreamVolume(AudioManager.STREAM_MUSIC) > 0 && am.mode == AudioManager.MODE_NORMAL &&
             (mode == null || mode == TsCommon.MODE_BT)
         if (!shouldSound) {
@@ -125,6 +134,25 @@ object SoundWatch {
             if (p != null && (!p.optBoolean("playing", true) || p.optInt("vol", 1) == 0)) return
             lastAlert = now
             alert(ctx, silent, p)
+        }
+    }
+
+    private val btStart = BtStart()
+
+    /** Apenas engancha el audio del celular: fuente Bluetooth y Play, sin abrir la pantalla del estéreo. */
+    private fun startBluetooth(now: Long, mode: Int?, am: AudioManager, session: MediaController?) {
+        val playing = session?.playbackState?.state == PlaybackState.STATE_PLAYING
+        when (btStart.step(now, connected(PROFILES[0].first), mode, playing, am.mode != AudioManager.MODE_NORMAL)) {
+            BtStart.Act.SOURCE -> {
+                ts?.enterMode(TsCommon.MODE_BT)
+                Diag.log("sonido", "llegó el celular: fuente Bluetooth")
+            }
+            BtStart.Act.PLAY -> {
+                // Sin acceso a la sesión, la misma tecla Play del frente.
+                if (session != null) session.transportControls.play() else ts?.sendKey(TsCommon.KEY_PLAY)
+                Diag.log("sonido", "llegó el celular: Play")
+            }
+            BtStart.Act.NONE -> {}
         }
     }
 
@@ -200,6 +228,7 @@ object SoundWatch {
     }
 
     private var seenAt = 0L
+    private var allAt = 0L
     private var goneAt = 0L
     private var told = false
 
@@ -207,21 +236,28 @@ object SoundWatch {
     private fun watchPhone(ctx: Context, now: Long) {
         if (!phoneHere()) {
             seenAt = 0
+            allAt = 0
             if (goneAt == 0L) goneAt = now
             if (now - goneAt > AWAY) told = false
             return
         }
         goneAt = 0
         if (seenAt == 0L) seenAt = now
-        if (told || now - seenAt < SETTLE) return
+        if (told || now - seenAt < SETTLE) {
+            if (told || !PROFILES.all { (id, _) -> connected(id) }) return
+            if (allAt == 0L) allAt = now
+            if (now - allAt < SETTLE_ALL) return
+        }
         told = true
         if (Dock.tellAutoPhone(ctx)) Diag.log("android auto", "llegó el celular: se lo llama")
     }
 
+    private fun phoneHere() = PROFILES.any { (id, _) -> connected(id) }
+
     @Suppress("MissingPermission")
-    private fun phoneHere(): Boolean = try {
-        val a = android.bluetooth.BluetoothAdapter.getDefaultAdapter()
-        a != null && PROFILES.any { (id, _) -> a.getProfileConnectionState(id) == android.bluetooth.BluetoothProfile.STATE_CONNECTED }
+    private fun connected(profile: Int): Boolean = try {
+        android.bluetooth.BluetoothAdapter.getDefaultAdapter()?.getProfileConnectionState(profile) ==
+            android.bluetooth.BluetoothProfile.STATE_CONNECTED
     } catch (e: Exception) {
         false
     }

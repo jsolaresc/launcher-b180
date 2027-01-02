@@ -4,7 +4,9 @@ plugins {
 }
 
 // Cada compilación en GitHub suma 1 a la versión, así el estéreo acepta la actualización.
-val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+apply(from = "../version.gradle.kts")
+val buildNumber: Int by extra
+val buildName: String by extra
 
 // Clave gratuita de CARTO para las teselas del mapa (secreto CARTO_KEY en GitHub).
 val cartoKey = (System.getenv("CARTO_KEY") ?: rootProject.file("carto.key").takeIf { it.exists() }?.readText() ?: "").trim()
@@ -19,7 +21,7 @@ android {
         // 29 = Android 10. Evita las restricciones de visibilidad de apps de Android 11+.
         targetSdk = 29
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = buildName
         buildConfigField("String", "CARTO_KEY", "\"$cartoKey\"")
     }
 
