@@ -223,7 +223,7 @@ object PhoneLink {
                     changed()
                 }
             }
-            "route_clear" -> clearRoute()
+            "route_clear" -> clearRoute(m.optString("why").ifEmpty { "lo pidió el celular" })
             "space_get" -> appContext?.let { RemoteSpace.sendSummary(it) }
             "space_delete" -> appContext?.let { ctx ->
                 val arr = m.optJSONArray("ids") ?: return@let
@@ -318,8 +318,9 @@ object PhoneLink {
         changed()
     }
 
-    fun clearRoute() {
+    fun clearRoute(why: String) {
         if (route == null) return
+        Diag.log("celular", "se borra el recorrido: $why")
         route = null
         changed()
     }

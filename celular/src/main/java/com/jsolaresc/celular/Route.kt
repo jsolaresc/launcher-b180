@@ -79,6 +79,8 @@ object Route {
             conn.connectTimeout = 10000
             conn.readTimeout = 15000
             conn.setRequestProperty("User-Agent", "B180-celular (github.com/jsolaresc/launcher-b180)")
+            // Ninguna calle va para ese lado justo ahí: sin el rumbo.
+            if (conn.responseCode == 400 && bearing >= 0) return drive(fromLat, fromLon, toLat, toLon, -1.0, via)
             if (conn.responseCode != 200) return null
             val r = JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).getJSONArray("routes").getJSONObject(0)
             Path(r.getString("geometry"), r.getDouble("duration").toInt())

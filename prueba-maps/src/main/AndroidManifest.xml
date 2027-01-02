@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="Maps de prueba">
+        <receiver android:name=".Aviso" android:exported="true" />
+    </application>
+</manifest>

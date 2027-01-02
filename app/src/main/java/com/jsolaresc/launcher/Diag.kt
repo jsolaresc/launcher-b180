@@ -24,6 +24,8 @@ object Diag {
     fun log(tag: String, msg: String) {
         events.addLast("${fmt.format(RealTime.date())}  [$tag] $msg")
         while (events.size > MAX) events.removeFirst()
+        // En el emulador, para las pruebas.
+        if (BuildConfig.DEBUG) android.util.Log.d("Diag", "[$tag] $msg")
     }
 
     @Synchronized

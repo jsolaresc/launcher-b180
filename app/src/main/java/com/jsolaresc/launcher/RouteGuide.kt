@@ -44,21 +44,28 @@ object RouteGuide {
     fun onNav(info: Nav.Info, icon: Boolean) {
         val s = NavText.parse(info.title, info.text)
         val old = step
-        step = s
         val line = "${s.maneuver} · ${s.street} · flecha ${if (icon) "de Maps" else s.turn?.let { "por el texto" } ?: "no"}"
         if (line != logged) {
             logged = line
             Diag.log("maps", line)
         }
         // Otra indicación, o la misma de nuevo más adelante (dos giros iguales seguidos).
-        if (old == null || old.street != s.street || old.turn != s.turn || (s.meters ?: 0.0) > (old.meters ?: 0.0) + 150) {
+        // Llegando al giro Maps deja de mandar los metros: sigue siendo la misma. "Redirigiendo..." no
+        // dice nada nuevo: la línea queda hasta la próxima indicación.
+        if (s.turn == null && s.meters == null) return
+        val same = old != null && (old.street == s.street || TurnFinder.sameStreet(old.street, s.street)) && old.turn == s.turn
+        step = if (same && s.meters == null) old else s
+        if (!same || (s.meters ?: 0.0) > (old?.meters ?: 0.0) + 150) {
             target = null
             asked = 0
             triedAt = 0
-            PhoneLink.showStep(null)
         }
         check(null)
     }
+
+    /** Maps todavía tiene una indicación más adelante: pasar cerca del destino no es llegar. */
+    @Synchronized
+    fun stillFar(): Boolean = (step?.meters ?: 0.0) > 200 && step?.turn != Turn.ARRIVE
 
     @Synchronized
     fun onNavEnd() {
@@ -118,11 +125,9 @@ object RouteGuide {
             if (step?.street != s.street || step?.turn != s.turn) return
             target = t
             if (agrees) return
-            // Sin destino conocido: al menos, el tramo hasta después del giro.
-            if (route == null) {
-                if (known == null) PhoneLink.showStep(t.path.map { GeoPoint(it[0], it[1]) })
-                return
-            }
+            // Sin recorrido: por ahora, el tramo hasta después del giro. Igual se pide el recorrido
+            // entero, por si el celular sabe el destino y lo que se perdió fue el envío.
+            if (route == null && known == null) PhoneLink.showStep(t.path.map { GeoPoint(it[0], it[1]) })
             val now = SystemClock.elapsedRealtime()
             if (asked >= 2 || (asked > 0 && now - askedAt < 15_000)) return
             asked++
@@ -131,7 +136,7 @@ object RouteGuide {
             val sent = PhoneLink.sendAsync(
                 JSONObject().put("t", "reroute").put("lat", t.exit[0]).put("lon", t.exit[1]).put("bearing", t.exitBearing)
             )
-            if (sent) Diag.log("maps", "la línea no va por ahí: se rehace (giro a ${t.meters.toInt()} m, Maps dice ${meters.toInt()})")
+            if (sent) Diag.log("maps", if (route == null) "sin recorrido: se dibuja hasta el giro y se pide entero" else "la línea no va por ahí: se rehace (giro a ${t.meters.toInt()} m, Maps dice ${meters.toInt()})")
         }
     }
 

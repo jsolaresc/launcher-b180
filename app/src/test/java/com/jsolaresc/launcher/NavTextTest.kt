@@ -22,6 +22,25 @@ class NavTextTest {
         assertNull(NavText.parse("Recalculando…", "").meters)
     }
 
+    /** Como llegan de Maps en el auto (reporte del 29/12/2026): cerca del giro no hay metros. */
+    @Test fun sinMetros() {
+        for ((title, street, turn) in listOf(
+            Triple(" · Gira a la derecha con dirección a Av. del Libertador", "Av. del Libertador", Turn.RIGHT),
+            Triple(" · En la rotonda, continúa derecho para seguir por Mariscal Ramón Castilla", "Mariscal Ramón Castilla", Turn.ROUNDABOUT),
+            Triple(" · Usa cualquier carril para girar a la izquierda hacia Av. Costanera Rafael Obligado.", "Av. Costanera Rafael Obligado", null),
+            Triple(" · Dirígete hacia Av. del Libertador.", "Av. del Libertador", Turn.STRAIGHT)
+        )) {
+            val s = NavText.parse(title, "")
+            assertEquals(street, s.street)
+            assertEquals("", s.distance)
+            assertNull(s.meters)
+            if (turn != null) assertEquals(turn, s.turn)
+        }
+        val s = NavText.parse(" · Redirigiendo...", "")
+        assertEquals("Redirigiendo...", s.street)
+        assertNull(s.turn)
+    }
+
     @Test fun entiendeElGiro() {
         mapOf(
             "Gira a la izquierda" to Turn.LEFT,
