@@ -1,0 +1,8 @@
+OK    al reconectar en pleno viaje no olvida el destino
+OK    el recorrido entero llega al estéreo
+OK    Maps saca y vuelve a poner la indicación: sigue el destino
+OK    y la línea no se borra
+OK    al terminar espera un momento
+OK    y después se va el destino
+OK    y la línea del estéreo
+OK    sin cierres
