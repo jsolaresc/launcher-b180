@@ -1,0 +1,323 @@
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.btmac           = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.vendor.bt.mac       = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.mac                  = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bluetooth.mac   = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property ro.boot.btmacaddr           = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property vendor.bt.bdaddr            = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zj.BTmac            = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zlink.carplay.mac   = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.suding.bt.mac       = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.suding.bluetooth.local.mac = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.bdaddr               = null
+2027-01-02 05:42:14.117 [OPENHU:I] [2] wo.i | BluetoothHelper: == end Bluetooth address source dump ==
+2027-01-02 05:42:14.117 [OPENHU:W] [2] wo.i | BluetoothHelper: no source named this unit's Bluetooth address. Read it under Settings/About/Status, or off the paired phone under the gear beside this device, and enter it under Wireless connection. Without it the phone is not told where to connect hands-free and no setup QR can be drawn.
+2027-01-02 05:42:14.129 [OPENHU:I] [2] AapService.onCreate | AapService: Car mode untouched (service start)
+2027-01-02 05:42:14.140 [OPENHU:I] [2] AapService.onCreate | Registered runtime MEDIA_BUTTON receiver
+2027-01-02 05:42:14.141 [OPENHU:I] [2] AapService.onCreate | Registered dynamic WiFi Auto-start receiver
+2027-01-02 05:42:14.142 [OPENHU:I] [2] AapService.onCreate | Registered wake detection receiver (33 actions)
+2027-01-02 05:42:14.142 [OPENHU:I] [2] AapService.onCreate | Registered Bluetooth auto-disconnect receiver
+2027-01-02 05:42:14.146 [OPENHU:I] [2] zh2.w | CarKeyReceiver: Listening for BYD panel keys on APP_REV_DATA (com.byd.multimediaservice not found)
+2027-01-02 05:42:14.154 [OPENHU:I] [2] zh2.v | DeviceHack: tengshi_mainui.audio_handback started
+2027-01-02 05:42:14.157 [OPENHU:I] [2] t23.f | WifiLauncher: Initializing WiFi Mode: NATIVE
+2027-01-02 05:42:14.168 [OPENHU:E] [2] p23.<init> | WifiDirectManager: Device does NOT report FEATURE_WIFI_DIRECT!
+2027-01-02 05:42:14.168 [OPENHU:I] [162] d4.invokeSuspend | AapService: Mode requires WiFi Direct — ensuring hotspot is disabled first...
+2027-01-02 05:42:14.395 [OPENHU:I] [2] f33.b | WirelessServer: binding port 5288...
+2027-01-02 05:42:14.395 [OPENHU:I] [162] a21.j | HotspotManager: Setting hotspot enabled=false (API 27, canWriteSettings=false)
+2027-01-02 05:42:14.395 [OPENHU:W] [162] zh2.A | HotspotManager: Cannot turn off the hotspot without the "Modify system settings" permission (WRITE_SETTINGS). Grant it in the setup wizard or Settings > Permissions.
+2027-01-02 05:42:14.396 [OPENHU:I] [161] l53.invokeSuspend | Wireless Server listening on port 5288
+2027-01-02 05:42:14.396 [OPENHU:I] [161] xy0.a | Interface: wlan0, IP: 192.168.232.2
+2027-01-02 05:42:14.396 [OPENHU:I] [161] xy0.a | Interface: radio0, IP: 192.168.200.2
+2027-01-02 05:42:14.413 [OPENHU:I] [2] c33.k | StationStandDown: asked this unit to leave its WiFi network so the group can have the radio to itself (mode=ALWAYS, station on 2447MHz, 5GHz=false, group asking for AUTO, disableNetwork returned false). It is rejoined when the wireless stack stops.
+2027-01-02 05:42:14.413 [OPENHU:I] [2] p23.l | WifiDirectManager: a Native AA group create is claimed (waiting for this unit to leave its own network); a refresh in the next 15s waits for it.
+2027-01-02 05:42:14.414 [OPENHU:I] [2] zh2.t | NativeAA: waking a phone over a hands-free link it holds is not yet measured on this unit, so the first one is the measurement.
+2027-01-02 05:42:14.414 [OPENHU:E] [2] dp1.Q0 | NativeAA: Bluetooth adapter not available or disabled
+2027-01-02 05:42:14.415 [OPENHU:I] [2] AapService.onCreate | NetworkMonitor: Registered network change listener
+2027-01-02 05:42:14.419 [OPENHU:I] [170] m3.onAvailable | NetworkMonitor: Network available: 101
+2027-01-02 05:42:14.419 [OPENHU:I] [2] AapService.n | Boot WakeLock acquired (10min timeout)
+2027-01-02 05:42:14.421 [OPENHU:I] [2] AapService.n | Battery optimization exempt: false
+2027-01-02 05:42:14.421 [OPENHU:I] [2] AapService.onStartCommand | Boot auto-start: waiting in the background, the screen opens when a phone connects
+2027-01-02 05:42:14.426 [OPENHU:I] [170] m3.onAvailable | NetworkMonitor: Network available: 100
+2027-01-02 05:42:14.439 [OPENHU:I] [162] v63.invokeSuspend | WppTcpServer: listening for Android Auto on TCP 5299
+2027-01-02 05:42:14.443 [OPENHU:W] [170] m3.onLost | NetworkMonitor: Network lost: 101
+2027-01-02 05:42:14.514 [OPENHU:I] [2] c33.m | WifiLauncherNative: creating the group 100ms after the stand-down (still joined=false).
+2027-01-02 05:42:14.515 [OPENHU:W] [2] p23.r | WifiDirectManager: manager (null) or channel (null) is null. Attempting re-init...
+2027-01-02 05:42:14.516 [OPENHU:E] [2] p23.r | WifiDirectManager: Re-init failed. Cannot start Quiet Host.
+2027-01-02 05:42:14.516 [OPENHU:I] [2] zh2.u | WifiDirectManager: the claimed create window is released (the P2P manager could not be re-initialised).
+2027-01-02 05:42:15.918 [OPENHU:I] [2] oj2.run | StationStandDown: this unit has left its WiFi network (config=enabled).
+2027-01-02 05:42:17.479 [OPENHU:I] [170] m3.onAvailable | NetworkMonitor: Network available: 102
+2027-01-02 05:42:17.490 [OPENHU:I] [170] pj2.d | StationStandDown: the platform rejoined this unit's WiFi network 3s into the stand-down (config=current, WifiLock not held); leaving it again (re-assertion 1/3, disableNetwork returned false).
+2027-01-02 05:42:17.503 [OPENHU:W] [170] m3.onLost | NetworkMonitor: Network lost: 102
+2027-01-02 05:42:18.992 [OPENHU:I] [2] oj2.run | StationStandDown: this unit has left its WiFi network again (config=enabled).
+2027-01-02 05:42:20.708 [OPENHU:I] [2] PhoneHereReceiver.onReceive | Conectar: recién prendido, se prepara el Wi-Fi
+2027-01-02 05:42:20.708 [OPENHU:I] [2] BootCompleteReceiver.onReceive | Boot auto-start: received action=android.intent.action.QUICKBOOT_POWERON
+2027-01-02 05:42:20.708 [OPENHU:I] [2] BootCompleteReceiver.onReceive | Boot auto-start: starting AapService with BOOT_START (trigger=android.intent.action.QUICKBOOT_POWERON, boot-start #3 since the last healthy run)
+2027-01-02 05:42:20.718 [OPENHU:I] [2] AapService.onCreate | AapService creating...
+2027-01-02 05:42:20.727 [OPENHU:I] [2] wo.i | BluetoothHelper: == Bluetooth address source dump ==
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   adapter.address                      = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   getAddress() reflection              = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   Settings.Secure bluetooth_address    = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bt.mac          = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.btmac           = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.vendor.bt.mac       = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.mac                  = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bluetooth.mac   = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property ro.boot.btmacaddr           = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property vendor.bt.bdaddr            = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zj.BTmac            = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zlink.carplay.mac   = null
+2027-01-02 05:42:20.727 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.suding.bt.mac       = null
+2027-01-02 05:42:20.728 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.suding.bluetooth.local.mac = null
+2027-01-02 05:42:20.728 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.bdaddr               = null
+2027-01-02 05:42:20.728 [OPENHU:I] [2] wo.i | BluetoothHelper: == end Bluetooth address source dump ==
+2027-01-02 05:42:20.728 [OPENHU:W] [2] wo.i | BluetoothHelper: no source named this unit's Bluetooth address. Read it under Settings/About/Status, or off the paired phone under the gear beside this device, and enter it under Wireless connection. Without it the phone is not told where to connect hands-free and no setup QR can be drawn.
+2027-01-02 05:42:20.742 [OPENHU:W] [2] pj2.f | StationStandDown: the platform refused to re-enable this unit's WiFi network. It may have to be reconnected by hand.
+2027-01-02 05:42:20.748 [OPENHU:I] [2] AapService.onCreate | AapService: Car mode untouched (service start)
+2027-01-02 05:42:20.756 [OPENHU:I] [2] AapService.onCreate | Registered runtime MEDIA_BUTTON receiver
+2027-01-02 05:42:20.756 [OPENHU:I] [2] AapService.onCreate | Registered dynamic WiFi Auto-start receiver
+2027-01-02 05:42:20.756 [OPENHU:I] [2] AapService.onCreate | Registered wake detection receiver (33 actions)
+2027-01-02 05:42:20.756 [OPENHU:I] [2] AapService.onCreate | Registered Bluetooth auto-disconnect receiver
+2027-01-02 05:42:20.757 [OPENHU:I] [2] zh2.w | CarKeyReceiver: Listening for BYD panel keys on APP_REV_DATA (com.byd.multimediaservice not found)
+2027-01-02 05:42:20.759 [OPENHU:I] [2] zh2.v | DeviceHack: tengshi_mainui.audio_handback started
+2027-01-02 05:42:20.759 [OPENHU:W] [2] AapService.onCreate | AapService: 3 boot-started runs in a row ended before 30s. Pausing wireless bring-up — on some head units the WiFi stack takes the whole system down when a phone joins, and auto-start then repeats it forever.
+2027-01-02 05:42:20.760 [OPENHU:W] [2] AapService.onCreate | AapService: Wireless bring-up paused by the boot-loop guard. USB and the rest of the app are unaffected.
+2027-01-02 05:42:20.762 [OPENHU:I] [173] m3.onAvailable | NetworkMonitor: Network available: 100
+2027-01-02 05:42:20.763 [OPENHU:I] [173] m3.onAvailable | NetworkMonitor: Network available: 103
+2027-01-02 05:42:20.765 [OPENHU:I] [2] AapService.onCreate | NetworkMonitor: Registered network change listener
+2027-01-02 05:42:20.773 [OPENHU:I] [2] AapService.n | Boot WakeLock acquired (10min timeout)
+2027-01-02 05:42:20.773 [OPENHU:I] [2] AapService.n | Battery optimization exempt: false
+2027-01-02 05:42:20.773 [OPENHU:I] [2] AapService.onStartCommand | Boot auto-start: waiting in the background, the screen opens when a phone connects
+2027-01-02 05:42:22.522 [OPENHU:I] [2] BootCompleteReceiver.onReceive | Boot auto-start: received action=android.intent.action.BOOT_COMPLETED
+2027-01-02 05:42:22.522 [OPENHU:I] [2] BootCompleteReceiver.onReceive | Boot auto-start: starting AapService with BOOT_START (trigger=android.intent.action.BOOT_COMPLETED, boot-start #3 since the last healthy run, strike already counted this boot)
+2027-01-02 05:42:22.524 [OPENHU:I] [2] AapService.onStartCommand | Boot auto-start: waiting in the background, the screen opens when a phone connects
+2027-01-02 05:42:28.552 [OPENHU:I] [2] r1.run | Conectar: llegó el celular, se lo llama sin abrir la pantalla
+2027-01-02 05:42:28.555 [OPENHU:I] [2] AapService.onStartCommand | AapService: Received manual Native-AA poke request for 02:00:00:00:00:01
+2027-01-02 05:42:28.555 [OPENHU:I] [2] AapService.onStartCommand | AapService: Initializing Native AA mode before poke...
+2027-01-02 05:42:28.556 [OPENHU:W] [2] t23.f | AapService: Wireless bring-up requested, but it is paused by the boot-loop guard. Open the app to re-enable it.
+2027-01-02 05:42:42.526 [OPENHU:I] [2] s11.s | HomeUiHelper: widening the bar's tiles from 72px to 80px so their labels keep whole words
+2027-01-02 05:42:42.548 [OPENHU:I] [194] zh2.w | CarPlayNative: no MFi candidate (absent)
+2027-01-02 05:42:42.555 [OPENHU:I] [2] wo.i | BluetoothHelper: == Bluetooth address source dump ==
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   adapter.address                      = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   getAddress() reflection              = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   Settings.Secure bluetooth_address    = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bt.mac          = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.btmac           = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.vendor.bt.mac       = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.mac                  = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bluetooth.mac   = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property ro.boot.btmacaddr           = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property vendor.bt.bdaddr            = null
+2027-01-02 05:42:42.555 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zj.BTmac            = null
+2027-01-02 05:42:42.556 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zlink.carplay.mac   = null
+2027-01-02 05:42:42.556 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.suding.bt.mac       = null
+2027-01-02 05:42:42.556 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.suding.bluetooth.local.mac = null
+2027-01-02 05:42:42.556 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.bdaddr               = null
+2027-01-02 05:42:42.556 [OPENHU:I] [2] wo.i | BluetoothHelper: == end Bluetooth address source dump ==
+2027-01-02 05:42:42.556 [OPENHU:W] [2] wo.i | BluetoothHelper: no source named this unit's Bluetooth address. Read it under Settings/About/Status, or off the paired phone under the gear beside this device, and enter it under Wireless connection. Without it the phone is not told where to connect hands-free and no setup QR can be drawn.
+2027-01-02 05:42:42.687 [OPENHU:I] [2] 1.invokeSuspend | CarPlayNative: signer none
+2027-01-02 05:42:51.655 [OPENHU:I] [2] AapService.onCreate | AapService creating...
+2027-01-02 05:42:51.661 [OPENHU:I] [2] wo.i | BluetoothHelper: == Bluetooth address source dump ==
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   adapter.address                      = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   getAddress() reflection              = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   Settings.Secure bluetooth_address    = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bt.mac          = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.btmac           = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.vendor.bt.mac       = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.mac                  = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.sys.bluetooth.mac   = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property ro.boot.btmacaddr           = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property vendor.bt.bdaddr            = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zj.BTmac            = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.zlink.carplay.mac   = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property persist.suding.bt.mac       = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.suding.bluetooth.local.mac = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] zh2.v | BluetoothHelper:   property sys.bt.bdaddr               = null
+2027-01-02 05:42:51.661 [OPENHU:I] [2] wo.i | BluetoothHelper: == end Bluetooth address source dump ==
+2027-01-02 05:42:51.661 [OPENHU:W] [2] wo.i | BluetoothHelper: no source named this unit's Bluetooth address. Read it under Settings/About/Status, or off the paired phone under the gear beside this device, and enter it under Wireless connection. Without it the phone is not told where to connect hands-free and no setup QR can be drawn.
+2027-01-02 05:42:51.668 [OPENHU:I] [2] AapService.onCreate | AapService: Car mode untouched (service start)
+2027-01-02 05:42:51.680 [OPENHU:I] [2] AapService.onCreate | Registered runtime MEDIA_BUTTON receiver
+2027-01-02 05:42:51.681 [OPENHU:I] [2] AapService.onCreate | Registered dynamic WiFi Auto-start receiver
+2027-01-02 05:42:51.681 [OPENHU:I] [2] AapService.onCreate | Registered wake detection receiver (33 actions)
+2027-01-02 05:42:51.682 [OPENHU:I] [2] AapService.onCreate | Registered Bluetooth auto-disconnect receiver
+2027-01-02 05:42:51.682 [OPENHU:I] [2] zh2.w | CarKeyReceiver: Listening for BYD panel keys on APP_REV_DATA (com.byd.multimediaservice not found)
+2027-01-02 05:42:51.686 [OPENHU:I] [2] zh2.v | DeviceHack: tengshi_mainui.audio_handback started
+2027-01-02 05:42:51.686 [OPENHU:W] [2] AapService.onCreate | AapService: Wireless is still paused from an earlier boot loop. Open the app to re-enable it.
+2027-01-02 05:42:51.689 [OPENHU:W] [2] AapService.onCreate | AapService: Wireless bring-up paused by the boot-loop guard. USB and the rest of the app are unaffected.
+2027-01-02 05:42:51.692 [OPENHU:I] [2] AapService.onCreate | NetworkMonitor: Registered network change listener
+2027-01-02 05:42:51.693 [OPENHU:I] [209] m3.onAvailable | NetworkMonitor: Network available: 103
+2027-01-02 05:42:51.693 [OPENHU:I] [209] m3.onAvailable | NetworkMonitor: Network available: 100
+2027-01-02 05:42:51.696 [OPENHU:I] [2] AapService.onStartCommand | AapService: Received manual Native-AA poke request for 00:00:00:00:00:01
+2027-01-02 05:42:51.696 [OPENHU:I] [2] AapService.onStartCommand | AapService: Initializing Native AA mode before poke...
+2027-01-02 05:42:51.696 [OPENHU:W] [2] t23.f | AapService: Wireless bring-up requested, but it is paused by the boot-loop guard. Open the app to re-enable it.
+01-02 05:43:03.765  3851  3851 W zygote64: Unexpected CPU variant for X86 using defaults: x86_64
+01-02 05:43:03.783  3851  3851 I MultiDex: VM with version 2.1.0 has multidex support
+01-02 05:43:03.783  3851  3851 I MultiDex: Installing application
+01-02 05:43:03.783  3851  3851 I MultiDex: VM has multidex support, MultiDex support library is disabled.
+01-02 05:43:03.785  3851  3851 I zygote64: Rejecting re-init on previously-failed class java.lang.Class<m13>: java.lang.NoClassDefFoundError: Failed resolution of: Landroid/net/wifi/p2p/WifiP2pManager$DeviceInfoListener;
+01-02 05:43:03.785  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.785  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.785  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.785  3851  3851 I zygote64: Caused by: java.lang.ClassNotFoundException: Didn't find class "android.net.wifi.p2p.WifiP2pManager$DeviceInfoListener" on path: DexPathList[[zip file "/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk"],nativeLibraryDirectories=[/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/lib/x86_64, /data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk!/lib/x86_64, /system/lib64, /vendor/lib64]]
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:125)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+01-02 05:43:03.785  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.785  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.785  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.785  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.785  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.785  3851  3851 I zygote64: 
+01-02 05:43:03.786  3851  3851 I zygote64: Rejecting re-init on previously-failed class java.lang.Class<m13>: java.lang.NoClassDefFoundError: Failed resolution of: Landroid/net/wifi/p2p/WifiP2pManager$DeviceInfoListener;
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.786  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.786  3851  3851 I zygote64: Caused by: java.lang.ClassNotFoundException: Didn't find class "android.net.wifi.p2p.WifiP2pManager$DeviceInfoListener" on path: DexPathList[[zip file "/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk"],nativeLibraryDirectories=[/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/lib/x86_64, /data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk!/lib/x86_64, /system/lib64, /vendor/lib64]]
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:125)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.786  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.786  3851  3851 I zygote64: 
+01-02 05:43:03.786  3851  3851 I zygote64: Rejecting re-init on previously-failed class java.lang.Class<m13>: java.lang.NoClassDefFoundError: Failed resolution of: Landroid/net/wifi/p2p/WifiP2pManager$DeviceInfoListener;
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.786  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.786  3851  3851 I zygote64: Caused by: java.lang.ClassNotFoundException: Didn't find class "android.net.wifi.p2p.WifiP2pManager$DeviceInfoListener" on path: DexPathList[[zip file "/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk"],nativeLibraryDirectories=[/data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/lib/x86_64, /data/app/com.jsolaresc.auto-2zLh20VbDW7BNepsQ0O4AQ==/base.apk!/lib/x86_64, /system/lib64, /vendor/lib64]]
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class dalvik.system.BaseDexClassLoader.findClass(java.lang.String) (BaseDexClassLoader.java:125)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String, boolean) (ClassLoader.java:379)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Class java.lang.ClassLoader.loadClass(java.lang.String) (ClassLoader.java:312)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean ps.f() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object mi1.g(java.lang.Class, java.util.HashSet) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:7)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void mi1.f(android.os.Bundle) (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:86)
+01-02 05:43:03.786  3851  3851 I zygote64:   at boolean androidx.startup.InitializationProvider.onCreate() (r8-map-id-925a361a6cc70b0b1fe9231a9765ab19a7ed84360edc745206f717dc40cf6442:53)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo, boolean) (ContentProvider.java:1917)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.content.ContentProvider.attachInfo(android.content.Context, android.content.pm.ProviderInfo) (ContentProvider.java:1892)
+01-02 05:43:03.786  3851  3851 I zygote64:   at android.app.ContentProviderHolder android.app.ActivityThread.installProvider(android.content.Context, android.app.ContentProviderHolder, android.content.pm.ProviderInfo, boolean, boolean, boolean) (ActivityThread.java:6239)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.installContentProviders(android.content.Context, java.util.List) (ActivityThread.java:5805)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.handleBindApplication(android.app.ActivityThread$AppBindData) (ActivityThread.java:5722)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.-wrap1(android.app.ActivityThread, android.app.ActivityThread$AppBindData) (ActivityThread.java:-1)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread$H.handleMessage(android.os.Message) (ActivityThread.java:1656)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Handler.dispatchMessage(android.os.Message) (Handler.java:106)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.os.Looper.loop() (Looper.java:164)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void android.app.ActivityThread.main(java.lang.String[]) (ActivityThread.java:6494)
+01-02 05:43:03.786  3851  3851 I zygote64:   at java.lang.Object java.lang.reflect.Method.invoke(java.lang.Object, java.lang.Object[]) (Method.java:-2)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run() (RuntimeInit.java:438)
+01-02 05:43:03.786  3851  3851 I zygote64:   at void com.android.internal.os.ZygoteInit.main(java.lang.String[]) (ZygoteInit.java:807)
+01-02 05:43:03.786  3851  3851 I zygote64: 
+01-02 05:43:03.790  3851  3851 D ShizukuProvider: Initialize Sui: false
+01-02 05:43:03.826  3851  3851 E BluetoothAdapter: Bluetooth binder is null
+01-02 05:43:03.828  3851  3879 D OpenGLRenderer: HWUI GL Pipeline
+01-02 05:43:03.833  3851  3879 D         : HostConnection::get() New Host Connection established 0x7d136e439420, tid 3879
+01-02 05:43:03.835  3851  3879 I zygote64: android::hardware::configstore::V1_0::ISurfaceFlingerConfigs::hasWideColorDisplay retrieved: 0
+01-02 05:43:03.835  3851  3879 I OpenGLRenderer: Initialized EGL, version 1.4
+01-02 05:43:03.835  3851  3879 D OpenGLRenderer: Swap behavior 1
+01-02 05:43:03.836  3851  3879 D EGL_emulation: eglCreateContext: 0x7d136e4a5f00: maj 3 min 0 rcv 3
+01-02 05:43:03.836  3851  3879 D EGL_emulation: eglMakeCurrent: 0x7d136e4a5f00: ver 3 0 (tinfo 0x7d136e40dda0)
+01-02 05:43:03.847  3851  3879 D EGL_emulation: eglMakeCurrent: 0x7d136e4a5f00: ver 3 0 (tinfo 0x7d136e40dda0)
+01-02 05:43:08.790  3851  3851 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+01-02 05:43:08.819  3851  3856 I zygote64: Do partial code cache collection, code=22KB, data=23KB
+01-02 05:43:08.819  3851  3856 I zygote64: After code cache collection, code=22KB, data=23KB
+01-02 05:43:08.819  3851  3856 I zygote64: Increasing code cache capacity to 128KB
+01-02 05:43:08.835  3851  3851 I zygote64: Deoptimizing boolean r61.b(java.lang.Object, java.lang.Object) due to JIT inline cache
+01-02 05:43:08.844  3851  3856 I zygote64: Do partial code cache collection, code=55KB, data=49KB
+01-02 05:43:08.844  3851  3856 I zygote64: After code cache collection, code=55KB, data=48KB
+01-02 05:43:08.844  3851  3856 I zygote64: Increasing code cache capacity to 256KB
+01-02 05:43:08.865  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:38): avc: denied { read } for name="/" dev="tmpfs" ino=5203 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=dir permissive=0
+01-02 05:43:08.896  3851  3851 I VideoCapabilities: Unsupported profile 4 for video/mp4v-es
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.LinearLayout{d94339c V.ED..... ......ID 0,0-80,438 #7f09019f app:id/home_bar_tiles} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.LinearLayout{67bb1a5 VFE...CL. ......ID 0,0-80,72 #7f090476 app:id/wifi_button} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by androidx.appcompat.widget.AppCompatImageView{d69197a V.ED..... ......ID 27,10-52,35} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by com.andrerinas.openheadunit.view.WordFitTextView{9df352b V.ED..... ......ID 19,44-60,62} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.LinearLayout{7eed88 VFE...C.. ......ID 0,90-80,162 #7f0903d1 app:id/settings_button} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by androidx.appcompat.widget.AppCompatImageView{19ac321 V.ED..... ......ID 27,11-52,36} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by com.andrerinas.openheadunit.view.WordFitTextView{2df5346 V.ED..... ......ID 1,45-79,60} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.LinearLayout{299f907 V.ED..... ......ID 18,18-134,582 #7f0901a4 app:id/home_driver_bar} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.LinearLayout{7d95a34 VFE...C.. ......ID 18,474-98,546 #7f090164 app:id/exit_button} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by androidx.appcompat.widget.AppCompatImageView{93f705d V.ED..... ......ID 27,10-52,35} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by com.andrerinas.openheadunit.view.WordFitTextView{92d5dd2 V.ED..... ......ID 22,44-57,62} during layout: running second layout pass
+01-02 05:43:08.915  3851  3851 W View    : requestLayout() improperly called by android.widget.ScrollView{d531ea3 VFED.V... ......ID 18,18-98,456 #7f09019e app:id/home_bar_scroll} during layout: running second layout pass
+01-02 05:43:08.925  3851  3879 D EGL_emulation: eglMakeCurrent: 0x7d136e4a5f00: ver 3 0 (tinfo 0x7d136e40dda0)
+01-02 05:43:08.930  3851  3879 D EGL_emulation: eglMakeCurrent: 0x7d136e4a5f00: ver 3 0 (tinfo 0x7d136e40dda0)
+01-02 05:43:08.949  3851  3856 I zygote64: Do full code cache collection, code=124KB, data=103KB
+01-02 05:43:08.949  3851  3856 I zygote64: After code cache collection, code=81KB, data=54KB
+01-02 05:43:09.188  3851  3851 I zygote64: Deoptimizing boolean if2.d(android.graphics.RectF) due to JIT inline cache
+01-02 05:43:09.203  3851  3851 E BluetoothAdapter: Bluetooth binder is null
+01-02 05:43:09.203  3851  3851 E libc    : Access denied finding property "ro.boot.btmacaddr"
+01-02 05:43:09.203  3851  3851 E libc    : Access denied finding property "ro.boot.btmacaddr"
+01-02 05:43:09.195  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:39): avc: denied { read } for name="u:object_r:bluetooth_prop:s0" dev="tmpfs" ino=5274 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:bluetooth_prop:s0 tclass=file permissive=0
+01-02 05:43:09.195  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:40): avc: denied { read } for name="u:object_r:bluetooth_prop:s0" dev="tmpfs" ino=5274 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:bluetooth_prop:s0 tclass=file permissive=0
+01-02 05:43:09.235  3851  3851 W SystemServiceRegistry: No service published for: wifip2p
+01-02 05:43:09.235  3851  3873 I zygote64: Deoptimizing java.lang.String sg.g(java.lang.String, java.lang.Object[]) due to JIT inline cache
+01-02 05:43:09.445  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:42): avc: denied { read } for name="/" dev="tmpfs" ino=5203 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=dir permissive=0
+01-02 05:43:09.445  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:43): avc: denied { read } for name="/" dev="tmpfs" ino=5203 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=dir permissive=0
+01-02 05:43:09.465  3851  3851 W .jsolaresc.auto: type=1400 audit(0.0:44): avc: denied { read } for name="/" dev="tmpfs" ino=5203 scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:device:s0 tclass=dir permissive=0
+01-02 05:43:09.560  3851  3851 W SystemServiceRegistry: No service published for: wifip2p
+01-02 05:43:09.741  3851  3911 D ProfileInstaller: Skipping profile installation for com.jsolaresc.auto

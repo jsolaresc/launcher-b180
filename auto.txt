@@ -1,0 +1,63 @@
+OK    instala el launcher
+OK    instala el Open Headunit oficial
+OK    instala el nuestro al lado del oficial
+OK    el launcher queda habilitado para avisar día o noche
+OK    el botón del launcher abre el nuestro, no el oficial
+OK    ajuste de fábrica: name="wifi-connection-mode" value="3"
+OK    ajuste de fábrica: tengshi_mainui
+OK    ajuste de fábrica: Mercedes B180
+OK    ajuste de fábrica: name="video-codec">H.264
+OK    ajuste de fábrica: name="resolutionId" value="1"
+OK    ajuste de fábrica: name="auto-start-on-boot" value="true"
+OK    ajuste de fábrica: name="enable-audio-sink" value="false"
+OK    ajuste de fábrica: b180-preset
+OK    al prender arranca y espera al celular
+OK    al prender no tapa el launcher
+OK    recién prendido, el launcher lo prepara
+OK    prepararlo no tapa el launcher
+OK    llega el celular y lo llama solo
+OK    llamarlo no tapa el launcher
+OK    sin inicio solo, para la prueba
+OK    al actualizar queda con inicio solo
+OK    pasa a día
+OK    vuelve a noche
+OK    se abren los Ajustes
+OK    al cerrar Ajustes vuelve a la conexión
+OK    el servicio queda corriendo
+total 44
+drwxrwx--x 2 u0_a61 sdcard_rw 4096 2027-01-02 05:42 .
+drwxrwx--x 3 u0_a61 sdcard_rw 4096 2027-01-02 05:41 ..
+-rw-rw---- 1 u0_a61 sdcard_rw 5930 2027-01-02 05:42 OHU_Log_N000001_20270102_054149_039.txt
+-rw-rw---- 1 u0_a61 sdcard_rw 7252 2027-01-02 05:42 OHU_Log_N000002_20270102_054214_076.txt
+-rw-rw---- 1 u0_a61 sdcard_rw 5841 2027-01-02 05:42 OHU_Log_N000003_20270102_054220_698.txt
+-rw-rw---- 1 u0_a61 sdcard_rw 2503 2027-01-02 05:42 OHU_Log_N000004_20270102_054239_364.txt
+-rw-rw---- 1 u0_a61 sdcard_rw 4098 2027-01-02 05:42 OHU_Log_N000005_20270102_054249_699.txt
+OK    deja registro para el reporte
+      OHU_Log_N000051_20270102_054303_808.txt
+OK    con el reloj atrasado el registro nuevo queda último
+OK    sin asistente de bienvenida
+OK    sin cierres inesperados
+OK    el celular baja Android Auto de la versión publicada
+{"t":"auto_offer","v":111,"name":"0.1.111","files":[{"k":"auto","size":14154081,"sha":"7f73e7d05704c26694da4634bc3b659de715a3578f05cdd1b77e623b30cc0243"}]}
+OK    empieza a pasar al estéreo, después del launcher
+OK    se corta en 2056192 bytes
+OK    al volver no empieza de cero
+OK    llega completo
+      11606369 bytes en 143 s
+OK    pasa el del emulador
+OK    el estéreo ofrece instalar Android Auto
+OK    queda instalado
+OK    el celular sabe que ya está
+OK    se borra la copia del estéreo
+OK    no lo vuelve a pasar
+OK    el botón del estéreo ofrece Android Auto
+text="Android Auto"
+text="Do you want to install an update to this existing application? Your existing data will not be lost."
+text="CANCEL"
+text="INSTALL"
+OK    y después sigue con el launcher
+text="Launcher B180"
+text="Do you want to install an update to this existing application? Your existing data will not be lost."
+text="CANCEL"
+text="INSTALL"
+OK    el pase, sin cierres inesperados
