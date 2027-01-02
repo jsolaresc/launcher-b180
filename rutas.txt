@@ -1,0 +1,23 @@
+OK   baja y abre el mapa de calles
+OK   pone las cuatro calles
+OK   entiende sin acentos
+OK   calcula los km
+parada: 620 781
+OK   arrastrar una parada
+medio: 425 767
+OK   arrastrar la línea agrega un punto
+OK   tocar una calle la agrega
+OK   pregunta cuál San Martín
+OK   pasa a guardar
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <string name="mine">[{&quot;name&quot;:&quot;Obelisco&quot;,&quot;lat&quot;:-34.60374,&quot;lon&quot;:-58.38157},{&quot;name&quot;:&quot;Parque Centenario&quot;,&quot;lat&quot;:-34.6064,&quot;lon&quot;:-58.4357,&quot;routes&quot;:[{&quot;name&quot;:&quot;Desde Obelisco&quot;,&quot;via&quot;:[[-34.604106,-58.388646],[-34.603757,-58.392352],[-34.598647,-58.403421],[-34.598681,-58.428584]],&quot;from&quot;:[-34.60374,-58.38157]}]}]</string>
+    <string name="base">[{&quot;name&quot;:&quot;Obelisco&quot;,&quot;lat&quot;:-34.60374,&quot;lon&quot;:-58.38157},{&quot;name&quot;:&quot;Parque Centenario&quot;,&quot;lat&quot;:-34.60640,&quot;lon&quot;:-58.43570}]</string>
+</map>
+OK   queda guardada con su salida
+OK   entre 4 y 9 puntos (4)
+OK   vuelve a abrir con sus puntos
+        TOTAL   142926   131256     3424        6   124743    96862    27880
+           Java Heap:    42188
+               TOTAL:   142926       TOTAL SWAP PSS:        6
+OK   sin cierres inesperados
