@@ -224,6 +224,8 @@
     <string name="update_none">Tenés la última versión (%1$s).</string>
     <string name="update_downloading">Bajando la versión %1$s… %2$d%%</string>
     <string name="update_installing">Instalando la versión %1$s.\n\nSi Android pregunta, tocá «Instalar». El launcher se va a cerrar unos segundos y vuelve a abrirse solo con la versión nueva.</string>
+    <string name="update_auto_downloading">Bajando Android Auto… %1$d%%</string>
+    <string name="update_auto_installing">Instalando Android Auto.\n\nSi Android pregunta, tocá «Instalar». Después sigue el launcher.</string>
     <string name="update_failed">No se pudo actualizar: %1$s</string>
     <string name="report_make">Generar reporte</string>
     <string name="report_done">Reporte guardado en: %1$s</string>
@@ -333,7 +335,7 @@
     <string name="style_analog">Analógico</string>
     <string name="dest_temp">Destino %1$d°</string>
     <string name="gps_phone">GPS del celular</string>
-    <string name="update_title">Actualizar el launcher</string>
+    <string name="update_title">Actualizar las apps</string>
     <string name="update_done">Launcher actualizado a la versión %1$s</string>
     <string name="route_sync">Buscar el viaje en curso</string>
     <string name="route_syncing">Buscando el viaje en el celular…</string>

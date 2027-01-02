@@ -7,7 +7,9 @@ plugins {
 // Misma clave de CARTO que el launcher (secreto CARTO_KEY), para el mapa chico.
 val cartoKey = (System.getenv("CARTO_KEY") ?: rootProject.file("carto.key").takeIf { it.exists() }?.readText() ?: "").trim()
 
-val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+apply(from = "../version.gradle.kts")
+val buildNumber: Int by extra
+val buildName: String by extra
 
 android {
     namespace = "com.jsolaresc.celular"
@@ -19,7 +21,7 @@ android {
         minSdk = 28
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = buildName
         buildConfigField("String", "CARTO_KEY", "\"$cartoKey\"")
     }
 

@@ -323,9 +323,9 @@ class MainActivity : Activity() {
         group(R.id.more_rows)
         val staged = Updates.staged(this)
         val detail = Updates.status ?: Updates.toStereo ?: listOfNotNull(
-            if (Updates.available(this)) "Hay una nueva: 0.1.${Updates.latest(this)}" else "Instalada: ${BuildConfig.VERSION_NAME}",
+            if (Updates.available(this)) "Hay una nueva: ${versionName(Updates.latest(this))}" else "Instalada: ${BuildConfig.VERSION_NAME}",
             when {
-                staged != null -> "la 0.1.$staged del estéreo se pasa al conectar"
+                staged != null -> "la ${versionName(staged)} del estéreo se pasa al conectar"
                 Updates.stagedAuto(this) != null -> "Android Auto se pasa al conectar"
                 else -> null
             }

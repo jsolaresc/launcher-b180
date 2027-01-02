@@ -89,7 +89,7 @@ echo "      $(( $(size) - FROM )) bytes en $((SECONDS - START)) s" >> "$TXT"
 adb shell am force-stop $TEL; adb shell am force-stop $CAR
 BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 V=$("$BT/aapt2" dump badging "$3" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" | head -1)
-echo "{\"t\":\"auto_offer\",\"v\":$V,\"name\":\"0.1.$V\",\"files\":[{\"k\":\"auto\",\"size\":$(stat -c %s "$3"),\"sha\":\"$(sha256sum "$3" | cut -d' ' -f1)\"}]}" > /tmp/auto.json
+echo "{\"t\":\"auto_offer\",\"v\":$V,\"name\":\"$(bash "$(dirname "$0")/nombre.sh" "$V")\",\"files\":[{\"k\":\"auto\",\"size\":$(stat -c %s "$3"),\"sha\":\"$(sha256sum "$3" | cut -d' ' -f1)\"}]}" > /tmp/auto.json
 adb push "$3" /data/local/tmp/auto.apk; adb push /tmp/auto.json /data/local/tmp/auto.json
 adb shell "cat /data/local/tmp/auto.apk > $TDIR/auto.apk; cat /data/local/tmp/auto.json > $TDIR/auto.json"
 adb shell "rm -rf $CDIR"
@@ -108,6 +108,20 @@ gone() { [ -z "$(size)" ]; }
 check 20 "se borra la copia del estéreo" gone
 adb shell am force-stop $TEL; phone_on; car_on; sleep 15
 check 10 "no lo vuelve a pasar" gone || adb shell "ls -la $CDIR; cat $CDIR/oferta.json" >> "$TXT"
+# --- «Buscar actualización» en el estéreo: primero Android Auto, después el launcher. El publicado es de
+# 32 bits ARM: acá Android lo rechaza, y el launcher tiene que seguir igual.
+adb shell am force-stop $TEL; adb shell am force-stop $CAR
+adb shell am start -W -n $CAR/.SettingsActivity --es section equipo; sleep 3
+for k in 1 2 3; do sees "Buscar actualización" && break; adb shell input swipe 700 500 700 150 300; sleep 1; done
+tap "Buscar actualización"
+asks() { dump; grep -qiE 'text="(install|instalar|update|actualizar)"' /tmp/ui.xml; }
+check 90 "el botón del estéreo ofrece Android Auto" asks
+shot buscar-auto; grep -oE 'text="[^"]+"' /tmp/ui.xml | head -8 >> "$TXT"
+tap "Install"; tap "Instalar"; tap "Update"; tap "Actualizar"; sleep 5; tap "Done"; tap "OK"; tap "Listo"
+after() { [ "$(adb logcat -d | grep -c '\[update\] publicada')" -ge 2 ]; }
+check 90 "y después sigue con el launcher" after
+shot buscar-launcher; grep -oE 'text="[^"]+"' /tmp/ui.xml | head -8 >> "$TXT"
+
 adb logcat -d > /tmp/pase-logcat.txt
 if grep -A12 "FATAL EXCEPTION" /tmp/pase-logcat.txt > "$OUT/pase-cierres.txt"; then bad "el pase, sin cierres inesperados"; else ok "el pase, sin cierres inesperados"; fi
 cat "$TXT"

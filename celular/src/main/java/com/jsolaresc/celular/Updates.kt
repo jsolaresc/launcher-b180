@@ -109,8 +109,8 @@ object Updates {
                 } else {
                     val a = assets[PHONE] ?: throw Exception("esa versión no trae la app")
                     val f = File(FilesProvider.folder(app, FilesProvider.UPDATE), PHONE)
-                    download(a, f) { show("Bajando la 0.1.$build… $it%") }
-                    show("Instalando la 0.1.$build. Si Android pregunta, tocá «Actualizar».")
+                    download(a, f) { show("Bajando la ${versionName(build)}… $it%") }
+                    show("Instalando la ${versionName(build)}. Si Android pregunta, tocá «Actualizar».")
                     install(app, f)
                 }
                 if (Fetcher.onWifi(app)) {
@@ -194,7 +194,7 @@ object Updates {
             download(a, f) {}
             files.put(JSONObject().put("k", kind).put("size", f.length()).put("sha", sha(f)))
         }
-        offerFile(ctx).writeText(JSONObject().put("t", "apk_offer").put("v", build).put("name", "0.1.$build").put("files", files).toString())
+        offerFile(ctx).writeText(JSONObject().put("t", "apk_offer").put("v", build).put("name", versionName(build)).put("files", files).toString())
         if (Link.connected) sendOffer(ctx)
     }
 
@@ -232,7 +232,7 @@ object Updates {
         @Suppress("DEPRECATION")
         val v = ctx.packageManager.getPackageArchiveInfo(f.path, 0)?.versionCode ?: throw Exception("Android Auto llegó dañado")
         val files = JSONArray().put(JSONObject().put("k", AUTO).put("size", f.length()).put("sha", sha(f)))
-        autoOfferFile(ctx).writeText(JSONObject().put("t", "auto_offer").put("v", v).put("name", "0.1.$v").put("files", files).toString())
+        autoOfferFile(ctx).writeText(JSONObject().put("t", "auto_offer").put("v", v).put("name", versionName(v)).put("files", files).toString())
         p(ctx).edit().putBoolean("auto_missing", false).apply()
         if (Link.connected && staged(ctx) == null) sendAuto(ctx)
     }
@@ -266,7 +266,7 @@ object Updates {
         }
         if (current?.optInt("v") != v) return
         val turn = wants.incrementAndGet()
-        val what = if (kind == AUTO) "Android Auto" else "la 0.1.$v"
+        val what = if (kind == AUTO) "Android Auto" else "la ${versionName(v)}"
         val file = File(dir(ctx), "$kind.apk")
         val from = m.getLong("from")
         sender.execute {
@@ -300,7 +300,7 @@ object Updates {
     }
 
     fun onDone(ctx: Context, v: Int, auto: Boolean) {
-        toStereo = (if (auto) "Android Auto" else "La 0.1.$v") + " ya está en el estéreo: falta tocar «Instalar» ahí"
+        toStereo = (if (auto) "Android Auto" else "La ${versionName(v)}") + " ya está en el estéreo: falta tocar «Instalar» ahí"
         Link.refresh()
         if (!auto) sendAuto(ctx)
     }

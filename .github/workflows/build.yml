@@ -23,6 +23,10 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
+      - name: Nombre de la versión
+        id: nombre
+        run: echo "nombre=$(bash tools/nombre.sh ${{ github.run_number }})" >> "$GITHUB_OUTPUT"
+
       - name: Compilar
         env:
           CARTO_KEY: ${{ secrets.CARTO_KEY }}
@@ -38,7 +42,7 @@ jobs:
 
       - name: Android Auto propio
         if: steps.auto.outputs.cache-hit != 'true'
-        run: bash auto/compilar.sh ${{ github.run_number }} android-auto.apk
+        run: NOMBRE=${{ steps.nombre.outputs.nombre }} bash auto/compilar.sh ${{ github.run_number }} android-auto.apk
 
       - name: Renombrar APK
         run: |
@@ -65,7 +69,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Versión 0.1.${{ github.run_number }}
+          name: Versión ${{ steps.nombre.outputs.nombre }}
           body: ${{ github.event.head_commit.message }}
           files: |
             launcher-b180.apk
