@@ -71,7 +71,7 @@ check "llamarlo no tapa el launcher" top "$CAR/.MainActivity"
 # Quien ya tenía la app instalada también queda con el inicio solo.
 adb shell am force-stop $AUTO
 # Se escribe sobre el mismo archivo: «sed -i» lo deja a nombre de root y la app no lo puede leer.
-adb shell "cd /data/data/$AUTO/shared_prefs; for f in *.xml; do sed 's/name=\"auto-start-on-boot\" value=\"true\"/name=\"auto-start-on-boot\" value=\"false\"/; s/name=\"b180-preset\" value=\"2\"/name=\"b180-preset\" value=\"1\"/' \$f > /data/local/tmp/p.xml; cat /data/local/tmp/p.xml > \$f; done"
+adb shell "cd /data/data/$AUTO/shared_prefs; for f in *.xml; do sed 's/name=\"auto-start-on-boot\" value=\"true\"/name=\"auto-start-on-boot\" value=\"false\"/; s/name=\"b180-preset\" value=\"3\"/name=\"b180-preset\" value=\"1\"/' \$f > /data/local/tmp/p.xml; cat /data/local/tmp/p.xml > \$f; done"
 check "sin inicio solo, para la prueba" prefs 'name="auto-start-on-boot" value="false"'
 open
 check "al actualizar queda con inicio solo" prefs 'name="auto-start-on-boot" value="true"'
